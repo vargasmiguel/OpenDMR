@@ -51,7 +51,9 @@ jobs:
         run: csky-elfabiv2-gcc -v
 
       - name: Build Firmware
-        run: make -C src
+        run: |
+          sed -i 's/ -Wl,--no-warn-rwx-segments//' src/Makefile
+          make -C src
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
