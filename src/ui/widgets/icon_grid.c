@@ -123,10 +123,11 @@ static const char *second_line(const char *name, const font_t *font, int32_t roo
 
 static void draw_line_centred(int32_t x, int32_t y, const char *line, const font_t *font, theme_colour_t colour)
 {
-    const int32_t room = CELL_W - (2 * PAD);
+    const int32_t pad = (font == &font_roboto12) ? 0 : PAD; // a long word: the whole width
+    const int32_t room = CELL_W - (2 * pad);
     int32_t width = font_text_width(font, line);
 
-    draw_text_fitted(x + PAD + ((width < room) ? ((room - width) / 2) : 0), y, line, font, room, colour);
+    draw_text_fitted(x + pad + ((width < room) ? ((room - width) / 2) : 0), y, line, font, room, colour);
 }
 
 static void draw_name(int32_t x, int32_t y, const char *name, theme_colour_t colour)
@@ -141,6 +142,9 @@ static void draw_name(int32_t x, int32_t y, const char *name, theme_colour_t col
         font = &font_roboto14; // (its Han are 17 px as well)
         if (font_text_width(font, name) > room) {
             second = second_line(name, font, room, line, sizeof(line), &first);
+            if (!second) { // a long word
+                font = &font_roboto12;
+            }
         }
     }
     if (!second) {
@@ -151,6 +155,13 @@ static void draw_name(int32_t x, int32_t y, const char *name, theme_colour_t col
     line[first] = '\0';
     draw_line_centred(x, y + (NAME_H / 2) - font->line_height, line, font, colour);
     draw_line_centred(x, y + (NAME_H / 2), second, font, colour);
+}
+
+bool icon_grid_cell_wanted(int index)
+{
+    int32_t y = TOP + ((index / ICON_GRID_COLUMNS) * (CELL_H + GAP));
+
+    return fb_window_rows(y, y + CELL_H);
 }
 
 void icon_grid_draw_cell(int index, const icon_grid_cell_t *cell)
@@ -166,8 +177,8 @@ void icon_grid_draw_cell(int index, const icon_grid_cell_t *cell)
         paint_round_rect(x, y, CELL_W, CELL_H, WIDGET_CORNER, theme_colour(THEME_COLOUR_ACCENT), FB_ALPHA_OPAQUE);
     }
     fb_set_solid_levels(false);
-    fb_draw_levels(x + ((CELL_W - ICONS_LARGE_SIZE) / 2), y + ICON_Y, icons_large[cell->icon], ICONS_LARGE_SIZE,
-                   ICONS_LARGE_SIZE, theme_colour(colour));
+    fb_draw_levels(x + ((CELL_W - ICONS_LARGE_SIZE) / 2), y + ICON_Y, cell->levels ? cell->levels : icons_large[cell->icon],
+                   ICONS_LARGE_SIZE, ICONS_LARGE_SIZE, theme_colour(colour));
     if (cell->value) { // beside the icon's top (how many messages)
         draw_text(x + CELL_W - 4, y + 3, cell->value, &font_roboto17, FONT_ALIGN_RIGHT,
                   cell->selected ? colour : THEME_COLOUR_TEXT_LABEL);

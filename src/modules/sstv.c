@@ -31,6 +31,7 @@
 
 #include "addon.h"
 #include "addon_screen.h"
+#include "icons.h"
 #include "sstv_rx.h"
 #include "sstv_screen.h"
 #include "sstv_tx.h"

@@ -40,7 +40,7 @@ const theme_t *const THEMES[] = {
     &theme_graphite,
     &theme_night_amber,
     &theme_high_contrast,
-    [THEME_ID_PEPERINA] = &theme_peperina, // never auto's while another one of its kind is shown (theme_first())
+    [THEME_ID_PEPERINA] = &theme_peperina, // the last one: auto takes the others of its kind first
 };
 
 const uint8_t THEMES_COUNT = sizeof(THEMES) / sizeof(THEMES[0]);

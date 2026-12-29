@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Draws the large icons of the icon menus (our own drawings, no icon font) into src/graphics/icons_large.c.
+"""Draws the large icons of the icon menus (our own drawings, no icon font) into src/graphics/icons_large.c, and those of
+our add-ons (docs/addons.md) into src/modules/icons/ and addons/<id>/icon.c.
 
     py tools/image/mkicons.py [--png FILE]      FILE: all of them in a row, to look at
 
 40 x 40 px, 4 bit coverage, two pixels a byte (framebuffer.h fb_draw_levels()). A new icon: a function here, its name in
-src/graphics/icons_large.h in the same order.
+src/graphics/icons_large.h in the same order; an add-on's: a function and its line in ADDON_ICONS.
 """
 import argparse
 import math
@@ -15,7 +16,8 @@ from PIL import Image, ImageDraw
 SIZE = 40
 K = 8  # drawn this much larger, then scaled down
 STROKE = 2.6
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'graphics', 'icons_large.c')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+OUT = os.path.join(ROOT, 'src', 'graphics', 'icons_large.c')
 
 
 class Pen:
@@ -148,6 +150,73 @@ def acars(p):
             17.5, 31, 17.5, 23.5, 3, 27.5, 3, 24, 17.5, 16, 17.5, 8)
 
 
+def tetra(p):
+    p.arc(20, 11, 7, -50, 50)
+    p.arc(20, 11, 13, -50, 50)
+    p.arc(20, 11, 7, 130, 230)
+    p.arc(20, 11, 13, 130, 230)
+    p.disc(20, 11, 3)
+    p.line(20, 12, 11, 36)
+    p.line(20, 12, 29, 36)
+    p.line(14.5, 27, 25.5, 27)
+
+
+def aprsqr(p):
+    for x, y in ((5, 5), (23, 5), (5, 23)):
+        p.box(x, y, x + 12, y + 12, 1.5)
+        p.bar(x + 4, y + 4, x + 8, y + 8)
+    for x, y in ((23, 23), (31, 23), (27, 27), (23, 31), (31, 31)):
+        p.d.rectangle(p.at((x, y, x + 4, y + 4)), fill=255)
+
+
+def freqcopy(p):
+    p.line(12, 9, 12, 5, 35, 5, 35, 27, 31, 27)
+    p.box(4, 12, 28, 36)
+    p.line(8, 24, 11, 24, 13.5, 18, 18.5, 30, 21, 24, 24, 24, width=2.2)
+
+
+def hotspot(p):
+    p.box(5, 23, 35, 35)
+    p.disc(12, 29, 2)
+    p.line(19, 29, 29, 29, width=2.2)
+    p.disc(20, 17.5, 2.4)
+    p.arc(20, 19, 8, 215, 325)
+    p.arc(20, 19, 14, 215, 325)
+
+
+def blocks(p, *cells):
+    for x, y in cells:
+        p.box(5 + 10 * x, 5 + 10 * y, 14.4 + 10 * x, 14.4 + 10 * y, 2)
+
+
+def tetris(p):
+    blocks(p, (1, 0), (0, 1), (1, 1), (2, 1))
+    for x in range(3):
+        p.bar(5 + 10 * x, 27, 14.4 + 10 * x, 35)
+
+
+def snake(p):
+    p.line(6, 33, 28, 33, 28, 22, 10, 22, 10, 10, 24, 10, width=5)
+    for x, y in ((6, 33), (24, 10)):
+        p.disc(x, y, 2.5 if x == 6 else 4.5)
+    p.d.ellipse(p.at((24, 7.6, 26, 9.6)), fill=0)
+    p.disc(34, 10, 2.4)
+
+
+def pacman(p):
+    p.d.pieslice(p.at((4, 6, 32, 34)), 35, 325, fill=255)
+    p.d.ellipse(p.at((18, 10, 21.6, 13.6)), fill=0)
+    p.disc(28, 20, 2.2)
+    p.disc(35.5, 20, 2.2)
+
+
+def addons(p):
+    for x, y in ((5, 5), (5, 22), (22, 22)):
+        p.box(x, y, x + 13, y + 13, 3)
+    p.line(28.5, 5.5, 28.5, 17.5)
+    p.line(22.5, 11.5, 34.5, 11.5)
+
+
 def general(p):
     for y, knob in ((10, 26), (20, 13), (30, 22)):
         p.line(5, y, 35, y)
@@ -265,14 +334,42 @@ def chip(p):
 
 
 ICONS = (zone, contacts, last_heard, messages, aprs, fm_radio, tools, options, about, rssi, freq_detect, lockouts, gps,
-         satellite, sstv, acars, general, radio, display, sound, keys, language, calibration, freq_cal, contact,
+         addons, general, radio, display, sound, keys, language, calibration, freq_cal, contact,
          contact_add, inbox, outbox, write, presets, beacon, handset, chip)
+
+
+# The add-ons' own, in their .mod files: where each goes
+ADDON_ICONS = {
+    'src/modules/icons/satellites.c': satellite,
+    'src/modules/icons/sstv.c': sstv,
+    'src/modules/icons/acars.c': acars,
+    'src/modules/icons/tetra.c': tetra,
+    'src/modules/icons/aprsqr.c': aprsqr,
+    'src/modules/icons/hotspot.c': hotspot,
+    'src/modules/icons/freqcopy.c': freqcopy,
+    'addons/tetris/icon.c': tetris,
+    'addons/snake/icon.c': snake,
+    'addons/pacman/icon.c': pacman,
+}
 
 
 def drawn(icon):
     pen = Pen()
     icon(pen)
     return pen.image.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def rows(image, indent):
+    """The image as the lines of a C initializer: 4 bit levels, two pixels a byte"""
+    levels = [(v * 15 + 127) // 255 for v in image.tobytes()]
+    data = [(levels[i] << 4) | levels[i + 1] for i in range(0, len(levels), 2)]
+    return ''.join(indent + ' '.join('0x%02X,' % b for b in data[i:i + 20]) + '\n' for i in range(0, len(data), 20))
+
+
+def write_addon_icon(path, image, licence):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(licence + '// The add-on\'s icon (addon_api.h), generated: do not edit\n\n#include "addon_api.h"\n\n'
+                'const uint8_t addon_icon[ADDON_ICON_BYTES] = {\n' + rows(image, '    ') + '};\n')
 
 
 def main():
@@ -285,15 +382,17 @@ def main():
            'const uint8_t icons_large[ICONS_LARGE_COUNT][ICONS_LARGE_BYTES] FLASH_CONST = {\n']
     images = [drawn(icon) for icon in ICONS]
     for icon, image in zip(ICONS, images):
-        levels = [(v * 15 + 127) // 255 for v in image.tobytes()]
-        data = [(levels[i] << 4) | levels[i + 1] for i in range(0, len(levels), 2)]
         out.append('    [ICONS_LARGE_%s] = {\n' % icon.__name__.upper())
-        for i in range(0, len(data), 20):
-            out.append('        ' + ' '.join('0x%02X,' % b for b in data[i:i + 20]) + '\n')
+        out.append(rows(image, '        '))
         out.append('    },\n')
     out.append('};\n')
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(''.join(out))
+    for path, icon in ADDON_ICONS.items():
+        path = os.path.join(ROOT, path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        images.append(drawn(icon))
+        write_addon_icon(path, images[-1], head)
     if args.png:
         sheet = Image.new('L', (SIZE * len(images), SIZE))
         for i, image in enumerate(images):

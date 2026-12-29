@@ -1,5 +1,5 @@
-"""src/graphics/theme.c and the theme choice of src/services/display.c on a simulated flash: Peperina hidden and shown
-from the radio, and not taken by auto. The C test is tools/custom_data/test_themes.c"""
+"""src/graphics/theme.c and the theme choice of src/services/display.c on a simulated flash: Peperina where none was
+chosen, hidden by the CPS as any other, and auto with the user's own themes first. The C test is tools/custom_data/test_themes.c"""
 from testlib.cc import CProgram
 
 SRC = ('config', 'hal', 'drivers', 'services', 'app', 'ui', 'ui/text', 'graphics', 'freertos/include',

@@ -29,10 +29,13 @@
 #ifndef DM32_ADDON_SCREEN_H
 #define DM32_ADDON_SCREEN_H
 
-#include "list_screen.h"
+#include <stddef.h>
+#include "ui.h"
 
-// Tools -> Add-ons: the installed ones, opened with the menu key (addon_screen.c, services/addon.h)
-extern const ui_pick_list_t addon_list;
+// Tools -> Add-ons: the installed ones as large icons, like the menus (addon_screen.c, services/addon.h)
+extern const ui_screen_t addon_menu_screen; // arg: anything but NULL
+// On top: its place as "name=value" lines, as ui_list_describe(); false: another screen on top
+bool addon_menu_describe(char *out, size_t size);
 
 // The add-on installed with this id, its screens opened (UI task). arg: what a native one's entry takes (src/modules/),
 // NULL as from the list. false: not installed or not for this firmware, and a notice says so

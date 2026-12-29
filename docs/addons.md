@@ -2,7 +2,7 @@
 
 Un complemento es un programa que no va dentro del firmware: se instala por cable en la memoria de datos, aparece en **Herramientas → Complementos** y solo ocupa RAM mientras está abierto. Cada quien instala los que quiere. 
 
-**Estado: prototipo.** Compila y pasa las pruebas en el PC; todavía no se ha probado en una radio.
+**Estado:** instalado y funcionando en una radio; no todas las funciones se han probado en ella.
 
 ## Qué hay
 
@@ -13,12 +13,11 @@ Un complemento es un programa que no va dentro del firmware: se instala por cabl
 | TETRA | `tetra` | 29,3 KB | 58,2 KB | Al poner un canal o VFO en TETRA |
 | ACARS | `acars` | 9,5 KB | 17,1 KB | Complementos |
 | Copiar frecuencia | `freqcopy` | 2,9 KB | 3,0 KB | Complementos |
-| Pantallas de SMS | `sms` | 5,2 KB | 6,5 KB | Menú → Mensajes |
 | APRS con QR | `aprsqr` | 7,3 KB | 8,5 KB | Página de una estación APRS, y la propia en GPS |
 | Hotspot | `hotspot` | 12,2 KB | 18,0 KB | Al conectar MMDVM o BlueDV por el cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 3 a 5 KB | 4 a 5 KB | Complementos |
 
-Todos juntos caben en el almacén de 256 KB. En el firmware quedan FM y las voces digitales (DMR, P25, NXDN, M17, YSF con WIRES-X, D-STAR), el resto de APRS, scan, dual watch, GPS, recibir, guardar y confirmar SMS, y detectar un hotspot en el cable. Si falta el complemento de una función, la radio lo dice en pantalla.
+Todos juntos caben en el almacén de 256 KB. En el firmware quedan FM y las voces digitales (DMR, P25, NXDN, M17, YSF con WIRES-X, D-STAR), el resto de APRS, scan, dual watch, GPS, mensajes (SMS) y detectar un hotspot en el cable. Si falta el complemento de una función, la radio lo dice en pantalla.
 
 Hay dos clases:
 
@@ -32,7 +31,7 @@ Lo más simple es la página **Complementos** del CPS (`opendmr-cps.html`): se m
 ```
 python tools/addons/addon_tool.py COM23 list
 python tools/addons/addon_tool.py COM23 backup almacen.bin
-python tools/addons/addon_tool.py COM23 install addons/tetris.mod addons/sms.mod
+python tools/addons/addon_tool.py COM23 install addons/tetris.mod addons/satellites.mod
 python tools/addons/addon_tool.py COM23 remove tetris
 ```
 
@@ -74,6 +73,8 @@ Una carpeta en `addons/` con sus `.c` y un `addon.mk` (`NAME`, `VERSION`). El no
 El código incluye solo `addon_api.h` y define `addon_main()`, que recibe la tabla y devuelve sus funciones: `enter`, `leave`, `handle` y `draw`. No llama a nada del firmware por fuera de la tabla. Por eso uno instalado sigue sirviendo después de actualizar el firmware, y el mismo código se puede compilar para otra radio.
 
 La tabla solo crece por el final. Agregar una función sube `ADDON_API_MINOR`; un complemento que necesita una más nueva que la del firmware se rechaza con un mensaje.
+
+**Icono.** El menú muestra los complementos como el principal, con iconos grandes. El de cada uno va en su `.mod`: `addon_icon` en `addon_api.h`, 40 × 40 píxeles, de un color que pone el tema. `python tools/addons/mkicon.py icono.png addons/<id>/icon.c` lo hace a partir de un PNG con transparencia (necesita Pillow). Sin él, sale el icono común. Los nuestros los dibuja `tools/image/mkicons.py`.
 
 ## Otra radio
 

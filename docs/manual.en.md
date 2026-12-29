@@ -1130,10 +1130,9 @@ away; the information pages keep their size); Theme (the whole look, colours and
 | Graphite | Dark: graphite and orange |
 | Night amber | Dark: amber on black, as night vision gear |
 | High contrast | Light: black on white, a black band, yellow for what is selected |
-| Peperina | Dark: deep green, mint for what is selected. Auto takes it only when no other dark theme is shown |
+| Peperina | Dark: deep green, mint for what is selected. The theme of a radio where none was chosen; auto takes it last |
 
-**Peperina** (under Theme, on by default) shows or hides the Peperina theme in that list; hidden while in use, the theme
-goes to Auto. The CPS has the same setting on its Themes page.
+Auto takes the first light theme by day and the first dark one at night: your own from the CPS first, then the built-in ones shown. The CPS's Themes page hides any of them.
 
 In Display options, enable Auto timezone and select Local time to display local time including daylight saving.
 The radio uses a GPS fix or the saved location. The built-in database covers 2026–2040. The manual Timezone

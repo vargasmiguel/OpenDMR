@@ -77,10 +77,17 @@ typedef struct {
     char name[24];          // UTF-8, ended with 0: in the menu
     char version[12];       // ended with 0
     uint32_t firmware_build; // ADDON_FLAG_NATIVE: the one firmware build it goes with; else 0
-    uint8_t reserved[36];    // 0
+    uint32_t icon;           // where addon_icon is in the image; 0: none (the menu shows a common one)
+    uint8_t reserved[32];    // 0
     uint32_t header_crc;    // CRC-32 (IEEE) of the bytes before it
 } addon_header_t;
 _Static_assert(sizeof(addon_header_t) == 128, "the .mod header's layout");
+
+// The add-on's icon in the menu: ADDON_ICON_SIZE x ADDON_ICON_SIZE pixels, how much of each one it covers (0 - 15), two a
+// byte, the left one in the high half; the menu gives it the colour. tools/addons/mkicon.py makes it from a PNG
+#define ADDON_ICON_SIZE  40
+#define ADDON_ICON_BYTES ((ADDON_ICON_SIZE * ADDON_ICON_SIZE) / 2)
+extern const uint8_t addon_icon[ADDON_ICON_BYTES];
 
 // ---- What the firmware gives an add-on ----
 

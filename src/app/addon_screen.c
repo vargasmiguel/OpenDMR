@@ -52,6 +52,8 @@
 #include "font.h"
 #include "fonts.h"
 #include "framebuffer.h"
+#include "icons_large.h"
+#include "list_screen.h"
 #include "language.h"
 #include "paint.h"
 #include "radio.h"
@@ -387,20 +389,14 @@ static const ui_screen_t addon_screen = {
     .draw = draw,
 };
 
-/* The list */
-
-static int list_count(void)
-{
-    return addon_scan(); // read again each time: one installed or removed over the cable while it shows
-}
-
-// Those whose screens are known by a name of the firmware's, in the user's language
+// Those known by a name of the firmware's, in the user's language; the others by their own
 static const struct {
     const char *id;
     text_id_t name;
 } NAMES[] = {
-    {"satellites", TEXT_SATELLITE}, {"freqcopy", TEXT_FREQ_COPY}, {"sms", TEXT_SMS},
-    {"hotspot", TEXT_HOTSPOT_MODE}, {"acars", TEXT_ACARS},
+    {"satellites", TEXT_SATELLITE},
+    {"freqcopy", TEXT_FREQ_COPY},
+    {"acars", TEXT_ACARS},
 };
 
 static void name_of(const addon_header_t *header, char *buffer, size_t size)
@@ -415,23 +411,6 @@ static void name_of(const addon_header_t *header, char *buffer, size_t size)
     snprintf(buffer, size, "%s", name);
 }
 
-static void list_name(int index, char *buffer, size_t size)
-{
-    addon_header_t header;
-
-    buffer[0] = '\0';
-    if (addon_header(addon_address(index), &header)) {
-        name_of(&header, buffer, size);
-    }
-}
-
-static void list_version(int index, char *buffer, size_t size)
-{
-    addon_header_t header;
-
-    snprintf(buffer, size, "%s", addon_header(addon_address(index), &header) ? header.version : "");
-}
-
 /* Opening one */
 
 static void notify(const char *name, text_id_t message)
@@ -441,6 +420,22 @@ static void notify(const char *name, text_id_t message)
     snprintf(line, sizeof(line), "%s", name);
     ui_key_beep(SOUND_ERROR);
     ui_notify_text(message, line, UI_NOTICE_ERROR, 3000);
+}
+
+// The names of those the firmware opens itself, for when they are not installed
+static const char *own_name(const char *id)
+{
+    static const struct {
+        const char *id;
+        const char *name;
+    } own[] = {{"aprsqr", "APRS QR"}, {"hotspot", "Hotspot"}, {"sstv", "SSTV"}, {"tetra", "TETRA"}};
+
+    for (size_t i = 0; i < (sizeof(own) / sizeof(own[0])); i++) {
+        if (strcmp(id, own[i].id) == 0) {
+            return own[i].name;
+        }
+    }
+    return id;
 }
 
 // The area free for another: the screens of the one there closed, what else it runs stopped
@@ -624,7 +619,7 @@ static bool open_at(uint32_t address, const addon_header_t *header, const void *
 
         if ((status == ADDON_OK) && (header->load_address != (uint32_t)__addon_area_start)) {
             if (strcmp(header->id, "tetra") == 0) {
-                notify(name, TEXT_ADDON_DRIVER); // the radio loads it with its channels
+                ui_notify_text(TEXT_ADDON_DRIVER, name, UI_NOTICE_INFO, 3000); // the radio loads it with its channels
                 return false;
             }
             return open_heavy(address, name, arg);
@@ -653,7 +648,7 @@ bool addon_open(const char *id, const void *arg)
         char name[sizeof(unknown.name)];
 
         snprintf(unknown.id, sizeof(unknown.id), "%s", id);
-        snprintf(unknown.name, sizeof(unknown.name), "%s", id);
+        snprintf(unknown.name, sizeof(unknown.name), "%s", own_name(id));
         name_of(&unknown, name, sizeof(name));
         notify(name, TEXT_ADDON_MISSING);
         return false;
@@ -669,22 +664,198 @@ bool addon_installed(const char *id)
     return addon_find(id, &address, &header) && (addon_check(&header, header.load_address, UINT32_MAX) == ADDON_OK);
 }
 
-static void list_pick(int index)
-{
-    static addon_header_t header;
-    uint32_t address = addon_address(index);
+/*
+ * The menu: as the main one, a large icon each (list.c), over as many pages as they take. The icon is the add-on's own, in
+ * its image (addon_api.h), read from the flash while it is drawn: only one is in the RAM at a time.
+ */
 
-    if (addon_header(address, &header)) {
-        open_at(address, &header, NULL);
+// Installed by an earlier firmware, now a part of this one: not shown
+static const char *const BUILT_IN[] = {"sms"};
+
+static struct {
+    uint8_t count;
+    struct {
+        uint32_t address; // in the store
+        uint32_t icon;    // the same; 0: none of its own
+        char name[sizeof(((addon_header_t *)0)->name)];
+    } items[ADDON_MAX];
+} menu;
+
+static uint8_t menu_icon[ADDON_ICON_BYTES];
+_Static_assert(ADDON_ICON_BYTES == ICONS_LARGE_BYTES, "the add-ons' icons are drawn as the menus'");
+
+static bool is_built_in(const char *id)
+{
+    for (size_t i = 0; i < (sizeof(BUILT_IN) / sizeof(BUILT_IN[0])); i++) {
+        if (strcmp(id, BUILT_IN[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void menu_read(void)
+{
+    static addon_header_t header; // not on the UI task's stack
+    int found = addon_scan();
+
+    menu.count = 0;
+    for (int i = 0; i < found; i++) {
+        uint32_t address = addon_address(i);
+
+        if (!addon_header(address, &header) || is_built_in(header.id)) {
+            continue;
+        }
+        menu.items[menu.count].address = address;
+        menu.items[menu.count].icon = ((header.icon != 0) && (header.image_size >= ADDON_ICON_BYTES) &&
+                                       (header.icon <= (header.image_size - ADDON_ICON_BYTES)))
+                                          ? (address + sizeof(header) + header.icon)
+                                          : 0;
+        name_of(&header, menu.items[menu.count].name, sizeof(menu.items[0].name));
+        menu.count++;
     }
 }
 
-const ui_pick_list_t addon_list = {
-    .title = TEXT_ADDONS,
-    .icon = ICONS_CHANNEL,
-    .count = list_count,
-    .name = list_name,
-    .value = list_version,
-    .pick = list_pick,
-    .action = TEXT_UI_OPEN,
+static uint16_t menu_id(void)
+{
+    return ui_list_id(text_en[TEXT_ADDONS]);
+}
+
+// Pushed: where it was left. Back on top: read again, one may have been installed or removed over the cable
+static void menu_enter(void *arg)
+{
+    int32_t *selected = ui_state();
+
+    menu_read();
+    if (arg) {
+        *selected = ui_list_recall(menu_id(), menu.count);
+    }
+    if (*selected >= menu.count) {
+        *selected = 0;
+    }
+}
+
+static void menu_leave(void)
+{
+    ui_list_remember(menu_id(), *ui_state());
+}
+
+static void menu_open(int32_t index)
+{
+    static addon_header_t header;
+
+    if (addon_header(menu.items[index].address, &header)) {
+        open_at(menu.items[index].address, &header, NULL);
+    } else {
+        menu_read(); // gone since
+        *ui_state() = 0;
+    }
+}
+
+// The keys of the icon menus (list.c): the arrows move, a digit opens the one at that place of the page once let go
+static bool menu_handle(const ui_event_t *ev)
+{
+    static int8_t pressed = -1;
+    int32_t *selected = ui_state();
+    int digit = ui_key_digit(ev->key);
+    int32_t page = *selected - (*selected % ICON_GRID_CELLS);
+
+    if ((ev->type != UI_EVENT_KEY_PRESS) && (ev->type != UI_EVENT_KEY_REPEAT) && (ev->type != UI_EVENT_KEY_RELEASE) &&
+        (ev->type != UI_EVENT_KEY_LONG)) {
+        return false;
+    }
+    if (menu.count == 0) {
+        list_handle_back(ev);
+        return false;
+    }
+    if (digit >= 0) {
+        if (ev->type == UI_EVENT_KEY_PRESS) {
+            bool there = !ev->modifiers && (digit >= 1) && ((page + digit) <= menu.count);
+
+            pressed = there ? (int8_t)digit : -1;
+            if (there) {
+                *selected = page + digit - 1;
+            }
+            return there;
+        }
+        if (ev->type == UI_EVENT_KEY_RELEASE) {
+            bool open_it = (pressed == digit) && !ev->long_press && !ev->modifiers;
+
+            pressed = -1;
+            if (open_it) {
+                menu_open(*selected);
+            }
+        }
+        return false;
+    }
+    if ((ev->type == UI_EVENT_KEY_PRESS) || (ev->type == UI_EVENT_KEY_REPEAT)) {
+        int dx = (ev->key == UI_KEY_RIGHT) ? 1 : ((ev->key == UI_KEY_LEFT) ? -1 : 0);
+        int dy = (ev->key == UI_KEY_DOWN) ? 1 : ((ev->key == UI_KEY_UP) ? -1 : 0);
+
+        if ((dx != 0) || (dy != 0)) {
+            *selected = icon_grid_move((int)*selected, menu.count, dx, dy);
+            if (*selected == 0) {
+                ui_key_beep(SOUND_KEY_FIRST_ITEM);
+            }
+            return true;
+        }
+        if ((ev->key == UI_KEY_GREEN) && (ev->type == UI_EVENT_KEY_PRESS)) {
+            menu_open(*selected);
+            return false;
+        }
+    }
+    list_handle_back(ev);
+    return false;
+}
+
+static void menu_draw(void)
+{
+    bool any = (menu.count > 0);
+    int32_t selected = *ui_state();
+    int32_t page = selected - (selected % ICON_GRID_CELLS);
+    bars_hint_t open_hint = {BARS_KEY_MENU, any ? text(TEXT_UI_OPEN) : NULL};
+    bars_hint_t digits = {BARS_KEY_DIGITS, any ? text(TEXT_UI_DIRECT) : NULL};
+    bars_hint_t back = {BARS_KEY_BACK, text(TEXT_UI_BACK)};
+    char position[16];
+
+    snprintf(position, sizeof(position), "%d/%d", (int)(selected + 1), (int)menu.count);
+    bars_draw_title(text(TEXT_ADDONS), any ? position : NULL);
+    for (int i = 0; (i < ICON_GRID_CELLS) && ((page + i) < menu.count); i++) {
+        if (!icon_grid_cell_wanted(i)) {
+            continue;
+        }
+
+        uint32_t address = menu.items[page + i].icon;
+        icon_grid_cell_t cell = {
+            .icon = ICONS_LARGE_ADDONS,
+            .levels = ((address != 0) && flash_read(address, menu_icon, sizeof(menu_icon))) ? menu_icon : NULL,
+            .name = menu.items[page + i].name,
+            .selected = ((page + i) == selected),
+        };
+
+        icon_grid_draw_cell(i, &cell);
+    }
+    if (!any) {
+        list_view_draw_text(text(TEXT_LIST_EMPTY), NULL, THEME_COLOUR_TEXT_LABEL);
+    }
+    bars_draw_hints(&open_hint, &digits, &back);
+}
+
+const ui_screen_t addon_menu_screen = {
+    .enter = menu_enter,
+    .leave = menu_leave,
+    .handle = menu_handle,
+    .draw = menu_draw,
 };
+
+bool addon_menu_describe(char *out, size_t size)
+{
+    int32_t selected = *ui_state();
+
+    if (ui_top_screen() != &addon_menu_screen) {
+        return false;
+    }
+    snprintf(out, size, "title=%s\nsel=%d\ncount=%d\nrow=%s\nvalue=\nicons=1\n", text(TEXT_ADDONS), (int)selected,
+             (int)menu.count, (selected < menu.count) ? menu.items[selected].name : "");
+    return true;
+}

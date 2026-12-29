@@ -60,7 +60,6 @@ FILES = {
     'addons/tetra.mod': 'src/build/addons/tetra.mod',
     'addons/acars.mod': 'src/build/addons/acars.mod',
     'addons/aprsqr.mod': 'src/build/addons/aprsqr.mod',
-    'addons/sms.mod': 'src/build/addons/sms.mod',
     'addons/hotspot.mod': 'src/build/addons/hotspot.mod',
     'addons/sstv.mod': 'src/build/addons/sstv.mod',
     'tools/addons/addon_tool.py': 'tools/addons/addon_tool.py',

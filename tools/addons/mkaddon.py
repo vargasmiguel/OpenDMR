@@ -14,7 +14,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAGIC = b'HAMADD01'
 HEADER_SIZE = 128
-HEADER = '<8s4H5I12s24s12sI36x'  # then the CRC-32 of these 124 bytes
+HEADER = '<8s4H5I12s24s12s2I32x'  # then the CRC-32 of these 124 bytes
 FLAG_NATIVE = 1  # it goes with one build of the firmware
 
 
@@ -57,12 +57,13 @@ def field(what, text, size):
     return data
 
 
-def build(image, load, memory_end, entry, target, ident, name, version, api, firmware=None):
+def build(image, load, memory_end, entry, target, ident, name, version, api, firmware=None, icon=0):
     if not re.fullmatch(r'[a-z0-9-]+', ident):
         raise ValueError('id "%s": a-z, 0-9 and - only' % ident)
-    header = struct.pack(HEADER, MAGIC, target, api[0], api[1], 0 if firmware is None else FLAG_NATIVE, load, len(image), memory_end - load, entry,
+    header = struct.pack(HEADER, MAGIC, target, api[0], api[1], 0 if firmware is None else FLAG_NATIVE, load,
+                         len(image), memory_end - load, entry,
                          zlib.crc32(image), field('id', ident, 12), field('name', name, 24),
-                         field('version', version, 12), firmware or 0)
+                         field('version', version, 12), firmware or 0, icon)
     return header + struct.pack('<I', zlib.crc32(header)) + image
 
 
@@ -78,7 +79,7 @@ def parse(data):
         return b.split(b'\0', 1)[0].decode('utf-8', 'replace')
     return {'target': f[1], 'api': (f[2], f[3]), 'load': f[5], 'image_size': f[6], 'memory_size': f[7],
             'entry': f[8], 'crc': f[9], 'id': string(f[10]), 'name': string(f[11]), 'version': string(f[12]),
-            'native': bool(f[4] & FLAG_NATIVE), 'firmware_build': f[13], 'length': HEADER_SIZE + f[6]}
+            'native': bool(f[4] & FLAG_NATIVE), 'firmware_build': f[13], 'icon': f[14], 'length': HEADER_SIZE + f[6]}
 
 
 def check(data):
@@ -108,8 +109,10 @@ def main():
             raise ValueError('%s has %d bytes, the image %d: a section addon.ld does not place'
                              % (a.bin, len(image), symbols['__image_end'] - load))
         firmware = firmware_build(open(a.firmware, 'rb').read()) if a.firmware else None
-        data = build(image, load, symbols['__memory_end'], symbols['module_main' if a.firmware else 'addon_main'], a.target, a.id, a.name, a.version,
-                     api_version(), firmware)
+        entry = symbols['module_main' if a.firmware else 'addon_main']
+        icon = symbols['addon_icon'] - load if 'addon_icon' in symbols else 0
+        data = build(image, load, symbols['__memory_end'], entry, a.target, a.id, a.name, a.version, api_version(),
+                     firmware, icon)
         info = check(data)
     except (ValueError, KeyError) as e:
         raise SystemExit('mkaddon: %s: %s' % (a.id, e))

@@ -387,9 +387,9 @@ Gráfico del cielo (GPS azul, BeiDou naranja, llenos cuando se usan), barras de 
 
 ### Complementos
 
-Funciones que se instalan aparte por cable, cada quien las que quiera (ver [Complementos instalables](addons.md)): Satélites, SSTV, TETRA, ACARS, copia de frecuencia, pantallas de SMS, QR de estaciones APRS, hotspot, Tetris, Snake y Pac-Man. La lista muestra los instalados; la tecla de menú abre uno. Los que forman parte de otra función (TETRA, SMS, QR de APRS, hotspot) se usan desde su lugar de siempre, y si faltan la radio lo avisa. Después de actualizar el firmware hay que instalarlos de nuevo, menos los juegos; la página Complementos del CPS lo hace en el mismo paso.
+Funciones que se instalan aparte por cable, cada quien las que quiera (ver [Complementos instalables](addons.md)): Satélites, SSTV, TETRA, ACARS, copia de frecuencia, QR de estaciones APRS, hotspot, Tetris, Snake y Pac-Man. Se ven como el menú principal, un icono por complemento: las flechas mueven, la tecla de menú abre y **1 - 9** abren directo. Con más de 9 hay otra página. Los que forman parte de otra función (TETRA, QR de APRS, hotspot) se usan desde su lugar de siempre, y si faltan la radio lo avisa. Después de actualizar el firmware hay que instalarlos de nuevo, menos los juegos; la página Complementos del CPS lo hace en el mismo paso.
 
-<img src="manual/es/game-tetris.png" alt="Tetris">
+<img src="manual/es/addons.png" alt="Complementos"> <img src="manual/es/game-tetris.png" alt="Tetris">
 
 - **Tetris**: ◀▶ mueven, ▼ baja una fila, ▲ (o `2`, o verde) gira la pieza, `5` la suelta; retorno vuelve.
 
@@ -478,12 +478,11 @@ Niveles de potencia: 50 mW, 500 mW, 1 W, 2 W, 3 W, 4 W, 5 W, 7 W, 10 W, +W-. Cad
 - **LEDs**, **Standby LED** (parpadeo verde cada 4 s sin recepción), **Zona horaria auto**, **Zona horaria** (paso de hora, cuarto con SK2), **Hora** (UTC/local).
 - **Lugar llamante** (ciudad/estado del llamante DMR; el país siempre se muestra), **P25 ID lookup**, **Últ. llamadas** (últimos dos llamantes en canal DMR/P25), **GPS en FM** (muestra la posición GPS propia en grados/minutos/segundos en canales FM y en la pantalla de transmisión FM; Sí por defecto).
 - **Hide freq** (Ocultar frec.: No / Dual Watch / Todo), **Style** (Estilo: Color / Classic), **Font size** (Tamaño letra: Normal / Large, menos filas y letra más grande en listas).
-- **Tema**: Auto, Deep sea, Sunlight, Clear sky, Graphite, Night amber, High contrast, Peperina. Auto usa tema claro de día y oscuro de noche (con GPS/ubicación o 07:00–19:00).
-- **Peperina** (Sí / No, debajo de Tema; Sí por defecto): muestra u oculta el tema Peperina en la lista de temas. Si estaba en uso al ocultarlo, el radio pasa a Auto. El CPS tiene el mismo ajuste en su página Temas.
+- **Tema**: Auto, Deep sea, Sunlight, Clear sky, Graphite, Night amber, High contrast, Peperina. Si no se ha elegido ninguno, Peperina. Auto usa tema claro de día y oscuro de noche (con GPS/ubicación o 07:00–19:00): primero los personalizados del CPS, después los de fábrica visibles, y Peperina de último. Cualquiera se oculta desde la página Temas del CPS.
 
 <p align="center"><img src="manual/es/themes.png" alt="Los temas disponibles"></p>
 
-Los temas disponibles son Deep sea (oscuro, azul marino), Sunlight (claro para exteriores), Clear sky (claro con azul real), Graphite (grafito y naranja), Night amber (ámbar sobre negro), High contrast (blanco y negro con amarillo) y Peperina (verde esmeralda). El tema Auto elige un tema claro de día y uno oscuro de noche, y solo usa Peperina si es el único tema oscuro que queda visible; la noche automática usa el mismo horario para el brillo.
+Los temas disponibles son Deep sea (oscuro, azul marino), Sunlight (claro para exteriores), Clear sky (claro con azul real), Graphite (grafito y naranja), Night amber (ámbar sobre negro), High contrast (blanco y negro con amarillo) y Peperina (verde esmeralda). El tema Auto elige un tema claro de día y uno oscuro de noche, los personalizados primero.
 
 ### Opc. sonido
 

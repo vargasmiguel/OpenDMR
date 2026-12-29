@@ -250,9 +250,10 @@ void display_light_tick(uint32_t elapsed_ms)
     }
 }
 
-// The choice is kept as a theme id (theme.h) or THEME_ID_AUTO. None yet (0xFF), a theme no longer in the menu (hidden
-// or deleted by the CPS) and 6 (auto before the user's themes, then the place after the 6 built-in ones): auto. 6 is
-// Peperina's id now: chosen, it is kept as STORED_PEPERINA, so that a radio with auto from then does not get it
+// The choice is kept as a theme id (theme.h) or THEME_ID_AUTO. None yet (0xFF): Peperina. A theme no longer in the menu
+// (hidden or deleted by the CPS) and 6 (auto before the user's themes, then the place after the 6 built-in ones): auto.
+// 6 is Peperina's id now: chosen, it is kept as STORED_PEPERINA, so that a radio with auto from then does not get it
+#define STORED_NONE     0xFF
 #define STORED_OLD_AUTO 6
 #define STORED_PEPERINA 0x30 // not a built-in theme's id, nor a user's
 
@@ -262,7 +263,7 @@ uint8_t display_theme_choice(void)
 
     if (choice == STORED_OLD_AUTO) {
         choice = THEME_ID_AUTO;
-    } else if (choice == STORED_PEPERINA) {
+    } else if ((choice == STORED_PEPERINA) || (choice == STORED_NONE)) {
         choice = THEME_ID_PEPERINA;
     }
     return ((choice == THEME_ID_AUTO) || (theme_index(choice) < 0)) ? THEME_ID_AUTO : choice;

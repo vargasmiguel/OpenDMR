@@ -891,11 +891,47 @@ static const ui_list_t sms_menu = {
     .large_icons = sms_menu_icons,
 };
 
-void sms_screen_open(bool newest)
+static void entry_format(char *buffer, size_t size)
 {
-    if (newest) {
-        ui_push(&read_screen, read_arg(SMS_INBOX, 0));
+    int unread = sms_unread();
+    if (unread) {
+        snprintf(buffer, size, "%d", unread);
     } else {
-        ui_push_titled(&list_screen, (void *)&sms_menu, ICONS_MAIL);
+        buffer[0] = 0;
     }
 }
+
+static void entry_open(void)
+{
+    ui_push(&list_screen, (void *)&sms_menu);
+}
+
+const ui_custom_t sms_menu_entry = {.format = entry_format, .select = entry_open};
+
+// The new message's notice: its left key reads it (the newest of the inbox); not while the keypad is locked
+static void notice_read(void)
+{
+    if (!lock_screen_is_keypad_locked() && (sms_count(SMS_INBOX) > 0)) {
+        ui_push(&read_screen, read_arg(SMS_INBOX, 0));
+    }
+}
+
+void sms_screen_init(void)
+{
+    ui_set_notice_action(UI_NOTICE_MAIL, notice_read, TEXT_SMS_READ);
+}
+
+static const text_id_t formats[DMR_SMS_FORMATS] = {TEXT_SMS_HYTERA, TEXT_SMS_MOTOROLA, TEXT_SMS_DMR};
+
+static void format_format(char *buffer, size_t size)
+{
+    snprintf(buffer, size, "%s", text(formats[sms_dmr_format() % DMR_SMS_FORMATS]));
+}
+
+static void format_change(int direction, uint8_t modifiers)
+{
+    (void)modifiers;
+    sms_set_dmr_format((uint8_t)((sms_dmr_format() + DMR_SMS_FORMATS + direction) % DMR_SMS_FORMATS));
+}
+
+const ui_custom_t sms_format_item = {.format = format_format, .change = format_change};

@@ -1,7 +1,7 @@
 /*
  * The themes of the menu on the PC: src/graphics/theme.c, src/services/custom_data.c, src/drivers/flash.c and
- * src/services/display.c (the choice) over a played 25Q128 (flashsim.c). Peperina hidden and shown from the radio in
- * the CPS's block, a restart (theme_init()), and auto, which must not take Peperina while another theme will do.
+ * src/services/display.c (the choice) over a played 25Q128 (flashsim.c). Peperina is the theme of a radio where none was
+ * chosen, the CPS hides it as any other, and auto takes the user's own themes first and Peperina last.
  */
 
 #include <assert.h>
@@ -18,7 +18,6 @@
 #include "themes/themes.h"
 
 #define LENGTH    (4 + (14 * 68)) // the CPS's block
-#define OTHER     0x44540003      // another block of ours after it
 #define DARK      0x01
 #define HIDDEN    0x02
 #define COLOURS   0x04
@@ -82,10 +81,6 @@ static uint8_t auto_theme(uint32_t now)
 
 int main(void)
 {
-    uint8_t other[4] = {1, 2, 3, 4};
-    uint8_t read[4];
-    uint32_t length;
-
     // auto as it comes: Sunlight by day, Deep sea at night
     reset();
     assert(theme_index(THEME_ID_PEPERINA) == 6);
@@ -100,61 +95,52 @@ int main(void)
     assert((stored_theme != 6) && (display_theme_choice() == THEME_ID_PEPERINA));
     assert(auto_theme(DAY_UTC) == THEME_ID_PEPERINA);
 
-    // hidden with no block, no header: made, the size the CPS's; still hidden after a restart, and auto is used
-    assert(theme_set_hidden(THEME_ID_PEPERINA, true));
-    assert(custom_data_find(CUSTOM_DATA_TYPE_THEMES, &length) && (length == LENGTH));
-    assert(custom_data_write(OTHER, other, sizeof(other)));
-    theme_init();
+    // none chosen yet: Peperina, day and night; auto once it is chosen
+    reset();
+    stored_theme = 0xFF;
+    assert(display_theme_choice() == THEME_ID_PEPERINA);
+    assert((auto_theme(DAY_UTC) == THEME_ID_PEPERINA) && (auto_theme(NIGHT_UTC) == THEME_ID_PEPERINA));
+    display_theme_step(1); // the last of the built-in ones: auto after it
+    assert((stored_theme == THEME_ID_AUTO) && (auto_theme(DAY_UTC) == 1));
+
+    // hidden by the CPS, as any other: not in the menu; auto where it was chosen, or none was
+    entry(THEME_ID_PEPERINA, HIDDEN);
+    cps_writes();
     assert((theme_index(THEME_ID_PEPERINA) < 0) && (theme_count() == 6));
-    assert(display_theme_choice() == THEME_ID_AUTO);
-    assert(auto_theme(DAY_UTC) == 1);
     for (int i = 0; i < 10; i++) { // round the menu: never on it
         display_theme_step(1);
         assert(display_theme_choice() != THEME_ID_PEPERINA);
     }
-    // shown again, and hidden again: the same entry
-    assert(theme_set_hidden(THEME_ID_PEPERINA, false) && (theme_index(THEME_ID_PEPERINA) == 6));
-    assert(theme_set_hidden(THEME_ID_PEPERINA, true));
-    assert(custom_data_read(CUSTOM_DATA_TYPE_THEMES, block, sizeof(block)) && (block[1] == 1) && (block[4] == 6) &&
-           (block[5] == HIDDEN));
-    assert((block[24] == 0x04) && (block[25] == 0x1A) && (block[26] == 0x14)); // its background
-    assert(custom_data_read(OTHER, read, sizeof(read)) && (memcmp(read, other, sizeof(other)) == 0));
+    stored_theme = 0x30;
+    assert((display_theme_choice() == THEME_ID_AUTO) && (auto_theme(NIGHT_UTC) == 0));
+    stored_theme = 0xFF;
+    assert((display_theme_choice() == THEME_ID_AUTO) && (auto_theme(NIGHT_UTC) == 0));
 
-    // beside the CPS's entries: theirs kept; recoloured and hidden keeps its colours
+    // auto: the user's own first, each for its half of the day; one hidden never; without one of a kind, the built-in
     reset();
-    entry(0, HIDDEN);
-    entry(THEME_ID_PEPERINA, COLOURS | DARK);
-    entry(THEME_ID_USER, DARK);
+    entry(THEME_ID_USER, DARK | HIDDEN);
+    entry(THEME_ID_USER + 1, 0);
     cps_writes();
-    assert(theme_set_hidden(THEME_ID_PEPERINA, true));
-    assert(custom_data_read(CUSTOM_DATA_TYPE_THEMES, block, sizeof(block)) && (block[1] == 3) &&
-           (block[4 + 68 + 1] == (COLOURS | DARK | HIDDEN)));
-    assert((theme_index(0) < 0) && (theme_index(THEME_ID_USER) >= 0));
+    assert(auto_theme(DAY_UTC) == (THEME_ID_USER + 1));
+    assert(auto_theme(NIGHT_UTC) == 0);
+    entry(THEME_ID_USER + 2, DARK);
+    cps_writes();
+    assert(auto_theme(NIGHT_UTC) == (THEME_ID_USER + 2));
+    assert(display_theme_choice() == THEME_ID_AUTO);
 
-    // auto at night with the other built-in dark ones hidden: the user's dark one, before Peperina; Peperina only
-    // when it is the last dark one
+    // the built-in dark ones hidden: Peperina at night only when it is the last; it hidden too: what there is
     reset();
     entry(0, HIDDEN);
     entry(3, HIDDEN);
+    cps_writes();
+    assert(auto_theme(NIGHT_UTC) == 4);
     entry(4, HIDDEN);
+    entry(5, HIDDEN);
     cps_writes();
     assert(auto_theme(NIGHT_UTC) == THEME_ID_PEPERINA);
-    entry(THEME_ID_USER, DARK);
+    entry(THEME_ID_PEPERINA, HIDDEN);
     cps_writes();
-    assert(auto_theme(NIGHT_UTC) == THEME_ID_USER);
-
-    // the last theme of the menu stays; no room left: nothing changed
-    reset();
-    for (uint8_t id = 0; id < 6; id++) {
-        entry(id, HIDDEN);
-    }
-    cps_writes();
-    assert(!theme_set_hidden(THEME_ID_PEPERINA, true) && (theme_count() == 1));
-    for (uint8_t id = 0; id < 8; id++) {
-        entry(THEME_ID_USER + id, DARK);
-    }
-    cps_writes();
-    assert(!theme_set_hidden(THEME_ID_PEPERINA, true) && (theme_index(THEME_ID_PEPERINA) == 0));
+    assert(auto_theme(NIGHT_UTC) == 1);
 
     puts("themes: ok");
     return 0;

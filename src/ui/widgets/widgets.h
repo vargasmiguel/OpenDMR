@@ -422,13 +422,15 @@ void settings_view_draw(int32_t y, const settings_view_row_t *row);
 #define ICON_GRID_CELLS   9
 
 typedef struct {
-    uint8_t icon; // icons_large_id_t
+    uint8_t icon;          // icons_large_id_t
+    const uint8_t *levels; // one of its own instead, as icons_large[]; NULL: icon
     const char *name;
     const char *value; // a short one beside the icon; NULL: none
     bool selected;
 } icon_grid_cell_t;
 
 void icon_grid_draw_cell(int index, const icon_grid_cell_t *cell);
+bool icon_grid_cell_wanted(int index); // some of it is in the part of the screen drawn now
 // The place after a step: dx along the reading order, dy in the column, both going round
 int icon_grid_move(int index, int count, int dx, int dy);
 

@@ -167,3 +167,16 @@ def test_refused(data):
     with pytest.raises(ValueError):
         addon_tool.Store(flash).install(data)
     assert flash.data == bytearray([0xFF]) * len(flash.data)
+
+
+def test_icon():
+    """where the icon is in the image, from the field the firmware reads; every add-on of ours has one"""
+    info = mkaddon.parse(mkaddon.build(bytes(2000), 0, 2000, 0, 1, 'one', 'One', '1.0', (1, 1), icon=1200))
+    assert (info['icon'], info['length']) == (1200, 2128)
+    assert mkaddon.parse(mod())['icon'] == 0
+    names = re.search(r'^MODULES := (.*)$', (ROOT / 'src/modules/modules.mk').read_text(encoding='utf-8'), re.M)
+    files = [ROOT / 'src/modules/icons' / (name + '.c') for name in names.group(1).split()]
+    files += [folder.parent / 'icon.c' for folder in ROOT.glob('addons/*/addon.mk')]
+    for path in files:
+        levels = re.findall(r'0x[0-9A-F]{2},', path.read_text(encoding='utf-8'))
+        assert len(levels) == 800 and set(levels) != {'0x00,'}, path

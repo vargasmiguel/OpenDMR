@@ -34,6 +34,7 @@
 #include "task.h"
 #include "ui.h"
 #include "addon.h"
+#include "addon_screen.h"
 #include "list_screen.h"
 #include "codeplug.h"
 #include "codeplug_text.h"
@@ -69,6 +70,7 @@ static const struct {
     {&vfo_screen, "vfo"},
     {&list_screen, "list"},
     {&pick_list_screen, "pick_list"},
+    {&addon_menu_screen, "addons"},
     {&dual_watch_screen, "dual_watch"},
     {&channel_details_screen, "channel_details"},
     {&channel_grid_screen, "channel_grid"},
@@ -108,7 +110,7 @@ static void state_ui(cli_out_t *out)
         screen = "addon"; // a native add-on's own
     }
     if (!ui_list_describe(buffer, sizeof(buffer)) && !key_settings_describe(buffer, sizeof(buffer)) &&
-        !channel_grid_describe(buffer, sizeof(buffer))) {
+        !channel_grid_describe(buffer, sizeof(buffer)) && !addon_menu_describe(buffer, sizeof(buffer))) {
         buffer[0] = '\0';
     }
     cli_put(out, "screen", "%s", screen);

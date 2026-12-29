@@ -2,7 +2,7 @@
 
 Un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin volver a compilarlo. Cada función aparte es un **complemento**: se guarda en la memoria de datos del radio y solo ocupa RAM mientras está abierta.
 
-> **Falta probarlo en un radio real.** Hasta ahora solo se probó en el computador, con un radio simulado. Haz la copia de seguridad (paso 4) antes de instalar nada.
+> La primera versión ya se instaló y funciona en un radio real. No todas las funciones están probadas ahí. Haz la copia de seguridad (paso 4) antes de instalar nada.
 
 ## Descargar
 
@@ -38,7 +38,7 @@ Para quitar un complemento, desmárcalo en la misma página y aplica el cambio.
 
 ## Los complementos
 
-En el radio están en **Herramientas → Complementos**, salvo donde se indica.
+En el radio están en **Herramientas → Complementos**, cada uno con su icono, igual que el menú principal. Las flechas mueven, la tecla de menú abre y los números 1 a 9 abren directo.
 
 | Complemento | Para qué sirve | Archivo |
 |---|---|---|
@@ -47,12 +47,15 @@ En el radio están en **Herramientas → Complementos**, salvo donde se indica.
 | TETRA | Escuchar TETRA. Se usa al poner un canal o VFO en ese modo | `tetra.mod` |
 | ACARS | Recibir mensajes de datos de aviones | `acars.mod` |
 | Copiar frecuencia | Captar la frecuencia de un radio cercano | `freqcopy.mod` |
-| SMS | Las pantallas de mensajes. Está en Menú → Mensajes | `sms.mod` |
 | APRS con QR | Mostrar una estación recibida, o la tuya, como código QR | `aprsqr.mod` |
 | Hotspot | Usar el radio como hotspot por cable, con MMDVM o BlueDV | `hotspot.mod` |
 | Tetris, Snake, Pac-Man | Juegos | `tetris.mod`, `snake.mod`, `pacman.mod` |
 
-Con SSTV o TETRA abiertos, el radio no recibe DMR ni los demás modos digitales. WIRES-X, el resto de APRS y las voces digitales están siempre en el firmware.
+Con SSTV o TETRA abiertos, el radio no recibe DMR ni los demás modos digitales. Los mensajes (SMS), WIRES-X, el resto de APRS y las voces digitales están siempre en el firmware.
+
+## Temas
+
+Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. Los temas se cambian en Opciones → Opc. pantalla → Tema, y se ocultan, cambian de color o crean en la página **Temas** del CPS. En **Auto**, el radio usa de día tu primer tema claro y de noche tu primer tema oscuro; si no creaste ninguno de ese tipo, usa uno de los que trae.
 
 ## Dónde está cada cosa en GitHub
 

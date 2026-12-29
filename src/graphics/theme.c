@@ -57,7 +57,6 @@
 #define USER_VERSION   1
 #define USER_HEADER    4
 #define USER_ENTRIES   14 // the room of the CPS's block (themes.js): the built-in ones changed and the user's
-#define USER_LENGTH    (USER_HEADER + (USER_ENTRIES * sizeof(user_entry_t)))
 #define USER_NAME      16
 #define USER_DARK      0x01
 #define USER_HIDDEN    0x02
@@ -203,79 +202,17 @@ void theme_name(uint8_t id, char *buffer, uint32_t size)
 
 uint8_t theme_first(bool dark)
 {
-    bool peperina = false;
-
-    for (uint8_t i = 0, n = theme_count(); i < n; i++) {
-        uint8_t id = theme_id(i);
-
-        if (is_dark(id) != dark) {
-            continue;
+    for (int i = 0; i < user_count; i++) {
+        if (is_user_id(user_ids[i]) && shown(user_ids[i]) && (is_dark(user_ids[i]) == dark)) {
+            return user_ids[i];
         }
-        if (id != THEME_ID_PEPERINA) {
+    }
+    for (uint8_t id = 0; id < THEMES_COUNT; id++) { // Peperina is the last of them
+        if (shown(id) && (is_dark(id) == dark)) {
             return id;
         }
-        peperina = true; // the user's own themes come after it: they go first
     }
-    return peperina ? THEME_ID_PEPERINA : theme_id(0);
-}
-
-// The block's place for a new entry, the block made when there is none; 0: no room. An existing block keeps its length
-// (custom_data_write() with another one would clear the blocks after it)
-static uint32_t new_entry_address(void)
-{
-    uint32_t length = 0;
-    uint32_t address = custom_data_find(CUSTOM_DATA_TYPE_THEMES, &length);
-
-    if (address == 0) {
-        if (!custom_data_write(CUSTOM_DATA_TYPE_THEMES, NULL, USER_LENGTH)) {
-            return 0;
-        }
-        address = custom_data_find(CUSTOM_DATA_TYPE_THEMES, &length);
-    }
-    if ((address == 0) || (user_count >= USER_ENTRIES) ||
-        ((USER_HEADER + ((user_count + 1U) * sizeof(user_entry_t))) > length)) {
-        return 0;
-    }
-    return address + USER_HEADER + (user_count * sizeof(user_entry_t));
-}
-
-bool theme_set_hidden(uint8_t id, bool hidden)
-{
-    int u = user_find(id);
-    bool ok;
-
-    if (id >= THEMES_COUNT) {
-        return false;
-    }
-    if (shown(id) == !hidden) {
-        return true;
-    }
-    if (hidden && (theme_count() <= 1)) {
-        return false;
-    }
-    if (u >= 0) {
-        uint8_t flags = hidden ? (user_flags[u] | USER_HIDDEN) : (user_flags[u] & (uint8_t)~USER_HIDDEN);
-
-        ok = flash_write(user_address + ((uint32_t)u * sizeof(user_entry_t)) + offsetof(user_entry_t, flags), &flags,
-                         sizeof(flags));
-    } else {
-        user_entry_t entry = {.id = id, .flags = USER_HIDDEN};
-        uint32_t address = new_entry_address();
-        uint8_t header[USER_HEADER] = {USER_VERSION, (uint8_t)(user_count + 1U)};
-
-        for (int i = 0; i < THEME_COLOUR_COUNT; i++) { // its own colours, as the CPS writes them
-            uint32_t rgb = THEMES[id]->colours[i];
-
-            entry.rgb[3 * i] = (uint8_t)(rgb >> 16);
-            entry.rgb[(3 * i) + 1] = (uint8_t)(rgb >> 8);
-            entry.rgb[(3 * i) + 2] = (uint8_t)rgb;
-        }
-        // the entry before the header that counts it
-        ok = (address != 0) && flash_write(address, (const uint8_t *)&entry, sizeof(entry)) &&
-             flash_write(address - (user_count * sizeof(user_entry_t)) - USER_HEADER, header, sizeof(header));
-    }
-    user_load();
-    return ok;
+    return theme_id(0);
 }
 
 void theme_set(uint8_t id)

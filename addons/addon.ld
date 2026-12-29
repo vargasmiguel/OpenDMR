@@ -6,6 +6,7 @@ SECTIONS
         __image_start = .;
         *(.text .text.*)
         . = ALIGN(4);
+        KEEP(*(.rodata.addon_icon))
         *(.rodata .rodata.*)
         . = ALIGN(4);
         *(.data .data.*)

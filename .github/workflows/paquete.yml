@@ -67,7 +67,7 @@ jobs:
           {
             echo "Descarga **OpenDMR-Complementos.zip** y abre el LEEME.md que trae: dice qué es cada archivo y cómo instalarlo."
             echo
-            echo "Falta probarlo en un radio real. Haz antes la copia de seguridad."
+            echo "Haz antes la copia de seguridad."
           } > dist/notas.md
           gh release create "paquete-$GITHUB_RUN_NUMBER" dist/OpenDMR-Complementos.zip --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "OpenDMR con complementos, versión $GITHUB_RUN_NUMBER" --notes-file dist/notas.md
