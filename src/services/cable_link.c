@@ -46,6 +46,8 @@
 #include "systime.h"
 #include "cable_link.h"
 #include "flash.h"
+#include "addon.h"
+#include "fwdata.h"
 #include "hal.h"
 #include "settings.h"
 #include "datetime.h"
@@ -535,6 +537,39 @@ static uint32_t handle_speed(void)
     return 3;
 }
 
+// 'D' 'A': what the add-ons installed must be for (addon.h, docs/addons.md), reply 'D' 'A' and 40 bytes, little endian:
+// addon_area_reply_t
+typedef struct {
+    uint16_t target, api_major, api_minor, max;
+    uint32_t store_address, store_size; // window addresses
+    uint32_t firmware_build;            // the native ones'
+    uint32_t regions;                   // where they may be linked for:
+    struct {
+        uint32_t address, size;
+    } region[2];
+} addon_area_reply_t;
+_Static_assert(sizeof(addon_area_reply_t) == 40, "'D' 'A': the CPS and tools/addons/addon_tool.py read it");
+
+static uint32_t handle_addon_area(void)
+{
+    addon_area_reply_t r = {
+        .target = ADDON_TARGET_DM32,
+        .api_major = ADDON_API_MAJOR,
+        .api_minor = ADDON_API_MINOR,
+        .max = ADDON_MAX,
+        .store_address = ADDON_STORE_ADDRESS,
+        .store_size = ADDON_STORE_SIZE,
+        .firmware_build = fwdata_build(),
+        .regions = 2,
+        .region = {{(uint32_t)__addon_area_start, ADDON_AREA_SIZE}, {(uint32_t)__update_area_start, ADDON_HEAVY_SIZE}},
+    };
+
+    reply[0] = 'D';
+    reply[1] = 'A';
+    memcpy((uint8_t *)&reply[2], &r, sizeof(r));
+    return 2 + sizeof(r);
+}
+
 static uint32_t handle_sector_crc(void)
 {
     bool raw = ((request_u32(2) & CPS_RAW_CRC) != 0);
@@ -663,6 +698,8 @@ static void handle_pending(bool from_monitor)
                 reply_length = 2;
             } else if (request[1] == 'K') {
                 reply_length = handle_sector_crc();
+            } else if (request[1] == 'A') {
+                reply_length = handle_addon_area();
             } else if (request[1] == 'Z') {
                 reply_length = handle_packed_read();
             } else if ((request[1] == 't') && cable_link_cli) {

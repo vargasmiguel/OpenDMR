@@ -38,7 +38,9 @@
 
 #include "aprs_demod.h"
 
-#define APRS_RADIO_TAP 20000 // 2.5 s at 8 kHz
+#ifndef APRS_RADIO_TAP
+#define APRS_RADIO_TAP 1 // the captures of tools/aprs: 20000, 2.5 s at 8 kHz (then ckcpu.ld .aprs_rx back at the overlay's start)
+#endif
 #define APRS_RADIO_HEARD 4   // the last frames decoded
 
 // Over the cable: aprs_radio_tap_arm set to 1, the next samples go into aprs_radio_tap (aprs_radio_tap_n samples in
@@ -46,6 +48,15 @@
 extern int16_t aprs_radio_tap[APRS_RADIO_TAP];
 extern volatile uint32_t aprs_radio_tap_n;
 extern volatile uint32_t aprs_radio_tap_arm;
+
+// Something more on the same recording (the SSTV receiver, sstv_rx.c, an add-on), told from the receiver's task: its start,
+// its samples; and by the radio task its end, before the recording is another's. NULL: nothing
+typedef struct {
+    void (*start)(void);
+    void (*samples)(const int16_t *x, int n);
+    void (*stop)(void);
+} aprs_radio_listener_t;
+extern const aprs_radio_listener_t *volatile aprs_radio_listener;
 
 // The last frames decoded (no FCS): frame k (counted from 1) in aprs_radio_heard[(k - 1) % APRS_RADIO_HEARD], its
 // length beside it; aprs_radio_heard_n the frames so far (since the start)

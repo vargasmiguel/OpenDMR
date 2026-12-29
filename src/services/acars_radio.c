@@ -38,25 +38,22 @@
 #include "p25_phy.h"
 #include "radio.h"
 #include "vocoder.h"
+#include "addon.h"
 #include "acars_radio.h"
-
-#define ACARS_BSS __attribute__((section(".acars_bss"))) // the overlay RAM (ckcpu.ld .acars_rx), not zeroed
 
 #define REC_RING 1024
 #define QUEUE    4
 
 volatile acars_radio_stats_t acars_radio_stats;
-int16_t acars_radio_tap[ACARS_RADIO_TAP] ACARS_BSS;
-volatile uint32_t acars_radio_tap_arm;
 
-static acars_demod demod ACARS_BSS;
-static int16_t rec_ring[REC_RING] ACARS_BSS;
+static acars_demod demod;
+static int16_t rec_ring[REC_RING];
 static struct {
     acars_message_t message;
     int dbm;
-} queue[QUEUE] ACARS_BSS;
-static uint32_t tap_n ACARS_BSS;
+} queue[QUEUE];
 static volatile uint32_t put, got;
+static volatile bool stopping;
 
 static void heard(void *ctx, const acars_message_t *m)
 {
@@ -74,20 +71,10 @@ static void rx_init(void)
 {
     acars_demod_init(&demod, heard, NULL);
     put = got;
-    tap_n = 0;
 }
 
 static void samples(int16_t *x, int n)
 {
-    if (acars_radio_tap_arm != 0) {
-        for (int i = 0; (i < n) && (tap_n < ACARS_RADIO_TAP); i++) {
-            acars_radio_tap[tap_n++] = x[i];
-        }
-        if (tap_n >= ACARS_RADIO_TAP) {
-            tap_n = 0;
-            acars_radio_tap_arm = 0;
-        }
-    }
     acars_demod_samples(&demod, x, n);
     acars_radio_stats.frames = demod.stats;
 }
@@ -116,9 +103,11 @@ bool acars_radio_start(void)
 
 void acars_radio_stop(void)
 {
+    stopping = true; // afrx_stop() waits: this code stays in the RAM until it is done (module_stop())
     if (afrx_running(&ops)) {
         afrx_stop();
     }
+    stopping = false;
 }
 
 bool acars_radio_running(void)
@@ -145,4 +134,22 @@ bool acars_radio_get(acars_message_t *m, int *dbm)
     }
     (void)xTaskResumeAll();
     return ok;
+}
+
+// The radio task leaves it once the channel is another: the add-on's RAM may be given away then
+static bool module_stop(void)
+{
+    if (stopping || acars_radio_running()) {
+        return false;
+    }
+    acars_receiver = NULL;
+    return true;
+}
+
+void acars_radio_module(void)
+{
+    static const acars_receiver_t receiver = {acars_radio_start, acars_radio_stop};
+
+    addon_area_set_stop(module_stop);
+    acars_receiver = &receiver;
 }

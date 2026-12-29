@@ -96,7 +96,7 @@
 #include "number_entry.h"
 #include "freq_entry.h"
 #include "fm_radio.h"
-#include "freq_copy_screen.h"
+#include "addon_screen.h"
 #include "scan.h"
 #include "scan_view.h"
 #include "scan_ident.h"
@@ -1062,7 +1062,7 @@ static bool do_action(keymap_action_t action)
             ui_push(&ysf_wiresx_screen, NULL);
             return false;
         case KEYMAP_FREQ_COPY:
-            ui_push(&freq_copy_screen, NULL);
+            addon_open("freqcopy", NULL);
             return true;
         case KEYMAP_LOCK:
             lock_screen_lock(true, lock_screen_is_ptt_locked());

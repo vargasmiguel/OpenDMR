@@ -27,21 +27,27 @@
  */
 
 /*
- * OpenDMR, screen: the installed add-ons, and the one that is open (services/addon.h, docs/addons.md).
+ * OpenDMR, screens: the installed add-ons, and the one of the SDK that is open (services/addon.h, docs/addons.md).
  *
- * An add-on runs in the UI task from the overlay RAM, which the software receivers and the vocoder also use. So it is
- * opened in steps: the screen asks for no channel (every receiver stops), waits until the radio task has done that,
- * takes the RAM (overlay_lend(): from then on no receiver that needs it starts), and loads. Then FM is received again
- * (the FD6818 plays it without the CPU), without what the CPU adds to it: APRS, noise reduction, bass and treble, DTMF.
- * On a channel of any other mode the receiver stays off until the add-on is left.
+ * Those of the SDK (the games) run in the UI task from the add-on area, as a screen does, through addon_api_t: the
+ * radio receives on. Whatever goes over it or takes it off the screen (a message, the CPS, the hotspot, home) unloads
+ * it first; back on top, it is loaded again and starts anew. No call into it is ever under way then: its functions are
+ * called from here only, and the one thing it can ask for that changes the screens, close(), is done after they return.
  *
- * Whatever goes over it or takes it off the screen (a message, the CPS, the hotspot, home) unloads it first; back on
- * top, it is loaded again and starts anew. No call into it is ever under way then: its functions are called from here
- * only, and the one thing it can ask for that changes the screens, close(), is done after they return.
+ * The native ones (src/modules/) are loaded into the same area by addon_open() and push their own screens; no other is
+ * loaded over them while one of those is on the stack.
+ *
+ * A large native one with screens (SSTV) runs from the overlay RAM, which the software receivers and the vocoder also use:
+ * heavy_screen, under its screens, asks for no channel (every receiver stops), waits until the radio task has done that,
+ * takes the RAM (overlay_lend(): from then on no receiver that needs it starts), loads it and lets it open its screens.
+ * While they are open the radio receives FM, with APRS (its state is above the add-on's); a channel of any other mode
+ * stays off. When they are closed it goes from the RAM, and the channel is as before.
  */
 
 #include <stdio.h>
 #include <string.h>
+#include "FreeRTOS.h"
+#include "task.h"
 #include "addon.h"
 #include "font.h"
 #include "fonts.h"
@@ -58,16 +64,13 @@
 #include "widgets.h"
 #include "addon_screen.h"
 
-#define POLL_MS   20  // how often the radio is looked at while its receivers stop
-#define SETTLED   2   // looks in a row with it off, before the RAM is taken
+#define POLL_MS   20  // how often the add-on in the RAM before is looked at while it stops
 #define POLLS_MAX 100 // 2 s: then "busy"
-
-extern uint8_t __update_area_start[], __update_area_end[]; // ckcpu.ld: the overlay RAM
 
 typedef enum {
     ADDON_CLOSED,
-    ADDON_WAITING, // for the receivers to stop
-    ADDON_RUNNING, // in the RAM, which is lent
+    ADDON_WAITING, // for the add-on before to stop
+    ADDON_RUNNING, // in the RAM
     ADDON_REFUSED, // message: why
 } addon_state_t;
 
@@ -75,7 +78,6 @@ static struct {
     addon_state_t state;
     uint32_t address; // in the store
     uint8_t polls;
-    uint8_t settled;
     bool closing; // it called close()
     text_id_t message;
     const addon_app_t *app;
@@ -203,12 +205,10 @@ static bool app_is_valid(const addon_app_t *app, const addon_header_t *header)
            is_code((const void *)app->draw, header) && (!app->leave || is_code((const void *)app->leave, header));
 }
 
-// The RAM is lent
 static addon_status_t start(void)
 {
     static addon_header_t header; // not on the UI task's stack
-    addon_status_t status = addon_load(open.address, __update_area_start, (uint32_t)__update_area_start,
-                                       (uint32_t)(__update_area_end - __update_area_start), &header);
+    addon_status_t status = addon_area_load(open.address, &header);
 
     if (status != ADDON_OK) {
         return status;
@@ -224,16 +224,21 @@ static addon_status_t start(void)
     return ADDON_OK;
 }
 
-static void try_start(void)
+static text_id_t why(addon_status_t status)
 {
     static const text_id_t messages[] = {
         [ADDON_DAMAGED] = TEXT_ADDON_DAMAGED,
         [ADDON_OTHER_RADIO] = TEXT_ADDON_OTHER_RADIO,
         [ADDON_OTHER_FIRMWARE] = TEXT_ADDON_OTHER_FIRMWARE,
+        [ADDON_OTHER_BUILD] = TEXT_ADDON_OTHER_BUILD,
     };
 
-    open.settled = radio_is_off() ? (open.settled + 1) : 0;
-    if ((open.settled < SETTLED) || !overlay_lend()) {
+    return messages[status];
+}
+
+static void try_start(void)
+{
+    if (!addon_area_stopped()) {
         if (++open.polls >= POLLS_MAX) {
             refuse(TEXT_ADDON_BUSY);
         } else {
@@ -245,8 +250,7 @@ static void try_start(void)
     addon_status_t status = start();
 
     if (status != ADDON_OK) {
-        overlay_release();
-        refuse(messages[status]);
+        refuse(why(status));
         return;
     }
     open.state = ADDON_RUNNING;
@@ -259,8 +263,7 @@ static void enter(void *arg)
     (void)arg; // open.address and open.name: addon_pick()
     open.state = ADDON_WAITING;
     open.polls = 0;
-    open.settled = 0;
-    ui_timer_start(POLL_MS); // the UI task gives the radio its new channel (none) once this event is done
+    try_start();
 }
 
 static void leave(void)
@@ -270,7 +273,6 @@ static void leave(void)
             open.app->leave();
         }
         open.app = NULL;
-        overlay_release();
     }
     open.state = ADDON_CLOSED;
 }
@@ -378,26 +380,11 @@ static void draw(void)
     bars_draw_keys(NULL, text(TEXT_UI_BACK));
 }
 
-static const codeplug_channel_t *channel(void)
-{
-    if (open.state == ADDON_WAITING) {
-        return NULL;
-    }
-    if (open.state == ADDON_RUNNING) {
-        const codeplug_channel_t *under = ui_channel_under();
-
-        // the hotspot's (kept) and none: as they are
-        return (!under || (under == UI_CHANNEL_KEPT) || (under->mode == CODEPLUG_MODE_FM)) ? under : NULL;
-    }
-    return UI_CHANNEL_UNDER;
-}
-
 static const ui_screen_t addon_screen = {
     .enter = enter,
     .leave = leave,
     .handle = handle,
     .draw = draw,
-    .channel = channel,
 };
 
 /* The list */
@@ -407,11 +394,35 @@ static int list_count(void)
     return addon_scan(); // read again each time: one installed or removed over the cable while it shows
 }
 
+// Those whose screens are known by a name of the firmware's, in the user's language
+static const struct {
+    const char *id;
+    text_id_t name;
+} NAMES[] = {
+    {"satellites", TEXT_SATELLITE}, {"freqcopy", TEXT_FREQ_COPY}, {"sms", TEXT_SMS},
+    {"hotspot", TEXT_HOTSPOT_MODE}, {"acars", TEXT_ACARS},
+};
+
+static void name_of(const addon_header_t *header, char *buffer, size_t size)
+{
+    const char *name = header->name;
+
+    for (size_t i = 0; i < (sizeof(NAMES) / sizeof(NAMES[0])); i++) {
+        if (strcmp(header->id, NAMES[i].id) == 0) {
+            name = text(NAMES[i].name);
+        }
+    }
+    snprintf(buffer, size, "%s", name);
+}
+
 static void list_name(int index, char *buffer, size_t size)
 {
     addon_header_t header;
 
-    snprintf(buffer, size, "%s", addon_header(addon_address(index), &header) ? header.name : "");
+    buffer[0] = '\0';
+    if (addon_header(addon_address(index), &header)) {
+        name_of(&header, buffer, size);
+    }
 }
 
 static void list_version(int index, char *buffer, size_t size)
@@ -421,11 +432,251 @@ static void list_version(int index, char *buffer, size_t size)
     snprintf(buffer, size, "%s", addon_header(addon_address(index), &header) ? header.version : "");
 }
 
+/* Opening one */
+
+static void notify(const char *name, text_id_t message)
+{
+    char line[UI_NOTICE_TEXT_MAX + 1];
+
+    snprintf(line, sizeof(line), "%s", name);
+    ui_key_beep(SOUND_ERROR);
+    ui_notify_text(message, line, UI_NOTICE_ERROR, 3000);
+}
+
+// The area free for another: the screens of the one there closed, what else it runs stopped
+static bool area_free(void)
+{
+    if (ui_uses(__addon_area_start, __addon_area_end)) {
+        ui_home();
+        ui_tune(); // its channel no longer asked for: its receiver stops
+    }
+    for (int i = 0; i < POLLS_MAX; i++) {
+        if (addon_area_stopped()) {
+            return true;
+        }
+        vTaskDelay(pdMS_TO_TICKS(POLL_MS));
+    }
+    return false;
+}
+
+/* A large one, in the overlay RAM */
+
+extern uint8_t __aprs_ram_start[]; // ckcpu.ld: the APRS receiver's state, from there to the end
+static const ui_screen_t heavy_screen;
+
+#define SETTLED 2 // looks in a row with the radio off, before the RAM is taken
+
+static struct {
+    enum {
+        HEAVY_CLOSED,
+        HEAVY_WAITING,
+        HEAVY_LOADED
+    } state;
+    uint32_t address;
+    const void *arg;
+    uint8_t polls;
+    uint8_t settled;
+    bool (*stop)(void);
+    char name[sizeof(((addon_header_t *)0)->name)];
+} heavy;
+
+void addon_heavy_set_stop(bool (*stop)(void))
+{
+    heavy.stop = stop;
+}
+
+// Out of the RAM; false: something of it still runs, the RAM stays its
+static bool heavy_unload(void)
+{
+    for (int i = 0; heavy.stop && !heavy.stop(); i++) {
+        if (i >= POLLS_MAX) {
+            return false;
+        }
+        vTaskDelay(pdMS_TO_TICKS(POLL_MS));
+    }
+    heavy.stop = NULL;
+    heavy.state = HEAVY_CLOSED;
+    overlay_release();
+    return true;
+}
+
+static void heavy_enter(void *arg)
+{
+    (void)arg;
+    if (heavy.state == HEAVY_WAITING) {
+        heavy.polls = 0;
+        heavy.settled = 0;
+        ui_timer_start(POLL_MS); // the UI task gives the radio its new channel (none) once this event is done
+    } else {
+        ui_timer_start(1); // back from its screens: this one goes too
+    }
+}
+
+static void heavy_leave(void)
+{
+    if (!ui_removing()) {
+        return;
+    }
+    if (heavy.state == HEAVY_LOADED) {
+        (void)heavy_unload();
+    } else {
+        heavy.state = HEAVY_CLOSED;
+    }
+}
+
+static bool heavy_handle(const ui_event_t *ev)
+{
+    static addon_header_t header;
+
+    if ((ev->type == UI_EVENT_KEY_PRESS) && (ev->key == UI_KEY_RED)) {
+        ui_pop();
+        return true;
+    }
+    if (ev->type != UI_EVENT_TIMER) {
+        return false;
+    }
+    if (heavy.state != HEAVY_WAITING) {
+        ui_pop();
+        return true;
+    }
+    heavy.settled = radio_is_off() ? (heavy.settled + 1) : 0;
+    if ((heavy.settled < SETTLED) || !overlay_lend()) {
+        if (++heavy.polls >= POLLS_MAX) {
+            notify(heavy.name, TEXT_ADDON_BUSY);
+            ui_pop();
+            return true;
+        }
+        ui_timer_start(POLL_MS);
+        return false;
+    }
+
+    addon_status_t status = addon_load(heavy.address, __update_area_start, (uint32_t)__update_area_start,
+                                       (uint32_t)(__aprs_ram_start - __update_area_start), &header);
+
+    if (status != ADDON_OK) {
+        overlay_release();
+        notify(heavy.name, why(status));
+        ui_pop();
+        return true;
+    }
+    heavy.state = HEAVY_LOADED;
+    ((addon_native_t)header.entry)(heavy.arg);
+    return true;
+}
+
+static void heavy_draw(void)
+{
+    api_draw_status_bar();
+    bars_draw_title(heavy.name, NULL);
+    font_draw_text(FB_WIDTH / 2, FB_HEIGHT / 2, text(TEXT_ADDON_OPENING), &font_roboto17, FONT_ALIGN_CENTER,
+                   theme_colour(THEME_COLOUR_TEXT));
+    bars_draw_keys(NULL, text(TEXT_UI_BACK));
+}
+
+static const codeplug_channel_t *heavy_channel(void)
+{
+    if (heavy.state != HEAVY_LOADED) {
+        return NULL;
+    }
+
+    const codeplug_channel_t *under = ui_channel_under(&heavy_screen);
+
+    // the hotspot's (kept) and none: as they are
+    return (!under || (under == UI_CHANNEL_KEPT) || (under->mode == CODEPLUG_MODE_FM)) ? under : NULL;
+}
+
+static const ui_screen_t heavy_screen = {
+    .enter = heavy_enter,
+    .leave = heavy_leave,
+    .handle = heavy_handle,
+    .draw = heavy_draw,
+    .channel = heavy_channel,
+};
+
+static bool open_heavy(uint32_t address, const char *name, const void *arg)
+{
+    if ((heavy.state == HEAVY_LOADED) && (!heavy.stop || ui_has(&heavy_screen) || !heavy_unload())) {
+        notify(name, TEXT_ADDON_BUSY);
+        return false;
+    }
+    heavy.state = HEAVY_WAITING;
+    heavy.address = address;
+    heavy.arg = arg;
+    memcpy(heavy.name, name, sizeof(heavy.name));
+    ui_push(&heavy_screen, NULL);
+    return true;
+}
+
+static bool open_at(uint32_t address, const addon_header_t *header, const void *arg)
+{
+    char name[sizeof(open.name)];
+    static addon_header_t loaded;
+
+    name_of(header, name, sizeof(name));
+    if ((header->flags & ADDON_FLAG_NATIVE) == 0) {
+        open.address = address;
+        memcpy(open.name, name, sizeof(open.name));
+        ui_push(&addon_screen, NULL);
+        return true;
+    }
+    if (!addon_area_has(address)) {
+        addon_status_t status = addon_check(header, header->load_address, UINT32_MAX);
+
+        if ((status == ADDON_OK) && (header->load_address != (uint32_t)__addon_area_start)) {
+            if (strcmp(header->id, "tetra") == 0) {
+                notify(name, TEXT_ADDON_DRIVER); // the radio loads it with its channels
+                return false;
+            }
+            return open_heavy(address, name, arg);
+        }
+        if ((status == ADDON_OK) && !area_free()) {
+            notify(name, TEXT_ADDON_BUSY);
+            return false;
+        }
+        status = (status == ADDON_OK) ? addon_area_load(address, &loaded) : status;
+        if (status != ADDON_OK) {
+            notify(name, why(status));
+            return false;
+        }
+    }
+    ((addon_native_t)(((uint32_t)__addon_area_start) + (header->entry - header->load_address)))(arg);
+    return true;
+}
+
+bool addon_open(const char *id, const void *arg)
+{
+    static addon_header_t header;
+    uint32_t address;
+
+    if (!addon_find(id, &address, &header)) {
+        addon_header_t unknown = {0};
+        char name[sizeof(unknown.name)];
+
+        snprintf(unknown.id, sizeof(unknown.id), "%s", id);
+        snprintf(unknown.name, sizeof(unknown.name), "%s", id);
+        name_of(&unknown, name, sizeof(name));
+        notify(name, TEXT_ADDON_MISSING);
+        return false;
+    }
+    return open_at(address, &header, arg);
+}
+
+bool addon_installed(const char *id)
+{
+    static addon_header_t header;
+    uint32_t address;
+
+    return addon_find(id, &address, &header) && (addon_check(&header, header.load_address, UINT32_MAX) == ADDON_OK);
+}
+
 static void list_pick(int index)
 {
-    open.address = addon_address(index);
-    list_name(index, open.name, sizeof(open.name));
-    ui_push(&addon_screen, NULL);
+    static addon_header_t header;
+    uint32_t address = addon_address(index);
+
+    if (addon_header(address, &header)) {
+        open_at(address, &header, NULL);
+    }
 }
 
 const ui_pick_list_t addon_list = {

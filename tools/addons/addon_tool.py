@@ -3,7 +3,7 @@
 
     py tools/addons/addon_tool.py COM23 list
     py tools/addons/addon_tool.py COM23 backup store.bin         the whole store as it is now
-    py tools/addons/addon_tool.py COM23 install tetris.mod
+    py tools/addons/addon_tool.py COM23 install tetris.mod [more.mod ...]
     py tools/addons/addon_tool.py COM23 remove tetris
     py tools/addons/addon_tool.py COM23 --baud 375000 install tetris.mod
 
@@ -31,8 +31,10 @@ SECTOR = 4096
 STORE = 0x4BF000  # window addresses, as src/services/addon.h
 STORE_SIZE = 0x40000
 TARGET = 1        # addon_api.h ADDON_TARGET_DM32
-LOAD = 0x44400    # addons/targets/dm32.ld
-MEMORY = 0x12B24
+LOAD = 0x3F400    # addons/targets/dm32.ld, src/modules/area.ld: the add-ons' own RAM
+MEMORY = 0x5000
+HEAVY = 0x44400   # src/modules/overlay.ld: the overlay RAM, the large receivers
+HEAVY_MEMORY = 0x12B24
 AREA_FLASH = 1
 CHUNK = 1024
 
@@ -110,6 +112,20 @@ class Link:
         r = self._receive(6, timeout)
         return struct.unpack('>I', r[2:])[0]
 
+    def firmware_build(self):
+        """the build of the radio's firmware, which its native add-ons must have; None: a firmware without them"""
+        for _ in range(3):
+            try:
+                self.p.write(b'DA')
+                r = self._receive(42, 1.0)
+                if r[:2] == b'DA':
+                    return struct.unpack_from('<4H4I', r, 2)[6]
+            except IOError as e:
+                if str(e) == 'refused':
+                    return None
+                self.p.reset_input_buffer()
+        raise IOError('no reply')
+
     def write_sector(self, address, data):
         if not self.fast:
             self.fast = True
@@ -181,13 +197,19 @@ class Store:
                 at = address + (sectors(info['length']) * SECTOR)
         return None
 
-    def erase(self, address):
-        self.write(address, b'\xFF' * SECTOR)  # its header: the rest is not looked at without it
+    def erase(self, address, info):
+        """its header first: without it the rest is not looked at. The rest too, or the store would not look empty"""
+        for i in range(sectors(info['length'])):
+            self.write(address + (i * SECTOR), b'\xFF' * SECTOR)
 
     def install(self, data, force=False):
         info = mkaddon.check(data)
-        if info['target'] != TARGET or info['load'] != LOAD or info['memory_size'] > MEMORY:
+        room = {LOAD: MEMORY, HEAVY: HEAVY_MEMORY}.get(info['load'], 0)
+        if info['target'] != TARGET or info['memory_size'] > room:
             raise ValueError('%s is not for this radio' % info['name'])
+        if info['native'] and info['firmware_build'] != self.link.firmware_build():
+            raise ValueError('%s is of another build of the firmware: write the opendmr.bin and opendmr_data.bin that '
+                             'came with it first' % info['name'])
         found = self.scan()
         if not found and not force and not self.is_blank():
             raise ValueError('the add-on store is not empty but has no add-ons: data of another program may be '
@@ -195,8 +217,8 @@ class Store:
         old = [(a, i) for a, i in found if i['id'] == info['id']]
         address = self.room(found, len(data))
         if address is None:  # no room beside the version there now: over it
-            for a, _ in old:
-                self.erase(a)
+            for a, i in old:
+                self.erase(a, i)
             old = []
             address = self.room(self.scan(), len(data))
         if address is None:
@@ -204,16 +226,16 @@ class Store:
         padded = data + (b'\xFF' * (-len(data) % SECTOR))
         self.write(address + SECTOR, padded[SECTOR:])
         self.write(address, padded[:SECTOR])  # the header last: cut off half way, it isn't there
-        for a, _ in old:
-            self.erase(a)
+        for a, i in old:
+            self.erase(a, i)
         return address, info
 
     def remove(self, ident):
         gone = [(a, i) for a, i in self.scan() if i['id'] == ident]
         if not gone:
             raise ValueError('%s is not installed' % ident)
-        for a, _ in gone:
-            self.erase(a)
+        for a, i in gone:
+            self.erase(a, i)
         return gone[0][1]
 
 
@@ -231,29 +253,31 @@ def main():
     p.add_argument('port')
     p.add_argument('--baud', type=cable_speed.parse_baud, default='auto')
     p.add_argument('command', choices=('list', 'install', 'remove', 'backup'))
-    p.add_argument('what', nargs='?', help='a .mod file (install), an id (remove), a new file (backup)')
+    p.add_argument('what', nargs='*', help='.mod files (install), ids (remove), a new file (backup)')
     p.add_argument('--force', action='store_true', help='install over data that is not an add-on')
     a = p.parse_args()
     if (a.command != 'list') and not a.what:
         p.error('%s what?' % a.command)
-    if a.command == 'backup' and os.path.exists(a.what):
-        p.error('%s exists' % a.what)
-    data = open(a.what, 'rb').read() if a.command == 'install' else None
+    if a.command == 'backup' and (len(a.what) != 1 or os.path.exists(a.what[0])):
+        p.error('backup: one new file')
+    files = [open(f, 'rb').read() for f in a.what] if a.command == 'install' else []
     link = Link(a.port, a.baud)
     try:
         store = Store(link)
         if a.command == 'list':
             cmd_list(store)
         elif a.command == 'install':
-            address, info = store.install(data, a.force)
-            print('%s %s installed at 0x%06X: Tools -> Add-ons' % (info['name'], info['version'], address))
+            for data in files:
+                address, info = store.install(data, a.force)
+                print('%s %s installed at 0x%06X' % (info['name'], info['version'], address))
         elif a.command == 'remove':
-            print('%s removed' % store.remove(a.what)['name'])
+            for ident in a.what:
+                print('%s removed' % store.remove(ident)['name'])
         else:
             content = link.read(STORE, STORE_SIZE)
-            with open(a.what, 'xb') as f:
+            with open(a.what[0], 'xb') as f:
                 f.write(content)
-            print('%d KB kept in %s' % (len(content) // 1024, a.what))
+            print('%d KB kept in %s' % (len(content) // 1024, a.what[0]))
     except (IOError, ValueError) as e:
         raise SystemExit(str(e))
     finally:

@@ -40,6 +40,7 @@
 #include "rx_capture.h"
 #include "systime.h"
 #include "p25_radio.h"
+#include "tetra_radio.h"
 #include "fwdata.h"
 
 extern uint8_t __vocoder_ram_start[], __vocoder_load_end[], __vocoder_ram_end[], __vocoder_flash_start[];
@@ -146,7 +147,8 @@ void overlay_use(int which)
     } else if (which == OVERLAY_IDENT) {
         overlay = OVERLAY_IDENT; // the same: the mode identification receiver's
     } else if (which == OVERLAY_TETRA) {
-        overlay = OVERLAY_TETRA; // the same: the TETRA receiver's
+        overlay = OVERLAY_TETRA; // the add-on's code and state (tetra_radio.c)
+        tetra_radio_load();
     } else if (which == OVERLAY_ACARS) {
         overlay = OVERLAY_ACARS; // the same: the ACARS receiver's
     }

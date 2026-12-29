@@ -32,6 +32,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "afrx.h"
 #include "tetra_mac.h"
 #include "tetra_phy.h"
 
@@ -65,6 +66,11 @@ extern volatile tetra_result_t tetra_radio_view; // the result (over the cable t
 // Test (over the cable): inject_n samples (int16) at inject_at, round and round, instead of the recording's; 0: off.
 // The overlay RAM above the receiver's (ckcpu.ld __tetra_ram_end) is free while it runs
 extern volatile uint32_t tetra_radio_inject_at, tetra_radio_inject_n;
+
+// The firmware's side: tetra_radio.c. The receiver is the add-on "tetra" (tetra_receiver.c)
+void tetra_radio_load(void);        // the add-on into the overlay RAM (vocoder.c overlay_use())
+void tetra_radio_led(bool call);    // the green LED with a call
+const afrx_ops_t *tetra_receiver_ops(void); // the add-on's
 
 void tetra_radio_start(void);
 void tetra_radio_stop(void);

@@ -217,6 +217,7 @@ void lna(bool on, uint32_t frequency)
 // digital channel the switch is high for it (radio_broadcast_amp())
 static volatile bool beep_path = false; // the audio switch to the baseband for a beep
 static volatile bool audio_sw_fm = false;
+const acars_receiver_t *volatile acars_receiver; // acars_radio.h
 static volatile bool aprs_low = false; // the APRS (or ACARS) receiver has the switch low (aprs_path())
 static volatile bool audio_sw_broadcast = false;
 
@@ -347,12 +348,12 @@ void aprs_rx_update(void)
     // Not in a scan, but in the dual watch when it stays on the path (the 135 ms between paths too short for it), or
     // on the APRS listening frequency in the background
     bool watched = !rs.is_scanning || (rs.dual_watch && rs.dual_watch_held) || radio_aprs_bg_active();
-    bool frames = (aprs_rx_asked || aprs_rx_channel) && !aprs_tuned_away(); // decode the APRS frames too
+    bool frames = ((aprs_rx_asked & ~RADIO_APRS_RX_SSTV) || aprs_rx_channel) && !aprs_tuned_away(); // decode the APRS frames too
     // also for the bass and treble (#580) or DTMF receive (#756) on any FM channel: its audio through the CPU, no APRS
     // frames looked for
     bool cpu_audio = tone_control_on() || extra_options_dtmf_rx();
     bool want = is_fm() && !rs.is_transmitting && watched && !aprs_tuned_away() &&
-                (cpu_audio || (aprs_is_active() &&
+                (cpu_audio || (aprs_rx_asked & RADIO_APRS_RX_SSTV) || (aprs_is_active() &&
                                (aprs_rx_asked ||
                                 (aprs_rx_channel && !extra_option(EXTRA_OPTION_APRS_RX_OFF)))));
 
@@ -447,7 +448,7 @@ void aprs_bg_abort_requests(void)
     }
     if (rs.ptt_down || rs.is_transmitting || aprs_bg_blocked() || rs.broadcast_needs_amp ||
         hotspot_active() || aprs_pending() || data_pending() || ysf_radio_data_pending() ||
-        !rs.has_requested || !aprs_is_active() || extra_option(EXTRA_OPTION_APRS_RX_AUTO_OFF)) {
+        !rs.has_requested || !aprs_is_active() || (aprs_rx_asked & RADIO_APRS_RX_SSTV) || extra_option(EXTRA_OPTION_APRS_RX_AUTO_OFF)) {
         aprs_bg_active = false;
         aprs_bg_waiting = false;
         tune_channel(&aprs_bg_saved, true);
@@ -469,7 +470,7 @@ void aprs_bg_update(void)
         return;
     }
     wanted = (frequency != 0) && aprs_is_active() && rs.has_requested && rs.has_channel &&
-             !aprs_bg_same_fm(&rs.requested, frequency) &&
+             !aprs_bg_same_fm(&rs.requested, frequency) && !(aprs_rx_asked & RADIO_APRS_RX_SSTV) &&
              !extra_option(EXTRA_OPTION_APRS_RX_OFF) && !extra_option(EXTRA_OPTION_APRS_RX_AUTO_OFF) &&
              !aprs_bg_blocked() && !rs.is_transmitting &&
              !rs.ptt_down && !rs.monitor && !rs.broadcast_needs_amp && !hotspot_active() && !aprs_tuned_away() &&
@@ -775,7 +776,7 @@ void tune_channel(const codeplug_channel_t *next, bool valid)
         rs.tetra_running = false;
     }
     if (rs.acars_running) {
-        acars_radio_stop();
+        acars_receiver->stop(); // its add-on stays loaded while it runs (acars_radio.c module_stop())
         rs.acars_running = false;
         aprs_path(false);
     }
@@ -840,7 +841,9 @@ void tune_channel(const codeplug_channel_t *next, bool valid)
         aprs_rx_update();
         // ACARS: the AM audio into the recording the way the APRS receiver has FM's, the speaker's amplifier off
         if ((rs.channel.not_in_codeplug_flag & CODEPLUG_ACARS) != 0) {
-            rs.acars_running = acars_radio_start();
+            const acars_receiver_t *acars = acars_receiver;
+
+            rs.acars_running = acars && acars->start();
             if (rs.acars_running) {
                 aprs_path(true);
             }

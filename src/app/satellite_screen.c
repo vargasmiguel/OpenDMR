@@ -62,6 +62,8 @@
 #include "gps_screen.h"
 #include "list_screen.h"
 #include "satellite_screen.h"
+#include "addon_screen.h"
+#include "sstv_screen.h"
 #include "radio.h"
 #include "tx_screen.h"
 #include "aprs.h"
@@ -123,6 +125,7 @@ typedef struct {
 
 static bool has_clock;
 static bool has_location;
+static bool has_sstv; // the add-on installed: UP on a pass opens it
 static bool predicted;
 static int predicted_shown;
 static view_t view;
@@ -238,6 +241,7 @@ static int shown_pass(void)
 
 static void enter(void *arg)
 {
+    has_sstv = addon_installed("sstv");
     int32_t *started = ui_state();
 
     (void)arg;
@@ -501,6 +505,12 @@ static bool handle(const ui_event_t *ev)
         return true;
     }
     if (view == VIEW_PASS) {
+        if (press && (ev->key == UI_KEY_UP) && tuned && (channel.mode == CODEPLUG_MODE_FM)) {
+            static const sstv_screen_satellite_t doppler = {satellite_screen_track, satellite_screen_tx_hz};
+
+            addon_open("sstv", &doppler); // its images through the satellite, the Doppler kept
+            return false;
+        }
         if (press && (ev->key == UI_KEY_DOWN)) {
             signal_view = !signal_view;
             return true;
@@ -877,9 +887,10 @@ static void draw_pass(void)
     snprintf(buffer, sizeof(buffer), "%d%%", (sql - SQL_MIN) * 5);
     (void)chip_draw_icon(cx, CHIPS_Y, ICONS_SQUELCH, buffer, &font_roboto17, THEME_COLOUR_ACCENT, true);
     bars_hint_t kind = {BARS_KEY_MENU, kind_name, 0};
+    bars_hint_t up = {BARS_KEY_ARROWS, text(TEXT_SSTV), BARS_ARROW_UP};
     bars_hint_t back = {BARS_KEY_BACK, text(TEXT_UI_BACK), 0};
 
-    bars_draw_hints(&kind, NULL, &back);
+    bars_draw_hints(&kind, ((channel.mode == CODEPLUG_MODE_FM) && has_sstv) ? &up : NULL, &back);
 }
 
 // The passes of the satellite, one at a time: its name as the title, the pass's start, maximum and duration as rows

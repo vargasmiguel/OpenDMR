@@ -56,12 +56,18 @@ enum {
     ADDON_TARGET_DM32 = 1, // Baofeng DM-32: HR_C7000, C-SKY CK803S
 };
 
+enum {
+    // A part of the firmware kept out of it (src/modules/): it calls the firmware's own functions at the addresses of
+    // the build it was linked with, so it runs only on that one (firmware_build) and is installed again after an update
+    ADDON_FLAG_NATIVE = 0x0001,
+};
+
 typedef struct {
     char magic[8];          // ADDON_MAGIC, no final 0
     uint16_t target;        // ADDON_TARGET_x
     uint16_t api_major;     // the table it was built for
     uint16_t api_minor;     // the least it needs
-    uint16_t flags;         // 0: none defined; the firmware refuses those it doesn't know
+    uint16_t flags;         // ADDON_FLAG_x; the firmware refuses those it doesn't know
     uint32_t load_address;  // where the image goes, the RAM it was linked for
     uint32_t image_size;    // the image: code, constants and initialized variables
     uint32_t memory_size;   // the RAM from load_address: the image, then the variables cleared
@@ -70,7 +76,8 @@ typedef struct {
     char id[ADDON_ID_SIZE]; // a-z 0-9 -, ended with 0: one of each is installed
     char name[24];          // UTF-8, ended with 0: in the menu
     char version[12];       // ended with 0
-    uint8_t reserved[40];   // 0
+    uint32_t firmware_build; // ADDON_FLAG_NATIVE: the one firmware build it goes with; else 0
+    uint8_t reserved[36];    // 0
     uint32_t header_crc;    // CRC-32 (IEEE) of the bytes before it
 } addon_header_t;
 _Static_assert(sizeof(addon_header_t) == 128, "the .mod header's layout");

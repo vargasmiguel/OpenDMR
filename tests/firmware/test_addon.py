@@ -32,9 +32,13 @@ def test_tetris(check_c):
     check_c(TETRIS)
 
 
-def mod(ident='one', size=5000, version='1.0', target=1, load=addon_tool.LOAD, memory=0):
+BUILD = 0x12345678
+
+
+def mod(ident='one', size=5000, version='1.0', target=1, load=addon_tool.LOAD, memory=0, firmware=None):
     image = bytes((i * 13 + size) & 0xFF for i in range(size))
-    return mkaddon.build(image, load, load + size + memory, load, target, ident, ident.upper(), version, (1, 1))
+    return mkaddon.build(image, load, load + size + memory, load, target, ident, ident.upper(), version, (1, 1),
+                        firmware)
 
 
 def test_header_is_the_firmwares():
@@ -47,12 +51,21 @@ def test_header_is_the_firmwares():
 def test_addresses_are_the_firmwares():
     header = (ROOT / 'src' / 'services' / 'addon.h').read_text(encoding='utf-8')
     link = (ROOT / 'addons' / 'targets' / 'dm32.ld').read_text(encoding='utf-8')
-    area = re.search(r'__update_area_start = (\w+)[^;]*;', (ROOT / 'src' / 'ckcpu.ld').read_text(encoding='utf-8'))
+    firmware = (ROOT / 'src' / 'ckcpu.ld').read_text(encoding='utf-8')
     assert int(re.search(r'ADDON_STORE_ADDRESS (0x\w+?)u', header).group(1), 16) == addon_tool.STORE
     assert int(re.search(r'ADDON_STORE_SIZE +(0x\w+?)u', header).group(1), 16) == addon_tool.STORE_SIZE
-    assert int(re.search(r'ORIGIN = (\w+)', link).group(1), 16) == addon_tool.LOAD
-    assert int(re.search(r'LENGTH = (\w+)', link).group(1), 16) == addon_tool.MEMORY
-    assert int(area.group(1), 16) == addon_tool.LOAD
+    for text, load, memory in (
+            (link, addon_tool.LOAD, addon_tool.MEMORY),
+            ((ROOT / 'src' / 'modules' / 'area.ld').read_text(encoding='utf-8'), addon_tool.LOAD, addon_tool.MEMORY),
+            ((ROOT / 'src' / 'modules' / 'overlay.ld').read_text(encoding='utf-8'), addon_tool.HEAVY,
+             addon_tool.HEAVY_MEMORY)):
+        assert int(re.search(r'ORIGIN = (\w+)', text).group(1), 16) == load
+        assert int(re.search(r'LENGTH = (\w+)', text).group(1), 16) == memory
+    places = {name: int(re.search(name + r' = (0x\w+)', firmware).group(1), 16)
+              for name in ('__addon_area_start', '__update_area_start', '__update_area_end')}
+    assert places['__addon_area_start'] == addon_tool.LOAD
+    assert places['__update_area_start'] == addon_tool.HEAVY == addon_tool.LOAD + addon_tool.MEMORY
+    assert places['__update_area_end'] == addon_tool.HEAVY + addon_tool.HEAVY_MEMORY
 
 
 class Flash:
@@ -64,6 +77,9 @@ class Flash:
 
     def read(self, address, length):
         return bytes(self.data[address:address + length])
+
+    def firmware_build(self):
+        return BUILD
 
     def sector_crc(self, address):
         return zlib.crc32(self.read(address, addon_tool.SECTOR))
@@ -95,6 +111,11 @@ def test_install_remove():
     assert ids(store) == [('one', '2.0')]
     with pytest.raises(ValueError):
         store.remove('two')
+    store.remove('one')
+    assert store.is_blank()  # the next install doesn't take it for another program's data
+    store.install(mod('three', firmware=BUILD))
+    store.install(mod('large', 30000, load=addon_tool.HEAVY, memory=20000, firmware=BUILD))
+    assert ids(store) == [('three', '1.0'), ('large', '1.0')]
     outside = flash.data[:addon_tool.STORE] + flash.data[addon_tool.STORE + addon_tool.STORE_SIZE:]
     assert outside == b'\xFF' * len(outside)
 
@@ -115,13 +136,16 @@ def test_cut_off_leaves_the_old_one():
 
 def test_full():
     store = addon_tool.Store(Flash())
-    big = addon_tool.MEMORY - 100
+    big = addon_tool.HEAVY_MEMORY - 100
+
+    def large(ident, version='1.0'):
+        return mod(ident, big, version, load=addon_tool.HEAVY)
     for ident in ('a', 'b', 'c'):
-        store.install(mod(ident, big))
+        store.install(large(ident))
     with pytest.raises(ValueError, match='no room'):
-        store.install(mod('d', big))
+        store.install(large('d'))
     assert ids(store) == [('a', '1.0'), ('b', '1.0'), ('c', '1.0')]
-    store.install(mod('b', big, '2.0'))  # no room for both: over the old one
+    store.install(large('b', '2.0'))  # no room for both: over the old one
     assert sorted(ids(store)) == [('a', '1.0'), ('b', '2.0'), ('c', '1.0')]
 
 
@@ -135,7 +159,8 @@ def test_other_data_is_kept():
     assert ids(store) == [('one', '1.0')]
 
 
-@pytest.mark.parametrize('data', [mod(target=2), mod(load=0x44404), mod(memory=addon_tool.MEMORY), mod()[:-1],
+@pytest.mark.parametrize('data', [mod(target=2), mod(load=0x44404), mod(memory=addon_tool.MEMORY), mod(firmware=BUILD + 1),
+                                  mod()[:-1],
                                   mod()[:-1] + b'\0', b'\0' + mod()[1:], b''])
 def test_refused(data):
     flash = Flash()

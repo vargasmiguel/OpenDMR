@@ -63,27 +63,11 @@
 #define IN_RIGHT     (FB_WIDTH - WIDGET_SAFE - 8)
 #define CALL_RIGHT   (FB_WIDTH - WIDGET_SAFE)
 
-static bool shown = false;
-
-bool hotspot_screen_hook(const ui_event_t *ev)
-{
-    if ((ev->type == UI_EVENT_DATA) && (ev->what & UI_DATA_HOTSPOT) && hotspot_wanted() && !shown) {
-        ui_push(&hotspot_screen, (void *)1);
-    }
-    return false;
-}
-
 static void enter(void *arg)
 {
     if (arg) {
-        shown = true;
         hotspot_start();
     }
-}
-
-static void leave(void)
-{
-    shown = false;
 }
 
 static bool handle(const ui_event_t *ev)
@@ -98,7 +82,8 @@ static bool handle(const ui_event_t *ev)
         return true;
     }
     hotspot_get_status(&s);
-    if ((ev->type == UI_EVENT_KEY_RELEASE) && (ev->key == UI_KEY_RED) && s.bluedv) {
+    if ((ev->type == UI_EVENT_KEY_RELEASE) && (ev->key == UI_KEY_RED) &&
+        (s.bluedv || (s.show == HOTSPOT_SHOW_WAITING))) {
         hotspot_stop();
     }
     return false;
@@ -212,7 +197,6 @@ static void draw(void)
 
 const ui_screen_t hotspot_screen = {
     .enter = enter,
-    .leave = leave,
     .handle = handle,
     .draw = draw,
     .channel = radio_channel,

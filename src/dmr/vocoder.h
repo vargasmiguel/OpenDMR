@@ -41,9 +41,9 @@ bool vocoder_sync(void);
 // asked for (zeroing its variables) if the other one is there.
 // OVERLAY_APRS: no code, only the RAM (ckcpu.ld .aprs_rx) for the APRS receiver (aprs_radio.c)
 // OVERLAY_IDENT: no code, only the RAM (ckcpu.ld .ident_rx) for the mode identification receiver (ident_radio.c)
-// OVERLAY_TETRA: no code, only the RAM (ckcpu.ld .tetra_rx) for the TETRA receiver (tetra_radio.c)
-// OVERLAY_ACARS: no code, only the RAM (ckcpu.ld .acars_rx) for the ACARS receiver (acars_radio.c)
-// OVERLAY_ADDON: the whole overlay RAM lent to an installed add-on (services/addon.c)
+// OVERLAY_TETRA: the TETRA receiver, an add-on (tetra_radio.c tetra_radio_load())
+// OVERLAY_ACARS: nothing in it: the ACARS receiver's own RAM is the add-on area (acars_radio.c)
+// OVERLAY_ADDON: lent to a large add-on with screens (addon_screen.c); the APRS receiver's state at its end stays its
 enum { OVERLAY_NONE, OVERLAY_AMBE, OVERLAY_P25, OVERLAY_M17, OVERLAY_APRS, OVERLAY_IDENT, OVERLAY_TETRA, OVERLAY_ACARS,
        OVERLAY_ADDON };
 void overlay_use(int which);

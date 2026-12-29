@@ -33,6 +33,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "ui.h"
+#include "addon.h"
 #include "list_screen.h"
 #include "codeplug.h"
 #include "codeplug_text.h"
@@ -57,9 +58,8 @@
 
 // The screens with a name in the state (the others: "other")
 extern const ui_screen_t channel_screen, vfo_screen, dual_watch_screen, channel_details_screen, fm_radio_screen,
-    gps_screen, rssi_screen, satellite_screen, last_heard_screen, number_entry_screen, pin_screen, cps_screen,
-    hotspot_screen, message_box_screen, calibration_screen, freq_cal_screen, ident_screen, freq_entry_screen,
-    acars_screen;
+    gps_screen, rssi_screen, last_heard_screen, number_entry_screen, pin_screen, cps_screen,
+    message_box_screen, calibration_screen, freq_cal_screen, ident_screen, freq_entry_screen;
 
 static const struct {
     const ui_screen_t *screen;
@@ -76,19 +76,16 @@ static const struct {
     {&fm_radio_screen, "fm_radio"},
     {&gps_screen, "gps"},
     {&rssi_screen, "rssi"},
-    {&satellite_screen, "satellite"},
     {&last_heard_screen, "last_heard"},
     {&number_entry_screen, "number_entry"},
     {&freq_entry_screen, "freq_entry"},
     {&pin_screen, "pin"},
     {&cps_screen, "cps"},
-    {&hotspot_screen, "hotspot"},
     {&key_settings_screen, "key_settings"},
     {&message_box_screen, "message_box"},
     {&calibration_screen, "calibration"},
     {&freq_cal_screen, "freq_cal"},
     {&ident_screen, "ident"},
-    {&acars_screen, "acars"},
     {&firmware_info_screen, "firmware_info"},
     {&radio_info_screen, "radio_info"},
 };
@@ -106,6 +103,9 @@ static void state_ui(cli_out_t *out)
         if (SCREENS[i].screen == top) {
             screen = SCREENS[i].name;
         }
+    }
+    if (((const uint8_t *)top >= __addon_area_start) && ((const uint8_t *)top < __addon_area_end)) {
+        screen = "addon"; // a native add-on's own
     }
     if (!ui_list_describe(buffer, sizeof(buffer)) && !key_settings_describe(buffer, sizeof(buffer)) &&
         !channel_grid_describe(buffer, sizeof(buffer))) {

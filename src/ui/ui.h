@@ -152,8 +152,9 @@ bool ui_handle_under(const ui_event_t *ev, bool (*keep)(void)); // ui_under() wi
 // The channel of the screens (the first from the top that has one) to the radio, which takes the same one again
 // without a change. The UI task does it after each event; before a transmission it is done at once (tx_screen.c)
 void ui_tune(void);
-// In a screen's channel(): what the screens under the one on top would give (never UI_CHANNEL_UNDER)
-const codeplug_channel_t *ui_channel_under(void);
+// In a screen's channel(): what the screens under it would give (never UI_CHANNEL_UNDER)
+const codeplug_channel_t *ui_channel_under(const ui_screen_t *screen);
+bool ui_has(const ui_screen_t *screen); // on the stack
 void ui_redraw(void);    // after the current event
 // The frame being drawn (its hash and each window of it call the screen's draw(): frame_values.h)
 uint32_t ui_frame(void);
@@ -161,6 +162,8 @@ uint32_t ui_frame(void);
 // between them would put two values in one frame)
 uint32_t ui_frame_ms(void);
 const ui_screen_t *ui_top_screen(void); // the screen on top
+// Whether a level on the stack has its screen or its argument in the RAM [from, to): an add-on's (services/addon.h)
+bool ui_uses(const void *from, const void *to);
 void *ui_arg(void);      // the arg the screen on top was pushed with
 uint8_t ui_title_icon(void); // the icon the screen on top was pushed with (ui_push_titled()); UI_NO_ICON: none
 int32_t *ui_state(void); // a value kept for the screen on top, 0 when pushed (e.g. its selected row)

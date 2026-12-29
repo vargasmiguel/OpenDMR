@@ -275,6 +275,19 @@ const ui_screen_t *ui_top_screen(void)
     return (depth > 0) ? stack[depth - 1].screen : NULL;
 }
 
+bool ui_uses(const void *from, const void *to)
+{
+    for (int i = 0; i < depth; i++) {
+        if ((((const uint8_t *)stack[i].screen >= (const uint8_t *)from) &&
+             ((const uint8_t *)stack[i].screen < (const uint8_t *)to)) ||
+            (((const uint8_t *)stack[i].arg >= (const uint8_t *)from) &&
+             ((const uint8_t *)stack[i].arg < (const uint8_t *)to))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void *ui_arg(void)
 {
     return (depth > 0) ? stack[depth - 1].arg : NULL;
@@ -311,9 +324,24 @@ static const codeplug_channel_t *channel_from(int from)
     return UI_CHANNEL_UNDER;
 }
 
-const codeplug_channel_t *ui_channel_under(void)
+static int level_of(const ui_screen_t *screen)
 {
-    const codeplug_channel_t *channel = channel_from(depth - 2);
+    int i = depth - 1;
+
+    while ((i >= 0) && (stack[i].screen != screen)) {
+        i--;
+    }
+    return i;
+}
+
+bool ui_has(const ui_screen_t *screen)
+{
+    return level_of(screen) >= 0;
+}
+
+const codeplug_channel_t *ui_channel_under(const ui_screen_t *screen)
+{
+    const codeplug_channel_t *channel = channel_from(level_of(screen) - 1);
 
     return (channel == UI_CHANNEL_UNDER) ? NULL : channel;
 }

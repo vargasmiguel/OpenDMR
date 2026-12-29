@@ -99,13 +99,16 @@ LIBS    := -lm -lc -lgcc
 # Layers, see docs/architecture.md
 SRCDIRS := startup freertos freertos/portable/CK803 hal drivers dmr graphics graphics/fonts graphics/themes ui ui/text ui/widgets services app
 C_SRCS  := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c))
-# Pac-Man and Snake: not built in; Tetris is an add-on (addons/tetris, docs/addons.md)
-C_SRCS  := $(filter-out app/game_pacman.c app/game_snake.c,$(C_SRCS))
+# The native add-ons (docs/addons.md): parts of the firmware kept out of its image, each in a .mod file of its own
+include modules/modules.mk
+MODULE_SRCS := $(foreach m,$(MODULES),modules/$(m).c $($(m)_SRCS))
+C_SRCS  := $(filter-out $(MODULE_SRCS),$(C_SRCS))
+MODULE_OBJS := $(addprefix $(BUILD)/,$(MODULE_SRCS:.c=.o))
 S_SRCS  := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.S))
 OBJS    := $(addprefix $(BUILD)/,$(C_SRCS:.c=.o) $(S_SRCS:.S=.o))            $(patsubst $(VOCODER)/%.c,$(BUILD)/vocoder/%.o,$(wildcard $(VOCODER)/*.c)) \
            $(patsubst $(P25CORE)/%.c,$(BUILD)/p25/%.o,$(P25_SRCS))
 
-all: $(TARGET)_BFUV32.bin $(TARGET)_data.bin $(TARGET).elf.asm check-cpu
+all: $(TARGET)_BFUV32.bin $(TARGET)_data.bin $(TARGET).elf.asm check-cpu modules
 	$(SIZE) $(TARGET).elf
 
 # The image must be CK803S code, and the check looks at the ELF because -mcpu alone is not enough: a toolchain without
@@ -130,15 +133,40 @@ check-cpu: $(TARGET).elf
 # The line is read from its start, through whole char and string literals, so a % between strings is not taken
 check-formats: export FLOAT_FORMAT := ^([^"']|'([^'\\]|\\.)*'|"([^"\\]|\\.)*")*"([^"\\%]|\\.|%%|%[^"%])*%[-+ \#0-9.*$$]*(hh|h|ll|l|L|j|z|t)?[fFeEgGaA]
 check-formats:
-	@if grep -nE "$$FLOAT_FORMAT" $(foreach d,$(SRCDIRS) $(VOCODER) $(P25CORE)/p25 $(P25CORE)/imbe,$(wildcard $(d)/*.c $(d)/*.h)); then \
+	@if grep -nE "$$FLOAT_FORMAT" $(foreach d,$(SRCDIRS) $(VOCODER) $(P25CORE)/p25 $(P25CORE)/imbe,$(wildcard $(d)/*.c $(d)/*.h) $(wildcard modules/*.c)); then \
 	  echo "  ERROR: a float conversion above: the firmware's printf has none (LDFLAGS, sniprintf)"; exit 1; fi
 $(TARGET).bin: check-formats
 .PHONY: check-formats
 
 $(BUILD)/services/timezone_data.o: services/timezone-data/tzdb.bin
 
-$(TARGET).elf: $(OBJS) ckcpu.ld
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+# What the native add-ons call of the firmware is kept in it, though nothing of its own may use it
+$(BUILD)/exports: $(OBJS) $(MODULE_OBJS)
+	@$(NM) -g --defined-only $(OBJS) | awk 'NF == 3 { print $$3 }' | sort -u > $@.defined
+	@$(NM) -u $(MODULE_OBJS) | awk '$$1 == "U" { print $$2 }' | sort -u | comm -12 - $@.defined | \
+	  sed 's/^/--undefined=/' > $@
+
+$(TARGET).elf: $(OBJS) $(BUILD)/exports ckcpu.ld
+	$(CC) $(LDFLAGS) -Wl,@$(BUILD)/exports -o $@ $(OBJS) $(LIBS)
+
+# A native add-on: its objects linked against the finished image (-R: the firmware's functions and variables at their
+# addresses there), so it goes with this build only (FWDATA_BUILD in its header)
+modules: $(MODULES:%=$(BUILD)/addons/%.mod)
+define MODULE
+$(BUILD)/addons/$(1).elf: $(BUILD)/modules/$(1).o $$(addprefix $(BUILD)/,$$($(1)_SRCS:.c=.o)) $(TARGET).elf modules/$$($(1)_AREA).ld modules/module.ld
+	@mkdir -p $$(dir $$@)
+	$(CC) $(CPU) -nostartfiles -Wl,--gc-sections,--no-warn-rwx-segments -Lmodules -T modules/$$($(1)_AREA).ld \
+	  -Wl,-Map,$$(@:.elf=.map) -o $$@ $$(filter %.o,$$^) -Wl,-R,$(TARGET).elf $(LIBS)
+$(BUILD)/addons/$(1).mod: $(BUILD)/addons/$(1).elf $(TARGET)_data.bin ../tools/addons/mkaddon.py
+	@$(OBJCOPY) -O binary $$< $$(@:.mod=.bin)
+	@$(PYTHON) ../tools/addons/mkaddon.py $$< $$(@:.mod=.bin) $$@ --id $(1) --target 1 --name "$$($(1)_NAME)" \
+	  --version "$$($(1)_VERSION)" --firmware $(TARGET)_data.bin
+endef
+$(foreach m,$(MODULES),$(eval $(call MODULE,$(m))))
+$(BUILD)/modules/%.o: CFLAGS += -Os
+# Run by the UI task only: for size, as app/
+$(MODULE_SMALL:%.c=$(BUILD)/%.o): CFLAGS += -Os
+.PHONY: modules
 
 # The firmware data (services/fwdata.h): the sections in the data flash, not in the program flash
 FWDATA_SECTIONS := .fwdata_header .vocoder_overlay .p25_overlay .m17_overlay .fwdata_glyphs
@@ -207,7 +235,7 @@ $(BUILD)/debug_lang.h: $(DEBUG_LANG_JSON) ../tools/text/slot_header.py ../tools/
 endif
 
 # Every configuration still links (each in its own directory under build/check): RAM is tight
-# and the debug ones are not built otherwise. RAM free: g_top_irqstack to __update_area_start 0x44400 (ckcpu.ld)
+# and the debug ones are not built otherwise. RAM free: g_top_irqstack to __addon_area_start 0x3F400 (ckcpu.ld)
 CONFIGS := default RX_CAPTURE=1 DELAY_LOG=1 DEBUG=mic DEBUG=p25 DEBUG=modem DEBUG=vocoder DEBUG=dmr \
            DEBUG=mic,p25 DEBUG=mic,modem DEBUG=p25,modem
 check-configs:
@@ -215,7 +243,7 @@ check-configs:
 	  d=build/check/$$(echo $$c | tr ' =,' '-_+'); \
 	  if $(MAKE) --no-print-directory BUILD=$$d DEBUG= DEBUG_LANG= RX_CAPTURE= DELAY_LOG= \
 	     $$( [ "$$c" = default ] || echo $$c ) $$d/opendmr.elf >$$d.log 2>&1; \
-	  then echo "  $$c: ok, $$(( 0x44400 - 0x$$($(CROSS)nm $$d/opendmr.elf | sed -n 's/ N g_top_irqstack$$//p') )) bytes of RAM free"; \
+	  then echo "  $$c: ok, $$(( 0x3F400 - 0x$$($(CROSS)nm $$d/opendmr.elf | sed -n 's/ N g_top_irqstack$$//p') )) bytes of RAM free"; \
 	  else echo "  $$c: FAILED, $$d.log:"; grep -m2 -E "error|overflow|does not fit|runs into" $$d.log; fail=1; fi; \
 	done; [ -z "$$fail" ] && rm -rf build/check
 
@@ -224,8 +252,8 @@ check-configs:
 HEAP_CALLS := malloc|calloc|realloc|free|memalign|aligned_alloc|strdup|strndup|_strdup_r|_sbrk|_sbrk_r|_malloc_r
 HEAP_CALLS := $(HEAP_CALLS)|_calloc_r|_realloc_r|_free_r|strtod|strtof|strtold|atof|asprintf|vasprintf|fopen|fdopen
 HEAP_CALLS := $(HEAP_CALLS)|setvbuf|tmpfile
-check-alloc: $(OBJS)
-	@if $(NM) -A -u $(OBJS) | grep -E ' U ($(HEAP_CALLS))$$'; then \
+check-alloc: $(OBJS) $(MODULE_OBJS)
+	@if $(NM) -A -u $(OBJS) $(MODULE_OBJS) | grep -E ' U ($(HEAP_CALLS))$$'; then \
 	  echo "  ERROR: a heap call above: the firmware has no heap (hal/newlib.c), use a static buffer"; exit 1; fi
 
 $(TARGET).bin: check-alloc
@@ -234,7 +262,7 @@ $(TARGET).bin: check-alloc
 clean:
 	rm -rf $(BUILD)
 
--include $(OBJS:.o=.d)
+-include $(OBJS:.o=.d) $(MODULE_OBJS:.o=.d)
 
 .PHONY: all clean check-cpu check-configs FORCE
 FORCE:

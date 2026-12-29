@@ -34,4 +34,12 @@
 // Tools -> Add-ons: the installed ones, opened with the menu key (addon_screen.c, services/addon.h)
 extern const ui_pick_list_t addon_list;
 
+// The add-on installed with this id, its screens opened (UI task). arg: what a native one's entry takes (src/modules/),
+// NULL as from the list. false: not installed or not for this firmware, and a notice says so
+bool addon_open(const char *id, const void *arg);
+// A large one, in the overlay RAM, with something running besides its screens: stop() is asked, once those are closed,
+// until it returns true; then the RAM is the receivers' again
+void addon_heavy_set_stop(bool (*stop)(void));
+bool addon_installed(const char *id); // and for this build of the firmware
+
 #endif /* DM32_ADDON_SCREEN_H */

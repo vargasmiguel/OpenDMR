@@ -67,6 +67,7 @@ uint8_t aprs_radio_heard[APRS_RADIO_HEARD][APRS_DEMOD_FRAME_MAX] OVERLAY_BSS;
 volatile uint16_t aprs_radio_heard_len[APRS_RADIO_HEARD];
 volatile uint32_t aprs_radio_heard_n;
 
+const aprs_radio_listener_t *volatile aprs_radio_listener;
 static aprs_demod demod OVERLAY_BSS;
 static dtmf_demod_t dtmf OVERLAY_BSS;
 // The DTMF symbols found, until the radio task takes them (aprs_radio_dtmf()); when full the new ones are lost
@@ -429,6 +430,12 @@ static void rx_init(void)
     aprs_demod_init(&demod, heard, NULL);
     aprs_radio_heard_n = 0;
     play_init();
+
+    const aprs_radio_listener_t *l = aprs_radio_listener;
+
+    if (l) {
+        l->start();
+    }
 }
 
 static void samples(int16_t *x, int n)
@@ -439,6 +446,12 @@ static void samples(int16_t *x, int n)
     }
     if (extra_options_dtmf_rx()) {
         dtmf_demod_samples(&dtmf, x, n);
+    }
+
+    const aprs_radio_listener_t *l = aprs_radio_listener;
+
+    if (l) {
+        l->samples(x, n);
     }
     if (aprs_radio_tap_arm == 1) { // armed: from these samples on
         aprs_radio_tap_n = 0;
@@ -464,6 +477,15 @@ static void samples(int16_t *x, int n)
 #define REC_RING 1024
 static int16_t rec_ring[REC_RING] OVERLAY_BSS;
 
+static void listener_stop(void)
+{
+    const aprs_radio_listener_t *l = aprs_radio_listener;
+
+    if (l) {
+        l->stop();
+    }
+}
+
 static const afrx_ops_t ops = {
     .bw = AFREC_BW_FLAT,
     .overlay = OVERLAY_APRS,
@@ -472,7 +494,7 @@ static const afrx_ops_t ops = {
     .ring_n = REC_RING,
     .rx_init = rx_init,
     .samples = samples,
-    .end_call = NULL, // the task done with the overlay: the images' rest into the flash before it is another's
+    .end_call = listener_stop,
     .stats = {
         .halves = &aprs_radio_stats.halves,
         .missed = &aprs_radio_stats.missed_halves,

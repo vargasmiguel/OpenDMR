@@ -171,6 +171,7 @@ static bool poll(int *added)
     receiving = now;
     dbm = signal;
     *added = 0;
+    acars_store_tick();
     if (acars_store_changes() != changes) {
         uint32_t seq = newest_seq();
 

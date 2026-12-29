@@ -45,11 +45,8 @@
 #include "rssi_screen.h"
 #include "detect_screen.h"
 #include "fm_radio.h"
-#include "acars_screen.h"
-#include "freq_copy_screen.h"
 #include "gps_screen.h"
 #include "addon_screen.h"
-#include "satellite_screen.h"
 #include "calibration.h"
 #include "freq_cal_screen.h"
 #include "lock_screen.h"
@@ -569,10 +566,7 @@ enum {
     TOOLS_RSSI,
     TOOLS_FREQ_DETECT,
     TOOLS_SCAN_LOCKOUTS,
-    TOOLS_FREQ_COPY,
     TOOLS_GPS,
-    TOOLS_SATELLITE,
-    TOOLS_ACARS,
     TOOLS_ADDONS,
     TOOLS_ITEMS
 };
@@ -581,10 +575,7 @@ static const ui_item_t tools_items[TOOLS_ITEMS] = {
     [TOOLS_RSSI] = {TEXT_RSSI, ICONS_SIGNAL, UI_ITEM_SCREEN, &rssi_screen, NULL},
     [TOOLS_FREQ_DETECT] = {TEXT_FREQ_DETECT, ICONS_SCAN, UI_ITEM_SCREEN, &detect_screen, (void *)1},
     [TOOLS_SCAN_LOCKOUTS] = {TEXT_SCAN_LOCKOUTS, ICONS_SCAN, UI_ITEM_SCREEN, &pick_list_screen, (void *)&lockouts_list},
-    [TOOLS_FREQ_COPY] = {TEXT_FREQ_COPY, ICONS_SCAN, UI_ITEM_SCREEN, &freq_copy_screen, NULL},
     [TOOLS_GPS] = {TEXT_GPS, ICONS_LOCATION, UI_ITEM_SCREEN, &gps_screen, NULL},
-    [TOOLS_SATELLITE] = {TEXT_SATELLITE, ICONS_SATELLITE, UI_ITEM_SCREEN, &satellite_screen, NULL},
-    [TOOLS_ACARS] = {TEXT_ACARS, ICONS_TX, UI_ITEM_SCREEN, &acars_screen, NULL},
     [TOOLS_ADDONS] = {TEXT_ADDONS, ICONS_CHANNEL, UI_ITEM_SCREEN, &pick_list_screen, (void *)&addon_list},
 };
 
@@ -592,10 +583,7 @@ static const uint8_t tools_icons[TOOLS_ITEMS] = {
     [TOOLS_RSSI] = ICONS_LARGE_RSSI,
     [TOOLS_FREQ_DETECT] = ICONS_LARGE_FREQ_DETECT,
     [TOOLS_SCAN_LOCKOUTS] = ICONS_LARGE_LOCKOUTS,
-    [TOOLS_FREQ_COPY] = ICONS_LARGE_FREQ_CAL,
     [TOOLS_GPS] = ICONS_LARGE_GPS,
-    [TOOLS_SATELLITE] = ICONS_LARGE_SATELLITE,
-    [TOOLS_ACARS] = ICONS_LARGE_ACARS,
     [TOOLS_ADDONS] = ICONS_LARGE_SSTV,
 };
 
@@ -678,6 +666,21 @@ const ui_list_t main_menu = {
 static const ui_item_t channel_details_item = {TEXT_CHANNEL_DETAILS, ICONS_CHANNEL, UI_ITEM_SCREEN,
                                                &channel_details_screen, NULL};
 
+// The satellites are an add-on (src/modules/satellites.c): a quick key set to them opens it
+static void satellites_format(char *buffer, size_t size)
+{
+    (void)size;
+    buffer[0] = '\0';
+}
+
+static void satellites_open(void)
+{
+    addon_open("satellites", NULL);
+}
+
+static const ui_custom_t satellites = {.format = satellites_format, .select = satellites_open};
+static const ui_item_t satellites_item = {TEXT_SATELLITE, ICONS_SATELLITE, UI_ITEM_CUSTOM, &satellites, NULL};
+
 static const struct {
     uint8_t menu;
     const ui_item_t *item;
@@ -692,7 +695,7 @@ static const struct {
     {8, &options_items[1]},
     {9, &options_items[2]},
     {10, &options_items[3]},
-    {11, &tools_items[TOOLS_SATELLITE]},
+    {11, &satellites_item},
     {12, &tools_items[TOOLS_GPS]},
     {19, &about_items[ABOUT_CALIBRATION]},
     {23, &channel_details_item},

@@ -137,6 +137,10 @@ SECTIONS
 	   audio) shares that RAM, and so does M17's Codec 2 decoder and encoder (services/c2dec.c, c2enc.c, their state): one overlay at a
 	   time is loaded (dmr/vocoder.c overlay_use()), DMR, P25 or M17. */
 	__update_area_start = 0x00044400 ;
+	/* The add-ons' own RAM, between the variables and the overlays (services/addon.h, docs/addons.md): never moved, the
+	   add-ons of the SDK are linked for it (addons/targets/dm32.ld) */
+	__addon_area_start = 0x0003F400 ;
+	__addon_area_end = __update_area_start ;
 	__update_area_end = 0x00056F24 ;
 	/* The overlays are kept in the firmware data, after its header (services/fwdata.c), and read from the data flash
 	   by the load */
@@ -195,35 +199,11 @@ SECTIONS
 		. = ALIGN(0x4) ;
 		__m17_ram_end = . ;
 	}
-	/* The APRS receiver (services/aprs_radio.c, OVERLAY_APRS): no code in the overlay, the whole RAM its state */
-	.aprs_rx ADDR(.vocoder_overlay) (NOLOAD) : {
-		*(.aprs_bss*)
-		. = ALIGN(0x4) ;
-		__aprs_ram_end = . ;
-	}
 	/* The mode identification receiver (services/ident_radio.c, OVERLAY_IDENT): the same, all its demodulators' state */
 	.ident_rx ADDR(.vocoder_overlay) (NOLOAD) : {
 		*(.ident_bss*)
 		. = ALIGN(0x4) ;
 		__ident_ram_end = . ;
-	}
-	/* The TETRA receiver (services/tetra_radio.c, OVERLAY_TETRA): the same, its samples and state */
-	.tetra_rx ADDR(.vocoder_overlay) (NOLOAD) : {
-		*(.tetra_bss*)
-		. = ALIGN(0x4) ;
-		__tetra_ram_end = . ;
-	}
-	/* The ACARS receiver (services/acars_radio.c, OVERLAY_ACARS): the same */
-	.acars_rx ADDR(.vocoder_overlay) (NOLOAD) : {
-		*(.acars_bss*)
-		. = ALIGN(0x4) ;
-		__acars_ram_end = . ;
-	}
-	/* The SSTV sender (services/sstv_tx.c, OVERLAY_SSTV_TX): the same, the generator and its records */
-	.sstv_tx ADDR(.vocoder_overlay) (NOLOAD) : {
-		*(.sstv_tx_bss*)
-		. = ALIGN(0x4) ;
-		__sstv_tx_ram_end = . ;
 	}
 	/* The software receivers' state that goes with the vocoder (NXDN, DMR, YSF, D-STAR: services/afrx.c runs one at a time): after
 	   the vocoder's own RAM, both at the same address, valid while the AMBE overlay is claimed; not loaded (each
@@ -236,6 +216,14 @@ SECTIONS
 	/* Freq calibration's FFT (services/freq_cal.c) shares ssb_radio_tap_in, the first thing in .ssb_rx: the SSB
 	   receiver writes it only while recording, and freq_cal_screen.c runs the estimate between recordings */
 	.fcal_rx __vocoder_ram_end (NOLOAD) : { *(.fcal_bss*) }
+	/* The APRS receiver (services/aprs_radio.c, OVERLAY_APRS): no code in the overlay, its state at
+	   the RAM's end, above a large add-on's that receives on FM with it (src/modules/overlay.ld: SSTV) */
+	__aprs_ram_start = 0x00054700 ;
+	.aprs_rx __aprs_ram_start (NOLOAD) : {
+		*(.aprs_bss*)
+		. = ALIGN(0x4) ;
+		__aprs_ram_end = . ;
+	}
 	ASSERT(ADDR(.fcal_rx) + SIZEOF(.fcal_rx) <= __ssb_tap_in_end, "freq calibration's FFT runs past ssb_radio_tap_in")
 	ASSERT(ADDR(.nxdn_rx) + SIZEOF(.nxdn_rx) <= 0x00057000, "the NXDN receiver's RAM runs into the start stack")
 	ASSERT(ADDR(.dmrs_rx) + SIZEOF(.dmrs_rx) <= 0x00057000, "the DMR receiver's RAM runs into the start stack")
@@ -257,15 +245,12 @@ SECTIONS
 	/* the start stack is at _estartstack, not a section */
 	/DISCARD/ : { *(.startstack.sec) *(.fstack.sec) *(.dahua_entry) }
 
-    ASSERT(g_top_irqstack <= __update_area_start, "RAM overflow: bss and the IRQ stack run into the vocoder / update area")
+    ASSERT(g_top_irqstack <= __addon_area_start, "RAM overflow: bss and the IRQ stack run into the add-ons' area")
     ASSERT(__vocoder_ram_end <= __update_area_end, "The vocoder does not fit in its RAM")
     ASSERT(__p25_ram_end <= __update_area_end, "The P25 decoder does not fit in its RAM")
     ASSERT(__m17_ram_end <= __update_area_end, "The M17 receiver does not fit in its RAM")
     ASSERT(__aprs_ram_end <= __update_area_end, "The APRS receiver does not fit in its RAM")
     ASSERT(__ident_ram_end <= __update_area_end, "The mode identification receiver does not fit in its RAM")
-    ASSERT(__sstv_tx_ram_end <= __update_area_end, "The SSTV sender does not fit in its RAM")
-    ASSERT(__tetra_ram_end <= __update_area_end, "The TETRA receiver does not fit in its RAM")
-    ASSERT(__acars_ram_end <= __update_area_end, "The ACARS receiver does not fit in its RAM")
     ASSERT(__update_area_end <= _estartstack - 0x1000, "The update area leaves less than 4 KB for the start stack")
     ASSERT(__vocoder_ram_end <= _estartstack - 0x1000, "Our vocoder leaves less than 4 KB for the start stack")
     ASSERT(LOADADDR(.vocoder_overlay) >= ORIGIN(FWDATA) && __fwdata_end <= ORIGIN(FWDATA) + LENGTH(FWDATA),

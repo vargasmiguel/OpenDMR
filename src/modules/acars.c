@@ -26,11 +26,17 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef DM32_GAME_PACMAN_H
-#define DM32_GAME_PACMAN_H
+// Native add-on "acars" (docs/addons.md): the aircraft's messages (app/acars_screen.c, services/acars_*.c)
 
-#include "ui.h"
+#include "acars_radio.h"
+#include "acars_screen.h"
+#include "icons.h"
 
-extern const ui_screen_t game_pacman_screen;
+#include "addon.h"
 
-#endif /* DM32_GAME_PACMAN_H */
+void module_main(const void *arg)
+{
+    (void)arg;
+    acars_radio_module();
+    ui_push_titled(&acars_screen, NULL, ICONS_TX);
+}

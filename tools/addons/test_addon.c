@@ -57,6 +57,14 @@ static const uint8_t golden[] = {
 static uint8_t *const store = &flashsim_memory[FLASH_WINDOW_BASE + ADDON_STORE_ADDRESS];
 static uint8_t image[3 * FLASH_SECTOR_SIZE];
 static uint8_t ram[RAM_SIZE + 16];
+uint8_t __addon_area_start[1], __addon_area_end[1]; // ckcpu.ld: addon_area_load() isn't run here
+
+#define BUILD 0x12345678u
+
+uint32_t fwdata_build(void)
+{
+    return BUILD;
+}
 
 static addon_header_t header_of(const char *id, uint32_t size)
 {
@@ -149,11 +157,11 @@ int main(void)
     assert(addon_scan() == 2);
 
     // refused before anything goes into the RAM
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < 13; i++) {
         static const addon_status_t expected[] = {
             ADDON_OTHER_RADIO, ADDON_OTHER_RADIO, ADDON_OTHER_FIRMWARE, ADDON_OTHER_FIRMWARE, ADDON_OTHER_FIRMWARE,
             ADDON_DAMAGED,     ADDON_DAMAGED,     ADDON_DAMAGED,        ADDON_DAMAGED,        ADDON_DAMAGED,
-            ADDON_OK,
+            ADDON_OTHER_BUILD, ADDON_OK,          ADDON_OK,
         };
 
         h = header_of("changed", 64);
@@ -171,7 +179,7 @@ int main(void)
                 h.api_minor++;
                 break;
             case 4:
-                h.flags = 1;
+                h.flags = 2;
                 break;
             case 5:
                 h.memory_size = RAM_SIZE + 1;
@@ -188,6 +196,14 @@ int main(void)
             case 9:
                 h.entry++;
                 break;
+            case 10:
+                h.flags = ADDON_FLAG_NATIVE;
+                h.firmware_build = BUILD + 1;
+                break;
+            case 11:
+                h.flags = ADDON_FLAG_NATIVE;
+                h.firmware_build = BUILD;
+                break;
             default:
                 break; // as it was: it loads
         }
@@ -197,6 +213,12 @@ int main(void)
             untouched();
         }
     }
+
+    // by its id
+    uint32_t address = 0;
+
+    assert(addon_find("changed", &address, &h) && (address == (ADDON_STORE_ADDRESS + (10 * FLASH_SECTOR_SIZE))));
+    assert(!addon_find("change", &address, &h));
 
     // full: no more than ADDON_MAX listed
     for (uint32_t i = 0; i < 64; i++) {

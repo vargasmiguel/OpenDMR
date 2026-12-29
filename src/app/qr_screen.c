@@ -67,14 +67,6 @@ static void format_e5(char *out, size_t size, int32_t value)
              (unsigned long)(magnitude % 100000u));
 }
 
-text_id_t qr_screen_map_name(uint8_t which)
-{
-    static const text_id_t NAMES[QR_MAPS] = {TEXT_QR_MAP_GEO, TEXT_QR_MAP_APPLE, TEXT_QR_MAP_GOOGLE, TEXT_QR_MAP_AMAP,
-                                             TEXT_QR_MAP_OSM};
-
-    return NAMES[(which < QR_MAPS) ? which : QR_MAP_GEO];
-}
-
 // The link of the map (each at most 90 bytes with a 15 character callsign: version 6 holds 106)
 static void encode(void)
 {

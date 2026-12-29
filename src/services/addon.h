@@ -50,6 +50,7 @@ typedef enum {
     ADDON_DAMAGED,        // no whole add-on there: its header or its image isn't what was built
     ADDON_OTHER_RADIO,    // built for another radio, or for another RAM layout
     ADDON_OTHER_FIRMWARE, // it needs a newer firmware, or another version of the table
+    ADDON_OTHER_BUILD,    // a native one of another build of the firmware: to be installed again
 } addon_status_t;
 
 int addon_scan(void); // the store read again: how many are there (their headers whole; the image is checked opening it)
@@ -62,5 +63,35 @@ addon_status_t addon_check(const addon_header_t *header, uint32_t address, uint3
 // The add-on at a window address into the RAM (size bytes, which the firmware calls `ram_address`) and its variables
 // cleared. ADDON_OK: its entry may be called
 addon_status_t addon_load(uint32_t address, uint8_t *ram, uint32_t ram_address, uint32_t size, addon_header_t *header);
+
+// The one with this id; false: not installed. Any task (addon_scan()'s list isn't used)
+bool addon_find(const char *id, uint32_t *address, addon_header_t *header);
+
+/*
+ * The two places an add-on runs from (ckcpu.ld):
+ *
+ *   the add-on area     its own RAM, below the overlays: the receivers and the vocoder go on working. The games of the
+ *                       SDK and the native ones with screens;
+ *   the overlay RAM     for the large ones that receive (TETRA, SSTV): there instead of the vocoder or another receiver.
+ *
+ * A native add-on (ADDON_FLAG_NATIVE, src/modules/) stays in the area once loaded, with its variables, until another is
+ * opened. addon_area_x(): the UI task's only.
+ */
+extern uint8_t __addon_area_start[], __addon_area_end[];   // ckcpu.ld
+extern uint8_t __update_area_start[], __update_area_end[]; // the overlay RAM
+#define ADDON_AREA_SIZE  ((uint32_t)(__addon_area_end - __addon_area_start))
+#define ADDON_HEAVY_SIZE ((uint32_t)(__update_area_end - __update_area_start))
+
+// What a native add-on begins with (module_main): its screens opened for arg, NULL from the menu
+typedef void (*addon_native_t)(const void *arg);
+void module_main(const void *arg);
+
+bool addon_area_has(uint32_t address); // the native add-on installed there is loaded, whole
+bool addon_area_is(const char *id);    // the same by its id: its functions may be called
+addon_status_t addon_area_load(uint32_t address, addon_header_t *header);
+// A native add-on something else runs besides its screens (a receiver, a task): stop() is called before its RAM is
+// given away and again until it returns true. Set by it once loaded
+void addon_area_set_stop(bool (*stop)(void));
+bool addon_area_stopped(void); // true: nothing of it runs any more
 
 #endif /* DM32_ADDON_H */

@@ -42,6 +42,9 @@
  * hotspotRxFrameHandler() (its task), the frames to send are taken from the same buffer
  * (audioAndHotspotDataBuffer.hotspotBuffer, wavbuffer_read_idx / count) in its timeslot interrupt. Simplex: the buffer
  * holds the received frames or the ones to send, never both.
+ *
+ * All of it, with the hotspot screen, is the add-on "hotspot" (src/modules/hotspot.c); the firmware keeps the cable's
+ * end of it (hotspot_link.c), which notices a host and hands the frames over.
  */
 
 #include <ctype.h>
@@ -62,17 +65,12 @@
 #include "dmr_ids.h"
 #include "dmr_compat.h"
 #include "hr_c7000.h"
+#include "addon.h"
 #include "hotspot.h"
 #include "ysf_radio.h"
 
 #define HOTSPOT_TASK_PRIORITY 4 // as the radio task: below the HR_C7000 task that takes the frames
 #define HOTSPOT_VERSION       "OpenGD77_HS v0.1.18 (Radio:DM-32, Mode:%s)%s"
-#define RX_FRAMES             8   // MMDVM frames from the cable, waiting
-#define FRAME_MAX             256
-#define FRAME_GAP_MS          100 // a frame that stopped short: dropped
-#define HOTSPOT_TYPE_OFF      0   // settings.hotspot_type
-#define HOTSPOT_TYPE_MMDVM    1
-#define HOTSPOT_TYPE_BLUEDV   2
 #define DEFAULT_FREQ          43000000
 #define FLAG4_RX_ONLY         0x04
 #define FLAG4_VOX             0x40
@@ -156,18 +154,10 @@ typedef enum {
     HOTSPOT_STATE_TX_SHUTDOWN
 } HOTSPOT_STATE;
 
-/* The cable: MMDVM frames put together by the interrupt */
+/* The cable: MMDVM frames put together by the interrupt (hotspot_link.c) */
 
-static uint8_t rx_frames[RX_FRAMES][FRAME_MAX];
-static volatile uint8_t rx_in = 0;
-static volatile uint8_t rx_out = 0;
-static uint8_t rx_current[FRAME_MAX];
-static uint16_t rx_pos = 0;
-static uint16_t rx_length = 0;
-static uint32_t rx_last_ms = 0;
+static hotspot_queue_t queue;
 
-static volatile bool running = false; // hotspot_start() .. the end
-static volatile bool wanted = false;  // a host talked MMDVM: the screen should start it
 static volatile bool stop_asked = false;
 static StaticTask_t task_tcb;
 static StackType_t task_stack[640]; // 2.5 KB: 1428 bytes used at most (DMR and YSF, both ways)
@@ -179,42 +169,6 @@ static bool tx_on = false;         // trxTransmissionEnabled of the main firmwar
 static uint8_t saved_destination_filter;
 static uint8_t saved_cc_ts_filter;
 static uint32_t saved_tg_or_pc;
-
-bool RAM_CODE hotspot_rx_byte(uint8_t c, bool frame_start)
-{
-    uint32_t now = systime_get_ms();
-
-    if ((rx_pos != 0) && ((now - rx_last_ms) > FRAME_GAP_MS)) {
-        rx_pos = 0;
-    }
-    rx_last_ms = now;
-    // A frame starts with its start byte, no CPS or debug request does: those stay the cable link's, also while the
-    // hotspot runs (dm32dbg.py)
-    if ((rx_pos == 0) && !(frame_start && (c == MMDVM_FRAME_START) &&
-                           (running || (settings.hotspot_type != HOTSPOT_TYPE_OFF)))) {
-        return false;
-    }
-    rx_current[rx_pos++] = c;
-    if (rx_pos == 2) {
-        rx_length = c; // the whole frame
-        if (rx_length < 3) {
-            rx_pos = 0;
-        }
-    } else if ((rx_pos >= 3) && (rx_pos >= rx_length)) {
-        if ((uint8_t)(rx_in - rx_out) < RX_FRAMES) {
-            memcpy(rx_frames[rx_in % RX_FRAMES], rx_current, rx_length);
-            rx_in++;
-        }
-        rx_pos = 0;
-        if (task) {
-            BaseType_t woken = pdFALSE;
-
-            vTaskNotifyGiveFromISR(task, &woken);
-            portYIELD_FROM_ISR(woken);
-        }
-    }
-    return true;
-}
 
 static void enqueueUSBData(const uint8_t *data, uint8_t length)
 {
@@ -1707,7 +1661,7 @@ static void handleHotspotRequest(const uint8_t *currentFrame)
 
         case MMDVM_DMR_DATA2:
             // It seems BlueDV under Windows forget to set correct mode
-            // when it connect a TG with an already running QSO. So we force
+            // when it connect a TG with an already hotspot_running QSO. So we force
             // the modemState and init the HS.
             if ((settings.hotspot_type == HOTSPOT_TYPE_BLUEDV) && (hotspotModemState == STATE_IDLE)) {
                 hotspotModemState = STATE_DMR;
@@ -1949,7 +1903,7 @@ static void sendTerminator_LC_Frame(volatile const uint8_t *receivedDMRDataAndAu
 }
 
 // From the HR_C7000 task, a frame received (hrc7000Tick())
-void hotspotRxFrameHandler(uint8_t *frameBuf)
+static void rx_frame(uint8_t *frameBuf)
 {
     // 27 audio + 0x0c header + 2 hotspot signalling bytes
     memcpy((uint8_t *)&audioAndHotspotDataBuffer.hotspotBuffer[rfFrameBufWriteIdx], frameBuf, HOTSPOT_BUFFER_SIZE_RX);
@@ -2459,7 +2413,7 @@ static void hotspotInit(void)
 
 void hotspot_start(void)
 {
-    if (running) {
+    if (hotspot_running) {
         return;
     }
     if (!radio_get_channel(&channel)) {
@@ -2475,7 +2429,7 @@ void hotspot_start(void)
     stop_asked = false;
     settingsUsbMode = USB_MODE_HOTSPOT;
     hotspotInit();
-    running = true;
+    hotspot_running = true;
     if (task) {
         xTaskNotifyGive(task);
     }
@@ -2503,21 +2457,11 @@ static void hotspotExit(void)
     settings.dmr_destination_filter = saved_destination_filter;
     settings.dmr_cc_ts_filter = saved_cc_ts_filter;
     hotspotMmdvmHostIsConnected = false;
-    running = false;
-    wanted = false;
+    hotspot_running = false;
+    hotspot_asked = false;
     settingsUsbMode = USB_MODE_CPS;
     HRC7000ResetTimeSlotDetection();
     post();
-}
-
-bool hotspot_wanted(void)
-{
-    return wanted;
-}
-
-bool hotspot_active(void)
-{
-    return running;
 }
 
 void hotspot_get_status(hotspot_status_t *out)
@@ -2533,42 +2477,64 @@ static void hotspot_task(void *arg)
 
     (void)arg;
     for (;;) {
-        ulTaskNotifyTake(pdTRUE, running ? pdMS_TO_TICKS(1) : portMAX_DELAY);
+        ulTaskNotifyTake(pdTRUE, hotspot_running ? pdMS_TO_TICKS(1) : portMAX_DELAY);
 
-        while (rx_out != rx_in) {
-            if (!running) {
-                if (!wanted) {
-                    wanted = true; // the hotspot screen starts it, then the frames waiting are handled
+        while (queue.out != queue.in) {
+            if (!hotspot_running) {
+                if (!hotspot_asked) {
+                    hotspot_asked = true; // the hotspot screen starts it, then the frames waiting are handled
                     post();
                 }
                 break;
             }
-            handleHotspotRequest(rx_frames[rx_out % RX_FRAMES]);
-            rx_out++;
+            handleHotspotRequest(queue.frames[queue.out % HOTSPOT_QUEUE_FRAMES]);
+            queue.out++;
         }
-        if (!running) {
+        if (!hotspot_running) {
             last_ms = systime_get_ms();
             continue;
         }
 
         uint32_t now = systime_get_ms();
 
-        for (uint32_t ms = 0; (ms < (now - last_ms)) && running; ms++) {
+        for (uint32_t ms = 0; (ms < (now - last_ms)) && hotspot_running; ms++) {
             hotspotStateMachine();
         }
         last_ms = now;
-        if (running) {
+        if (hotspot_running) {
             cwKeying();
         }
-        if (running && stop_asked) {
+        if (hotspot_running && stop_asked) {
             hotspotExit();
         }
     }
 }
 
-void hotspot_init(void)
+// The add-on's RAM asked for: ended first, then its task and what the firmware knows of it
+static bool module_stop(void)
 {
+    if (hotspot_running) {
+        hotspot_stop();
+        return false;
+    }
+    hotspot_link(NULL);
+    if (task) { // of a higher priority than the UI task, which is here: it waits for a frame
+        vTaskDelete(task);
+        task = NULL;
+    }
+    return true;
+}
+
+void hotspot_module(void)
+{
+    static const hotspot_module_t module = {.queue = &queue, .task = (void *const *)&task, .rx_frame = rx_frame};
+
+    addon_area_set_stop(module_stop);
+    if (task) {
+        return; // loaded before
+    }
     BPTCglobalsInit();
     task = xTaskCreateStatic(hotspot_task, "hotspot", sizeof(task_stack) / sizeof(task_stack[0]), NULL,
                              HOTSPOT_TASK_PRIORITY, task_stack, &task_tcb);
+    hotspot_link(&module);
 }

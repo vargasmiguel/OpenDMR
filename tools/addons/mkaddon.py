@@ -14,7 +14,8 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAGIC = b'HAMADD01'
 HEADER_SIZE = 128
-HEADER = '<8s4H5I12s24s12s40x'  # then the CRC-32 of these 124 bytes
+HEADER = '<8s4H5I12s24s12sI36x'  # then the CRC-32 of these 124 bytes
+FLAG_NATIVE = 1  # it goes with one build of the firmware
 
 
 def api_version():
@@ -42,6 +43,13 @@ def elf_symbols(data):
     return symbols
 
 
+def firmware_build(data):
+    """The number of a build, from its firmware data (src/services/fwdata.c)"""
+    if data[:8] != b'ODMRDAT1':
+        raise ValueError('not the firmware data')
+    return struct.unpack_from('<I', data, 8)[0]
+
+
 def field(what, text, size):
     data = text.encode('utf-8')
     if not data or len(data) >= size:
@@ -49,12 +57,12 @@ def field(what, text, size):
     return data
 
 
-def build(image, load, memory_end, entry, target, ident, name, version, api):
+def build(image, load, memory_end, entry, target, ident, name, version, api, firmware=None):
     if not re.fullmatch(r'[a-z0-9-]+', ident):
         raise ValueError('id "%s": a-z, 0-9 and - only' % ident)
-    header = struct.pack(HEADER, MAGIC, target, api[0], api[1], 0, load, len(image), memory_end - load, entry,
+    header = struct.pack(HEADER, MAGIC, target, api[0], api[1], 0 if firmware is None else FLAG_NATIVE, load, len(image), memory_end - load, entry,
                          zlib.crc32(image), field('id', ident, 12), field('name', name, 24),
-                         field('version', version, 12))
+                         field('version', version, 12), firmware or 0)
     return header + struct.pack('<I', zlib.crc32(header)) + image
 
 
@@ -70,7 +78,7 @@ def parse(data):
         return b.split(b'\0', 1)[0].decode('utf-8', 'replace')
     return {'target': f[1], 'api': (f[2], f[3]), 'load': f[5], 'image_size': f[6], 'memory_size': f[7],
             'entry': f[8], 'crc': f[9], 'id': string(f[10]), 'name': string(f[11]), 'version': string(f[12]),
-            'length': HEADER_SIZE + f[6]}
+            'native': bool(f[4] & FLAG_NATIVE), 'firmware_build': f[13], 'length': HEADER_SIZE + f[6]}
 
 
 def check(data):
@@ -90,6 +98,7 @@ def main():
     p.add_argument('--target', type=int, required=True)
     p.add_argument('--name', required=True)
     p.add_argument('--version', required=True)
+    p.add_argument('--firmware', help='a native one: the opendmr_data.bin of the build it was linked with')
     a = p.parse_args()
     try:
         symbols = elf_symbols(open(a.elf, 'rb').read())
@@ -98,8 +107,9 @@ def main():
         if len(image) != symbols['__image_end'] - load:
             raise ValueError('%s has %d bytes, the image %d: a section addon.ld does not place'
                              % (a.bin, len(image), symbols['__image_end'] - load))
-        data = build(image, load, symbols['__memory_end'], symbols['addon_main'], a.target, a.id, a.name, a.version,
-                     api_version())
+        firmware = firmware_build(open(a.firmware, 'rb').read()) if a.firmware else None
+        data = build(image, load, symbols['__memory_end'], symbols['module_main' if a.firmware else 'addon_main'], a.target, a.id, a.name, a.version,
+                     api_version(), firmware)
         info = check(data)
     except (ValueError, KeyError) as e:
         raise SystemExit('mkaddon: %s: %s' % (a.id, e))

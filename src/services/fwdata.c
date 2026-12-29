@@ -86,6 +86,11 @@ void fwdata_check(void)
     fwdata_valid = ((crc ^ CRC32_IEEE.xor_out) == h.crc);
 }
 
+uint32_t fwdata_build(void)
+{
+    return build;
+}
+
 bool fwdata_ok(void)
 {
     return fwdata_valid;

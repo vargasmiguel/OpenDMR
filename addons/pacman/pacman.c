@@ -27,45 +27,38 @@
  */
 
 /*
- * OpenDMR, screen: Pac-Man. Written for the OpenDMR UI framework from the classic rules (dots, power pellets, three
+ * Add-on (docs/addons.md): Pac-Man. Written for the OpenDMR UI framework from the classic rules (dots, power pellets, three
  * ghosts chasing, frightened ghosts, lives, levels); no code taken from another firmware. Arrow keys steer, Green (OK)
  * restarts after a game over and Red (BACK) returns to the menu. The maze is the familiar 19 x 21 one, drawn as a
  * mirror image (each row's left half is enough).
  */
 
-#include <stdio.h>
-#include "paint.h"
-#include "framebuffer.h"
-#include "widgets.h"
-#include "fonts.h"
-#include "sound.h"
-#include "systime.h"
-#include "text.h"
-#include "ui.h"
-#include "game_pacman.h"
+#include "addon_api.h"
 
-#define COLS            19
-#define ROWS            21
-#define TILE            10
-#define GHOSTS          3
-#define PAC_START_X     9
-#define PAC_START_Y     15
-#define HOUSE_X         9
-#define HOUSE_Y         9
-#define FRIGHT_MOVES    40      // ghost moves a power pellet lasts
-#define MAX_STEP_MS     3       // moves caught up per timer event (a late timer)
-#define READY_MS        1200
-#define RESPAWN_MS      900
+static const addon_api_t *api;
 
-#define HUD_Y           36
-#define MAZE_X          ((FB_WIDTH - (COLS * TILE)) / 2)
-#define MAZE_Y          54
-#define LIVES_Y         (MAZE_Y + (ROWS * TILE) + 2)
+#define COLS         19
+#define ROWS         21
+#define TILE         10
+#define GHOSTS       3
+#define PAC_START_X  9
+#define PAC_START_Y  15
+#define HOUSE_X      9
+#define HOUSE_Y      9
+#define FRIGHT_MOVES 40 // ghost moves a power pellet lasts
+#define MAX_STEP_MS  3  // moves caught up per timer event (a late timer)
+#define READY_MS     1200
+#define RESPAWN_MS   900
 
-#define BOX_X           26
-#define BOX_Y           118
-#define BOX_W           188
-#define BOX_H           112
+#define HUD_Y   36
+#define MAZE_X  ((api->width - (COLS * TILE)) / 2)
+#define MAZE_Y  54
+#define LIVES_Y (MAZE_Y + (ROWS * TILE) + 2)
+
+#define BOX_X 26
+#define BOX_Y 118
+#define BOX_W 188
+#define BOX_H 112
 
 enum {
     DIR_UP = 0,
@@ -85,26 +78,10 @@ enum {
 // The maze: '#' a wall, '.' a dot, 'O' a power pellet, '-' the ghost house's door, ' ' empty. Rows 7, 9 and 11 leave
 // the screen at both sides (the tunnel).
 static const char maze[ROWS][COLS + 1] = {
-    "###################",
-    "#........#........#",
-    "#O##.###.#.###.##O#",
-    "#.................#",
-    "#.##.#.#####.#.##.#",
-    "#....#...#...#....#",
-    "####.### # ###.####",
-    "   #.#       #.#   ",
-    "####.# ##-## #.####",
-    "    .  #   #  .    ",
-    "####.# ##### #.####",
-    "   #.#       #.#   ",
-    "####.# ##### #.####",
-    "#........#........#",
-    "#.##.###.#.###.##.#",
-    "#O.#...........#.O#",
-    "##.#.#.#####.#.#.##",
-    "#....#...#...#....#",
-    "#.######.#.######.#",
-    "#.................#",
+    "###################", "#........#........#", "#O##.###.#.###.##O#", "#.................#", "#.##.#.#####.#.##.#",
+    "#....#...#...#....#", "####.### # ###.####", "   #.#       #.#   ", "####.# ##-## #.####", "    .  #   #  .    ",
+    "####.# ##### #.####", "   #.#       #.#   ", "####.# ##### #.####", "#........#........#", "#.##.###.#.###.##.#",
+    "#O.#...........#.O#", "##.#.#.#####.#.#.##", "#....#...#...#....#", "#.######.#.######.#", "#.................#",
     "###################",
 };
 
@@ -129,7 +106,8 @@ static int pac_dir, pac_want;
 static ghost_t ghosts[GHOSTS];
 static uint32_t dots[ROWS];
 static int dots_left;
-static uint32_t score, best;
+static uint32_t score;
+static uint32_t *best; // api->keep(): it outlives the add-on in the RAM
 static int level, lives, fright;
 static int state;
 static uint32_t pac_due, ghost_due, state_until;
@@ -140,27 +118,27 @@ static void schedule(void);
 
 static void fill(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t colour)
 {
-    paint_fill(x, y, w, h, colour, FB_ALPHA_OPAQUE);
+    api->fill(x, y, w, h, colour, ADDON_ALPHA_OPAQUE);
 }
 
 // ---- colours ----
 
 static void colours_init(void)
 {
-    c_bg = paint_rgb(0x000000);
-    c_wall = paint_rgb(0x2128BE);
-    c_dot = paint_rgb(0xFFB8AE);
-    c_pac = paint_rgb(0xFFE600);
-    c_fright = paint_rgb(0x2121FF);
-    c_eye = paint_rgb(0xFFFFFF);
-    c_pupil = paint_rgb(0x0000A0);
-    c_card = paint_rgb(0x1C1C1E);
-    c_text = paint_rgb(0xFFFFFF);
-    c_dim = paint_rgb(0x8E8E93);
-    c_score = paint_rgb(0xFFCC00);
-    c_ghost[0] = paint_rgb(0xFF2828);
-    c_ghost[1] = paint_rgb(0xFF8CC8);
-    c_ghost[2] = paint_rgb(0x00E6FF);
+    c_bg = api->colour(0x000000);
+    c_wall = api->colour(0x2128BE);
+    c_dot = api->colour(0xFFB8AE);
+    c_pac = api->colour(0xFFE600);
+    c_fright = api->colour(0x2121FF);
+    c_eye = api->colour(0xFFFFFF);
+    c_pupil = api->colour(0x0000A0);
+    c_card = api->colour(0x1C1C1E);
+    c_text = api->colour(0xFFFFFF);
+    c_dim = api->colour(0x8E8E93);
+    c_score = api->colour(0xFFCC00);
+    c_ghost[0] = api->colour(0xFF2828);
+    c_ghost[1] = api->colour(0xFF8CC8);
+    c_ghost[2] = api->colour(0x00E6FF);
 }
 
 // ---- the maze ----
@@ -209,8 +187,8 @@ static uint32_t next_random(uint32_t n)
 
 static void update_best(void)
 {
-    if (score > best) {
-        best = score;
+    if (score > *best) {
+        *best = score;
     }
 }
 
@@ -251,7 +229,7 @@ static void start_level(void)
     pac_interval = (level >= 6) ? 100 : ((level >= 3) ? 120 : 150);
     ghost_interval = pac_interval + 50;
     state = ST_READY;
-    state_until = systime_get_ms() + READY_MS;
+    state_until = api->millis() + READY_MS;
     schedule();
 }
 
@@ -260,7 +238,7 @@ static void start_game(void)
     score = 0;
     lives = 3;
     level = 1;
-    rng_state ^= systime_get_ms();
+    rng_state ^= api->millis();
     start_level();
 }
 
@@ -269,7 +247,7 @@ static void respawn(void)
     place_actors();
     fright = 0;
     state = ST_READY;
-    state_until = systime_get_ms() + RESPAWN_MS;
+    state_until = api->millis() + RESPAWN_MS;
     schedule();
 }
 
@@ -277,7 +255,7 @@ static void game_over(void)
 {
     update_best();
     state = ST_OVER;
-    ui_timer_stop();
+    api->timer_stop();
 }
 
 static void die(void)
@@ -287,8 +265,8 @@ static void die(void)
     }
     fright = 0;
     state = ST_DYING;
-    state_until = systime_get_ms() + RESPAWN_MS;
-    sound_play(SOUND_ERROR);
+    state_until = api->millis() + RESPAWN_MS;
+    api->sound(ADDON_SOUND_ERROR);
 }
 
 static void check_hit(void)
@@ -304,7 +282,7 @@ static void check_hit(void)
             ghosts[i].dir = DIR_UP;
             ghosts[i].wait = 0;
             ghosts[i].in_house = true;
-            sound_play(SOUND_ACK);
+            api->sound(ADDON_SOUND_ACK);
         } else {
             die();
             return;
@@ -325,7 +303,7 @@ static void eat(void)
     if (maze[pac_y][pac_x] == 'O') {
         score += 50;
         fright = FRIGHT_MOVES;
-        sound_play(SOUND_ACK);
+        api->sound(ADDON_SOUND_ACK);
     } else {
         score += 10;
     }
@@ -447,11 +425,11 @@ static void move_ghosts(void)
 
 static void schedule(void)
 {
-    uint32_t now = systime_get_ms();
+    uint32_t now = api->millis();
     uint32_t due;
 
     if (state == ST_OVER) {
-        ui_timer_stop();
+        api->timer_stop();
         return;
     }
     if ((state == ST_READY) || (state == ST_DYING)) {
@@ -461,12 +439,12 @@ static void schedule(void)
     }
 
     int32_t left = (int32_t)(due - now);
-    ui_timer_start((left > 0) ? (uint32_t)left : 1);
+    api->timer_start((left > 0) ? (uint32_t)left : 1);
 }
 
 static bool timer_tick(void)
 {
-    uint32_t now = systime_get_ms();
+    uint32_t now = api->millis();
 
     if (state == ST_READY) {
         if ((int32_t)(now - state_until) < 0) {
@@ -554,7 +532,7 @@ static void draw_maze(void)
                 fill(px + 1, py + 4, TILE - 2, 2, c_ghost[1]);
             } else if (dots[y] & (1u << x)) {
                 if (c == 'O') {
-                    paint_round_rect(px + 2, py + 2, 6, 6, 3, c_dot, FB_ALPHA_OPAQUE);
+                    api->round_rect(px + 2, py + 2, 6, 6, 3, c_dot, ADDON_ALPHA_OPAQUE);
                 } else {
                     fill(px + 4, py + 4, 2, 2, c_dot);
                 }
@@ -572,20 +550,20 @@ static void draw_pac_at(int32_t x, int32_t y, int dir, uint16_t colour)
         fill(x + ((9 - w) >> 1), y + row, w, 1, colour);
     }
     switch (dir) {
-    case DIR_UP:
-        fill(x + 3, y, 4, 4, c_bg);
-        break;
-    case DIR_RIGHT:
-        fill(x + 5, y + 3, 4, 4, c_bg);
-        break;
-    case DIR_DOWN:
-        fill(x + 3, y + 5, 4, 4, c_bg);
-        break;
-    case DIR_LEFT:
-        fill(x, y + 3, 4, 4, c_bg);
-        break;
-    default:
-        break;
+        case DIR_UP:
+            fill(x + 3, y, 4, 4, c_bg);
+            break;
+        case DIR_RIGHT:
+            fill(x + 5, y + 3, 4, 4, c_bg);
+            break;
+        case DIR_DOWN:
+            fill(x + 3, y + 5, 4, 4, c_bg);
+            break;
+        case DIR_LEFT:
+            fill(x, y + 3, 4, 4, c_bg);
+            break;
+        default:
+            break;
     }
 }
 
@@ -627,11 +605,11 @@ static void draw_hud(void)
 {
     char buffer[32];
 
-    snprintf(buffer, sizeof(buffer), "%s %lu", text(TEXT_GAME_SCORE), (unsigned long)score);
-    font_draw_text(WIDGET_MARGIN, HUD_Y, buffer, &font_roboto14, FONT_ALIGN_LEFT, c_score);
+    api->format(buffer, sizeof(buffer), "%s %lu", api->text("TEXT_GAME_SCORE", "Score"), (unsigned long)score);
+    api->draw_text(api->margin, HUD_Y, buffer, ADDON_FONT_14, ADDON_ALIGN_LEFT, c_score);
 
-    snprintf(buffer, sizeof(buffer), "%s %lu", text(TEXT_GAME_BEST), (unsigned long)best);
-    font_draw_text(FB_WIDTH - WIDGET_MARGIN, HUD_Y, buffer, &font_roboto14, FONT_ALIGN_RIGHT, c_dim);
+    api->format(buffer, sizeof(buffer), "%s %lu", api->text("TEXT_GAME_BEST", "Best"), (unsigned long)*best);
+    api->draw_text(api->width - api->margin, HUD_Y, buffer, ADDON_FONT_14, ADDON_ALIGN_RIGHT, c_dim);
 }
 
 static void draw_lives(void)
@@ -640,39 +618,39 @@ static void draw_lives(void)
     int shown = (lives > 5) ? 5 : lives;
 
     for (int i = 0; i < shown; i++) {
-        draw_pac_at(WIDGET_MARGIN + (i * 12), LIVES_Y, DIR_RIGHT, c_pac);
+        draw_pac_at(api->margin + (i * 12), LIVES_Y, DIR_RIGHT, c_pac);
     }
 
-    snprintf(buffer, sizeof(buffer), "%s %u", text(TEXT_GAME_LEVEL), (unsigned)level);
-    font_draw_text(FB_WIDTH - WIDGET_MARGIN, LIVES_Y, buffer, &font_roboto12, FONT_ALIGN_RIGHT, c_dim);
+    api->format(buffer, sizeof(buffer), "%s %u", api->text("TEXT_GAME_LEVEL", "Level"), (unsigned)level);
+    api->draw_text(api->width - api->margin, LIVES_Y, buffer, ADDON_FONT_12, ADDON_ALIGN_RIGHT, c_dim);
 }
 
 static void draw_ready(void)
 {
-    font_draw_text(FB_WIDTH / 2, MAZE_Y + (9 * TILE), text(TEXT_GAME_READY), &font_roboto20, FONT_ALIGN_CENTER,
-                   c_pac);
+    api->draw_text(api->width / 2, MAZE_Y + (9 * TILE), api->text("TEXT_GAME_READY", "Ready!"), ADDON_FONT_20,
+                   ADDON_ALIGN_CENTER, c_pac);
 }
 
 static void draw_game_over(void)
 {
     char buffer[32];
 
-    paint_round_rect(BOX_X - 2, BOX_Y - 2, BOX_W + 4, BOX_H + 4, 10, c_wall, FB_ALPHA_OPAQUE);
-    paint_round_rect(BOX_X, BOX_Y, BOX_W, BOX_H, 8, c_card, FB_ALPHA_OPAQUE);
+    api->round_rect(BOX_X - 2, BOX_Y - 2, BOX_W + 4, BOX_H + 4, 10, c_wall, ADDON_ALPHA_OPAQUE);
+    api->round_rect(BOX_X, BOX_Y, BOX_W, BOX_H, 8, c_card, ADDON_ALPHA_OPAQUE);
 
-    font_draw_text(FB_WIDTH / 2, BOX_Y + 14, text(TEXT_GAME_OVER), &font_roboto20, FONT_ALIGN_CENTER, c_pac);
+    api->draw_text(api->width / 2, BOX_Y + 14, api->text("TEXT_GAME_OVER", "Game over"), ADDON_FONT_20,
+                   ADDON_ALIGN_CENTER, c_pac);
 
-    snprintf(buffer, sizeof(buffer), "%s %lu", text(TEXT_GAME_SCORE), (unsigned long)score);
-    font_draw_text(FB_WIDTH / 2, BOX_Y + 46, buffer, &font_roboto17, FONT_ALIGN_CENTER, c_text);
-    font_draw_text(FB_WIDTH / 2, BOX_Y + 76, text(TEXT_GAME_RESTART), &font_roboto12, FONT_ALIGN_CENTER, c_dim);
+    api->format(buffer, sizeof(buffer), "%s %lu", api->text("TEXT_GAME_SCORE", "Score"), (unsigned long)score);
+    api->draw_text(api->width / 2, BOX_Y + 46, buffer, ADDON_FONT_17, ADDON_ALIGN_CENTER, c_text);
+    api->draw_text(api->width / 2, BOX_Y + 76, api->text("TEXT_GAME_RESTART", "OK: restart"), ADDON_FONT_12,
+                   ADDON_ALIGN_CENTER, c_dim);
 }
 
 static void draw(void)
 {
-    bars_status_t bar = {0};
-
-    fill(0, 0, FB_WIDTH, FB_HEIGHT, c_bg);
-    bars_draw_status(&bar);
+    fill(0, 0, api->width, api->height, c_bg);
+    api->draw_status_bar();
     draw_hud();
     draw_maze();
     draw_actors();
@@ -683,7 +661,7 @@ static void draw(void)
     if (state == ST_OVER) {
         draw_game_over();
     }
-    bars_draw_keys(NULL, text(TEXT_UI_BACK));
+    api->draw_keys(NULL, api->text("TEXT_UI_BACK", "Back"));
 }
 
 // ---- the screen ----
@@ -691,39 +669,39 @@ static void draw(void)
 static int key_dir(uint8_t key)
 {
     switch (key) {
-    case UI_KEY_UP:
-    case UI_KEY_2:
-        return DIR_UP;
-    case UI_KEY_RIGHT:
-    case UI_KEY_6:
-        return DIR_RIGHT;
-    case UI_KEY_DOWN:
-    case UI_KEY_8:
-        return DIR_DOWN;
-    case UI_KEY_LEFT:
-    case UI_KEY_4:
-        return DIR_LEFT;
-    default:
-        return DIR_NONE;
+        case ADDON_KEY_UP:
+        case 2:
+            return DIR_UP;
+        case ADDON_KEY_RIGHT:
+        case 6:
+            return DIR_RIGHT;
+        case ADDON_KEY_DOWN:
+        case 8:
+            return DIR_DOWN;
+        case ADDON_KEY_LEFT:
+        case 4:
+            return DIR_LEFT;
+        default:
+            return DIR_NONE;
     }
 }
 
-static bool handle(const ui_event_t *ev)
+static bool handle(const addon_event_t *ev)
 {
-    if (ev->type == UI_EVENT_TIMER) {
+    if (ev->type == ADDON_EVENT_TIMER) {
         return timer_tick();
     }
-    if (ev->type != UI_EVENT_KEY_PRESS) {
+    if (ev->type != ADDON_EVENT_KEY_PRESS) {
         return false;
     }
 
-    if (ev->key == UI_KEY_RED) {
-        sound_play(SOUND_KEY);
-        ui_timer_stop();
-        ui_pop();
+    if (ev->key == ADDON_KEY_BACK) {
+        api->sound(ADDON_SOUND_KEY);
+        api->timer_stop();
+        api->close();
         return true;
     }
-    if (ev->key == UI_KEY_GREEN) {
+    if (ev->key == ADDON_KEY_OK) {
         if (state == ST_OVER) {
             start_game();
             return true;
@@ -742,21 +720,27 @@ static bool handle(const ui_event_t *ev)
     return false;
 }
 
-static void enter(void *arg)
+static void enter(void)
 {
-    (void)arg;
     colours_init();
     start_game();
 }
 
 static void leave(void)
 {
-    ui_timer_stop();
+    api->timer_stop();
 }
 
-const ui_screen_t game_pacman_screen = {
+static const addon_app_t app = {
     .enter = enter,
     .leave = leave,
     .handle = handle,
     .draw = draw,
 };
+
+const addon_app_t *addon_main(const addon_api_t *table)
+{
+    api = table;
+    best = api->keep();
+    return &app;
+}

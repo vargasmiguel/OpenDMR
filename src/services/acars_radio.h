@@ -27,8 +27,9 @@
  */
 
 // The ACARS receiver (#759): on a channel marked CODEPLUG_ACARS (acars_screen.c, mode AM, receive only) the FD6818's
-// AM audio goes through the baseband into the modem's recording, acars_demod.c finds the messages in it. Its state is
-// in the overlay RAM (OVERLAY_ACARS). The messages wait here until the input task stores them (acars_store_tick()).
+// AM audio goes through the baseband into the modem's recording, acars_demod.c finds the messages in it. All of it is the
+// add-on "acars" (src/modules/acars.c), its state in the add-on area. The messages wait here until the screen stores them
+// (acars_store_tick()).
 #ifndef DM32_ACARS_RADIO_H
 #define DM32_ACARS_RADIO_H
 
@@ -44,14 +45,17 @@ typedef struct {
 } acars_radio_stats_t;
 extern volatile acars_radio_stats_t acars_radio_stats;
 
-// Tests over the cable: acars_radio_tap_arm set to 1, the next ACARS_RADIO_TAP samples of the recording into the tap,
-// then 0 again
-#define ACARS_RADIO_TAP 8192
-extern int16_t acars_radio_tap[ACARS_RADIO_TAP];
-extern volatile uint32_t acars_radio_tap_arm;
-
-bool acars_radio_start(void); // the radio task (radio_rx.c); false: the recording is another's
+bool acars_radio_start(void); // false: the recording is another's
 void acars_radio_stop(void);
+
+// How the radio task (radio_rx.c) starts and stops it: set by the add-on once loaded, NULL when it isn't
+typedef struct {
+    bool (*start)(void);
+    void (*stop)(void);
+} acars_receiver_t;
+extern const acars_receiver_t *volatile acars_receiver;
+void acars_radio_module(void); // the add-on: sets it
+
 bool acars_radio_running(void);
 bool acars_radio_receiving(void); // in a message now
 // The next message received, once, and its signal; false: none

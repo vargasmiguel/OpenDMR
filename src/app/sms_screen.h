@@ -37,4 +37,8 @@ extern const ui_custom_t sms_menu_entry; // the main menu's "Messages" (its unre
 extern const ui_custom_t sms_format_item; // the options' DMR format (Hytera / Motorola / DMR)
 void sms_screen_init(void);               // at start: the new message notice's left key reads it
 
+// The add-on (src/modules/sms.c): its argument from the notice, the newest message read; NULL: the menu
+extern const uint8_t sms_screen_newest;
+void sms_screen_open(bool newest);
+
 #endif

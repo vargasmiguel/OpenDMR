@@ -70,7 +70,6 @@
 #include "trx.h"
 #include "list_screen.h"
 #include "channel_screen.h"
-#include "hotspot.h"
 #include "hotspot_screen.h"
 #include "aprs_station.h"
 #include "ysf_wiresx.h"
@@ -182,7 +181,6 @@ int main(void)
     systick_init(configTICK_RATE_HZ);
     systime_init();
     debug_log_start(); // the version, the clock, the last reset into the debug log
-    hotspot_init();
     cable_link_cli = cli_command; // the command line over the cable (docs/cli.md, tools/debug/radio.py)
     cable_link_init();
     input_start();

@@ -21,6 +21,7 @@ import datetime
 import hashlib
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -49,9 +50,23 @@ FILES = {
     'tools/text/check_lang.py': 'tools/text/check_lang.py',
     'tools/text/languages/en.json': 'tools/text/languages/en.json',  # the reference of a new translation
     'tools/text/languages/es.json': 'tools/text/languages/es.json',
-    'addons/tetris.mod': 'addons/build/dm32/tetris.mod',  # the installable add-ons (docs/addons.md) and their tool
+    # The installable add-ons (docs/addons.md) and their tool. The second lot only runs with the opendmr.bin of the
+    # same build (check_addons())
+    'addons/tetris.mod': 'addons/build/dm32/tetris.mod',
+    'addons/snake.mod': 'addons/build/dm32/snake.mod',
+    'addons/pacman.mod': 'addons/build/dm32/pacman.mod',
+    'addons/satellites.mod': 'src/build/addons/satellites.mod',
+    'addons/freqcopy.mod': 'src/build/addons/freqcopy.mod',
+    'addons/tetra.mod': 'src/build/addons/tetra.mod',
+    'addons/acars.mod': 'src/build/addons/acars.mod',
+    'addons/aprsqr.mod': 'src/build/addons/aprsqr.mod',
+    'addons/sms.mod': 'src/build/addons/sms.mod',
+    'addons/hotspot.mod': 'src/build/addons/hotspot.mod',
+    'addons/sstv.mod': 'src/build/addons/sstv.mod',
     'tools/addons/addon_tool.py': 'tools/addons/addon_tool.py',
     'tools/addons/mkaddon.py': 'tools/addons/mkaddon.py',
+    'tools/sstv/sstv_slot.py': 'tools/sstv/sstv_slot.py',  # the picture the SSTV add-on sends, over the cable
+    'tools/sstv/sstv_gen.py': 'tools/sstv/sstv_gen.py',
     'tools/debug/fw_update.py': 'tools/debug/fw_update.py',
     'tools/debug/updater/updater.bin': 'tools/debug/updater/updater.bin',
     'tools/debug/pin_wipe.py': 'tools/debug/pin_wipe.py',  # a forgotten PIN (manual, the PIN section)
@@ -74,6 +89,17 @@ FOLDERS = {'docs/manual': 'docs/manual'}  # the screenshots of the manual
 
 def git(*args):
     return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def check_addons():
+    """The add-ons linked against the firmware are of this very build, else the radio refuses them"""
+    def word(source, offset):
+        with open(os.path.join(ROOT, source), 'rb') as f:
+            return struct.unpack_from('<I', f.read(offset + 4), offset)[0]
+    build = word(FILES['opendmr_data.bin'], 8)
+    for source in FILES.values():
+        if source.startswith('src/build/addons/') and word(source, 84) != build:
+            sys.exit('%s is of another build than the firmware: build again' % source)
 
 
 RADIO_PROGRAMS = [('tools/debug/updater/build.sh', 'tools/debug/updater/updater.bin'),
@@ -253,6 +279,7 @@ def main():
                                          git('rev-parse', '--short=7', 'HEAD'))
     if not args.no_build:
         build()
+    check_addons()
     cps_path, cps_version = cps(args)
     assets = pack(version, cps_path, cps_version)
     if args.publish:

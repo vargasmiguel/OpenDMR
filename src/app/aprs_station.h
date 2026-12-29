@@ -35,13 +35,43 @@
 #include "ui.h"
 #include "last_heard.h"
 
-extern const ui_screen_t aprs_station_screen;
+// The page and the QR code are the add-on "aprsqr" (src/modules/aprsqr.c); the rest is the firmware's
+// (aprs_station_hook.c). Without the add-on aprs_station_open() and the next one say so in a notice.
 void aprs_station_open(const last_heard_entry_t *e);
+void aprs_station_open_position(const char *name, int32_t latitude_e5, int32_t longitude_e5); // as a QR code
 // The UI event hook (main.c screen_hooks()): a station heard on an analog APRS channel opens its details screen over
 // the channel screen for APRS_HEARD_STATION_MS, then returns (a new station replaces it and starts the time over)
 bool aprs_station_hook(const ui_event_t *ev);
 
 // The APRS banner's action (ui_set_banner_action()): the menu key on it opens the station's page
 void aprs_station_init(void);
+
+/* The add-on */
+
+typedef struct {
+    enum {
+        APRS_STATION_ENTRY,      // entry's page, from Last heard
+        APRS_STATION_HEARD,      // callsign's, heard now: for a while
+        APRS_STATION_BANNER_KEY, // callsign's, from its banner
+        APRS_STATION_POSITION,   // a QR code of the position, labelled with callsign
+    } what;
+    const last_heard_entry_t *entry;
+    const char *callsign;
+    int32_t latitude_e5;
+    int32_t longitude_e5;
+    bool automatic;
+} aprs_station_arg_t;
+
+typedef enum {
+    APRS_STATION_NOT_ON_TOP,
+    APRS_STATION_SHOWN,
+    APRS_STATION_BANNER, // a page of another is read: only the banner
+} aprs_station_shown_t;
+
+extern const ui_screen_t aprs_station_screen;
+void aprs_station_show(const aprs_station_arg_t *what);
+aprs_station_shown_t aprs_station_heard(const char *callsign); // told to the page on top
+// aprs_station_heard(), set by the add-on; called only while it is loaded
+extern aprs_station_shown_t (*aprs_station_on_heard)(const char *callsign);
 
 #endif

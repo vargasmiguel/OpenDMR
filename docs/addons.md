@@ -1,15 +1,38 @@
 # Complementos instalables
 
-Un complemento es un programa que no va dentro del firmware: se instala por cable en la memoria de datos, aparece en **Herramientas → Complementos** y solo ocupa RAM mientras está abierto. Cada quien instala los que quiere. El primero es Tetris (`addons/tetris`).
+Un complemento es un programa que no va dentro del firmware: se instala por cable en la memoria de datos, aparece en **Herramientas → Complementos** y solo ocupa RAM mientras está abierto. Cada quien instala los que quiere. 
 
 **Estado: prototipo.** Compila y pasa las pruebas en el PC; todavía no se ha probado en una radio.
 
+## Qué hay
+
+| Complemento | Id | Memoria de datos | RAM abierto | Dónde se usa |
+|---|---|---|---|---|
+| Satélites | `satellites` | 12,8 KB | 17,5 KB | Complementos, o su tecla rápida |
+| SSTV | `sstv` | 19,6 KB | 54,6 KB | Complementos; ▲ en el pase de un satélite FM |
+| TETRA | `tetra` | 29,3 KB | 58,2 KB | Al poner un canal o VFO en TETRA |
+| ACARS | `acars` | 9,5 KB | 17,1 KB | Complementos |
+| Copiar frecuencia | `freqcopy` | 2,9 KB | 3,0 KB | Complementos |
+| Pantallas de SMS | `sms` | 5,2 KB | 6,5 KB | Menú → Mensajes |
+| APRS con QR | `aprsqr` | 7,3 KB | 8,5 KB | Página de una estación APRS, y la propia en GPS |
+| Hotspot | `hotspot` | 12,2 KB | 18,0 KB | Al conectar MMDVM o BlueDV por el cable |
+| Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 3 a 5 KB | 4 a 5 KB | Complementos |
+
+Todos juntos caben en el almacén de 256 KB. En el firmware quedan FM y las voces digitales (DMR, P25, NXDN, M17, YSF con WIRES-X, D-STAR), el resto de APRS, scan, dual watch, GPS, recibir, guardar y confirmar SMS, y detectar un hotspot en el cable. Si falta el complemento de una función, la radio lo dice en pantalla.
+
+Hay dos clases:
+
+- **Los juegos** usan solo la tabla de funciones del firmware: siguen sirviendo después de actualizarlo.
+- **Los demás** están enlazados contra un firmware exacto. Al cambiarlo hay que instalar los de esa compilación; la radio rechaza los de otra y lo avisa. La página del CPS graba firmware y complementos juntos.
+
 ## Usarlos
+
+Lo más simple es la página **Complementos** del CPS (`opendmr-cps.html`): se marcan los que se quieren y un botón graba el firmware y los instala. Desde la línea de comandos:
 
 ```
 python tools/addons/addon_tool.py COM23 list
 python tools/addons/addon_tool.py COM23 backup almacen.bin
-python tools/addons/addon_tool.py COM23 install addons/build/dm32/tetris.mod
+python tools/addons/addon_tool.py COM23 install addons/tetris.mod addons/sms.mod
 python tools/addons/addon_tool.py COM23 remove tetris
 ```
 
@@ -19,10 +42,12 @@ Antes de instalar el primero, guarde una copia completa de la radio y `backup` d
 
 Mientras un complemento está abierto:
 
-- En un canal **FM** se sigue oyendo la radio, sin lo que agrega el procesador: recepción APRS, reducción de ruido, graves y agudos, DTMF.
-- En un canal de **cualquier otro modo** (DMR, YSF, P25, NXDN, M17, D-STAR, AM, SSB…) la radio **no recibe** hasta salir: el complemento usa la misma RAM que esos receptores. Tampoco llegan SMS ni APRS por DMR, ni salen balizas.
-- El **PTT** no transmite.
+- **La mayoría** ocupa una zona de RAM propia y los receptores siguen funcionando.
+- **SSTV y TETRA** ocupan la RAM de los receptores digitales. SSTV trabaja solo en canales FM.
+- En los juegos el **PTT** no transmite.
 - Si algo se le pone encima (la CPS, el hotspot, un aviso a pantalla completa), se descarga; al volver, empieza de nuevo.
+
+SSTV envía la imagen recibida que se está viendo, o una cargada con `python tools/sstv/sstv_slot.py put COM23 PD120 foto.jpg` (necesita `numpy`, `pillow` y `pyserial`). El CPS de este paquete no tiene página de SSTV. Las imágenes recibidas usan la memoria de datos desde 0x300000: caben unas 14 en Robot 36 o 2 en PD120, y al llenarse se reemplaza la más vieja.
 
 ## Cómo funciona
 
@@ -31,13 +56,14 @@ Mientras un complemento está abierto:
 | Lo que acuerdan firmware y complemento: archivo y tabla de funciones | `addons/sdk/addon_api.h` |
 | Buscar, comprobar y cargar | `src/services/addon.c` |
 | Menú, y la pantalla que lo ejecuta | `src/app/addon_screen.c` |
-| Préstamo de la RAM | `overlay_lend()` en `src/dmr/vocoder.c` |
+| Los enlazados contra el firmware | `src/modules/` (`modules.mk`, un `.c` y un `.ld` por cada uno) |
+| Préstamo de la RAM grande | `overlay_lend()` en `src/dmr/vocoder.c` |
 | Compilar | `addons/Makefile`, `tools/addons/mkaddon.py` |
 | Instalar y quitar | `tools/addons/addon_tool.py` |
 
-**Almacén:** 256 KB de la memoria de datos, direcciones 0x4BF000 a 0x4FEFFF de la ventana (0xBBF000 en el chip), justo antes de la base de IDs DMR de OpenDMR. Una rama antigua de SSTV guardaba imágenes en esa zona. Cada `.mod` empieza en un sector de 4 KB; no hay directorio.
+**Almacén:** 256 KB de la memoria de datos, direcciones 0x4BF000 a 0x4FEFFF de la ventana (0xBBF000 en el chip), justo antes de la base de IDs DMR de OpenDMR. Cada `.mod` empieza en un sector de 4 KB; no hay directorio.
 
-**RAM:** 76.580 bytes desde 0x44400, la zona donde se turnan los receptores digitales. Uno abierto a la vez.
+**RAM:** dos zonas, un complemento a la vez en cada una: 20.480 bytes desde 0x3F400, solo para complementos, y 76.580 bytes desde 0x44400, la zona donde se turnan los receptores digitales (SSTV y TETRA).
 
 **Comprobaciones antes de ejecutar:** CRC de la cabecera y de la imagen (ya en la RAM), radio, dirección, versión de la tabla y tamaño. Eso detecta archivos dañados o equivocados, no malintencionados: un complemento tiene acceso a toda la radio, así que instale solo los de confianza.
 

@@ -315,7 +315,7 @@ El menú es una página de íconos: las flechas mueven, la tecla de menú abre e
 directo por su posición (1 arriba a la izquierda, 9 abajo a la derecha). Retorno vuelve.
 
 Íconos: **Zona, Contactos, Últ. escuchado, Mensajes, APRS, Radio FM, Herramientas, Opciones, Acerca de**.
-**Herramientas** reúne **RSSI, Detección de freq, Bloqueos scan, Copiar freq, GPS, Satélite, ACARS y Juego**.
+**Herramientas** reúne **RSSI, Detección de freq, Bloqueos scan, GPS y Complementos**. Satélites, copia de frecuencia, ACARS, SSTV y los juegos se abren desde **Complementos** si están instalados.
 **Acerca de** reúne **Info radio, Info firmware y Calibración**.
 
 ### Zona
@@ -387,7 +387,7 @@ Gráfico del cielo (GPS azul, BeiDou naranja, llenos cuando se usan), barras de 
 
 ### Complementos
 
-Programas que se instalan aparte por cable, cada quien los que quiera (ver [Complementos instalables](addons.md)). La lista muestra los instalados y su versión; la tecla de menú abre uno. Mientras está abierto, un canal FM se sigue oyendo; en los demás modos la radio no recibe hasta salir.
+Funciones que se instalan aparte por cable, cada quien las que quiera (ver [Complementos instalables](addons.md)): Satélites, SSTV, TETRA, ACARS, copia de frecuencia, pantallas de SMS, QR de estaciones APRS, hotspot, Tetris, Snake y Pac-Man. La lista muestra los instalados; la tecla de menú abre uno. Los que forman parte de otra función (TETRA, SMS, QR de APRS, hotspot) se usan desde su lugar de siempre, y si faltan la radio lo avisa. Después de actualizar el firmware hay que instalarlos de nuevo, menos los juegos; la página Complementos del CPS lo hace en el mismo paso.
 
 <img src="manual/es/game-tetris.png" alt="Tetris">
 

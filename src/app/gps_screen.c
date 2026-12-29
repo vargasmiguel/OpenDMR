@@ -47,7 +47,7 @@
 #include "gps.h"
 #include "position.h"
 #include "list_screen.h"
-#include "qr_screen.h"
+#include "aprs_station.h"
 #include "codeplug.h"
 #include "icons.h"
 #include "gps_screen.h"
@@ -150,7 +150,7 @@ static void own_qr_open(void)
         return;
     }
     codeplug_get_radio_name(name);
-    qr_screen_open(name, latitude * 10, longitude * 10, ICONS_LOCATION); // 1/10000 degree here
+    aprs_station_open_position(name, latitude * 10, longitude * 10); // 1/10000 degree here
 }
 
 // LEFT / RIGHT: decimal degrees, degrees / minutes / seconds, and the QR pages when there is a fix

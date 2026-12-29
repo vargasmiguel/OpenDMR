@@ -49,6 +49,7 @@
 #define FWDATA_END     0x280000u
 
 void fwdata_check(void); // at start, after the flash driver
+uint32_t fwdata_build(void); // the number of this build (the native add-ons' too, addon.h)
 bool fwdata_ok(void);    // the data of this build is there, whole
 
 // Bytes of the firmware data at a raw address (a font's or an overlay's, from the linker); false: not there

@@ -118,6 +118,7 @@ radio_request_t radio_aprs_send(const uint8_t *bits, uint16_t bit_count, bool ba
 // transmitting or scanning. The speaker gets the audio through the baseband meanwhile.
 #define RADIO_APRS_RX_CABLE     0x01
 #define RADIO_APRS_RX_SATELLITE 0x02
+#define RADIO_APRS_RX_SSTV      0x04 // the SSTV receiver (sstv_rx.h)
 void radio_aprs_receive(uint8_t who, bool on);
 
 // A data burst on the DMR channel (APRS over DMR: an LRRP report). The caller's functions drive the DMR engine; the

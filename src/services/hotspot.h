@@ -39,7 +39,36 @@
 // simplex (DMO) on the frequencies, colour code and power MMDVMHost sets. MMDVMHost silent for 20 s ends it; BlueDV:
 // the right key. The CW ID of MMDVMHost is sent in FM.
 
-void hotspot_init(void); // its task
+// settings.hotspot_type
+#define HOTSPOT_TYPE_OFF    0
+#define HOTSPOT_TYPE_MMDVM  1
+#define HOTSPOT_TYPE_BLUEDV 2
+
+/* The firmware's end of the cable (hotspot_link.c); the rest is the add-on "hotspot" */
+
+#define HOTSPOT_QUEUE_FRAMES 8 // MMDVM frames from the cable, waiting
+#define HOTSPOT_FRAME_MAX    256
+
+typedef struct {
+    uint8_t frames[HOTSPOT_QUEUE_FRAMES][HOTSPOT_FRAME_MAX];
+    uint8_t current[HOTSPOT_FRAME_MAX]; // the one being received
+    volatile uint8_t in;
+    volatile uint8_t out;
+} hotspot_queue_t;
+
+typedef struct {
+    hotspot_queue_t *queue;
+    void *const *task;               // told of a frame in the queue
+    void (*rx_frame)(uint8_t *frame); // a frame received on the air (hotspotRxFrameHandler())
+} hotspot_module_t;
+
+void hotspot_link(const hotspot_module_t *loaded); // the add-on loaded; NULL: about to go
+void hotspot_link_tick(void);                      // the input task: a host heard, the UI told
+void hotspot_forget(void);                         // the host's request not taken (no add-on)
+extern volatile bool hotspot_running;              // hotspot_start() .. the end
+extern volatile bool hotspot_asked;                // a host talked MMDVM: the screen should start it
+
+void hotspot_module(void); // the add-on: its task, its queue
 
 // From the cable link's interrupt (cable_link.c), each byte: true when it is the hotspot's (an MMDVM frame;
 // frame_start: no CPS request is being received)

@@ -146,22 +146,6 @@ static void set_station(const char *call)
     current[sizeof(current) - 1] = 0;
 }
 
-// Not on the channel screen: the banner as before (the last heard entry has the station's position and text)
-static void banner_station(const char *callsign)
-{
-    char right[24] = "";
-    int at = last_heard_find(0, LAST_HEARD_TS_APRS, callsign);
-
-    if ((at < 0) || !last_heard_get(at, &entry)) {
-        return;
-    }
-    if (entry.has_location) {
-        position_format(right, sizeof(right), entry.latitude_e5, entry.longitude_e5);
-    }
-    ui_notify_banner(entry.text, right, entry.talker_alias, APRS_HEARD_BANNER_MS,
-                     extra_option(EXTRA_OPTION_APRS_POPUP_PAGE));
-}
-
 // A station heard on an analog APRS channel, its page for show_ms (0: until the back key)
 static void show_station(const char *callsign, uint32_t show_ms)
 {
@@ -175,7 +159,23 @@ static void show_station(const char *callsign, uint32_t show_ms)
     }
 }
 
-void aprs_station_open(const last_heard_entry_t *e)
+aprs_station_shown_t aprs_station_heard(const char *callsign)
+{
+    if (ui_top_screen() == &aprs_station_screen) {
+        if (!auto_open) {
+            return APRS_STATION_BANNER; // opened from Last heard: leave it, the banner as before
+        }
+        set_station(callsign);
+        auto_due_ms = systime_get_ms() + APRS_HEARD_STATION_MS;
+        start_timer();
+        ui_redraw();
+        return APRS_STATION_SHOWN;
+    }
+    // its banner would cover the code being scanned (the station is in the list all the same)
+    return (ui_top_screen() == &qr_screen) ? APRS_STATION_SHOWN : APRS_STATION_NOT_ON_TOP;
+}
+
+static void open_entry(const last_heard_entry_t *e)
 {
     set_current(e);
     auto_open = false;
@@ -184,43 +184,41 @@ void aprs_station_open(const last_heard_entry_t *e)
     ui_push_titled(&aprs_station_screen, current, (e->timeslot == LAST_HEARD_TS_APRS) ? ICONS_APRS : ICONS_CONTACT);
 }
 
-bool aprs_station_hook(const ui_event_t *ev)
+// From the banner: its menu key, or automatic with the popup option Page
+static void open_banner(const char *call, bool automatic)
 {
-    char callsign[LAST_HEARD_TEXT_SIZE];
-
-    if ((ev->type != UI_EVENT_DATA) || !(ev->what & UI_DATA_APRS_HEARD)) {
-        return false;
-    }
-    if (!aprs_heard_take_station(callsign, sizeof(callsign))) {
-        return false;
-    }
+    set_station(call);
     if (ui_top_screen() == &aprs_station_screen) {
-        if (!auto_open) {
-            banner_station(callsign); // opened from Last heard: leave it, the banner as before
-            return false;
-        }
-        set_station(callsign);
-        auto_due_ms = systime_get_ms() + APRS_HEARD_STATION_MS;
-        start_timer();
         ui_redraw();
-        return true;
+    } else {
+        auto_open = false;
+        auto_due_ms = 0;
+        ui_push_titled(&aprs_station_screen, current, ICONS_APRS);
+        closing = automatic;
     }
-    if (ui_top_screen() == &qr_screen) {
-        return true; // its banner would cover the code being scanned (the station is in the list all the same)
+    if (closing) {
+        ui_timer_start(APRS_HEARD_BANNER_MS); // from the last station shown
+    } else if (auto_open) {
+        start_timer();
     }
-    // The full page only with its option, and only over the home screens (the channel screen included): elsewhere
-    // the banner, its menu key opening the page (banner_open())
-    if (!extra_option(EXTRA_OPTION_APRS_POPUP_PAGE) || lock_screen_is_keypad_locked() || radio_is_transmitting()) {
-        banner_station(callsign);
-        return false;
+}
+
+void aprs_station_show(const aprs_station_arg_t *what)
+{
+    switch (what->what) {
+        case APRS_STATION_ENTRY:
+            open_entry(what->entry);
+            break;
+        case APRS_STATION_HEARD:
+            show_station(what->callsign, APRS_HEARD_STATION_MS);
+            break;
+        case APRS_STATION_BANNER_KEY:
+            open_banner(what->callsign, what->automatic);
+            break;
+        case APRS_STATION_POSITION:
+            qr_screen_open(what->callsign, what->latitude_e5, what->longitude_e5, ICONS_LOCATION);
+            break;
     }
-    if ((ui_top_screen() != &channel_screen) && (ui_top_screen() != &vfo_screen) &&
-        (ui_top_screen() != &dual_watch_screen)) {
-        banner_station(callsign);
-        return false;
-    }
-    show_station(callsign, APRS_HEARD_STATION_MS);
-    return true;
 }
 
 static void enter(void *arg)
@@ -410,41 +408,6 @@ static void draw(void)
     if (entry.talker_alias[0]) { // its comment or status
         note_card_draw(y + GAP, WIDGET_BOTTOM_BAR_TOP - GAP, entry.talker_alias);
     }
-}
-
-// An APRS station's banner (aprs_heard.c): its page, from the banner's menu key, or automatic with the popup option
-// Page: then only over the home screens (the channel, VFO and dual watch; not in a menu or while transmitting). A
-// page shown already shows the station instead.
-static bool banner_open(const char *call, bool automatic)
-{
-    const ui_screen_t *top = ui_top_screen();
-    bool home = (top == &channel_screen) || (top == &vfo_screen) || (top == &dual_watch_screen);
-
-    if (lock_screen_is_keypad_locked() || (automatic && (radio_is_transmitting() ||
-                                                         !(home || (top == &aprs_station_screen))))) {
-        return false;
-    }
-    if (top == &aprs_station_screen) {
-        set_station(call);
-        ui_redraw();
-    } else {
-        set_station(call);
-        auto_open = false;
-        auto_due_ms = 0;
-        ui_push_titled(&aprs_station_screen, current, ICONS_APRS);
-        closing = automatic;
-    }
-    if (closing) {
-        ui_timer_start(APRS_HEARD_BANNER_MS); // from the last station shown
-    } else if (auto_open) {
-        start_timer();
-    }
-    return true;
-}
-
-void aprs_station_init(void)
-{
-    ui_set_banner_action(banner_open);
 }
 
 const ui_screen_t aprs_station_screen = {

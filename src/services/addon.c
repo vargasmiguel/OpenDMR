@@ -34,6 +34,7 @@
 #include <string.h>
 #include "crc.h"
 #include "flash.h"
+#include "fwdata.h"
 #include "addon.h"
 
 _Static_assert((ADDON_STORE_SIZE / FLASH_SECTOR_SIZE) <= UINT8_MAX, "store sectors as bytes");
@@ -92,11 +93,18 @@ uint32_t addon_address(int index)
 
 addon_status_t addon_check(const addon_header_t *header, uint32_t address, uint32_t size)
 {
-    if ((header->target != ADDON_TARGET_DM32) || (header->load_address != address)) {
+    if (header->target != ADDON_TARGET_DM32) {
         return ADDON_OTHER_RADIO;
     }
-    if ((header->api_major != ADDON_API_MAJOR) || (header->api_minor > ADDON_API_MINOR) || (header->flags != 0)) {
+    if ((header->api_major != ADDON_API_MAJOR) || (header->api_minor > ADDON_API_MINOR) ||
+        ((header->flags & ~ADDON_FLAG_NATIVE) != 0)) {
         return ADDON_OTHER_FIRMWARE;
+    }
+    if ((header->flags & ADDON_FLAG_NATIVE) && (header->firmware_build != fwdata_build())) {
+        return ADDON_OTHER_BUILD; // before the address: that of another build's area may differ
+    }
+    if (header->load_address != address) {
+        return ADDON_OTHER_RADIO;
     }
     if ((header->memory_size > size) || (header->image_size > header->memory_size) || (header->entry < address) ||
         ((header->entry - address) >= header->image_size) || ((header->entry & 1) != 0)) {
@@ -122,4 +130,73 @@ addon_status_t addon_load(uint32_t address, uint8_t *ram, uint32_t ram_address, 
     }
     memset(ram + header->image_size, 0, header->memory_size - header->image_size);
     return ADDON_OK;
+}
+
+bool addon_find(const char *id, uint32_t *address, addon_header_t *header)
+{
+    for (uint32_t offset = 0; offset < ADDON_STORE_SIZE;) {
+        uint32_t length = 1;
+
+        if (addon_header(ADDON_STORE_ADDRESS + offset, header)) {
+            if (strcmp(header->id, id) == 0) {
+                *address = ADDON_STORE_ADDRESS + offset;
+                return true;
+            }
+            length = sizeof(*header) + header->image_size;
+        }
+        offset += ((length + FLASH_SECTOR_SIZE - 1) / FLASH_SECTOR_SIZE) * FLASH_SECTOR_SIZE;
+    }
+    return false;
+}
+
+/* The add-on area */
+
+static struct {
+    uint32_t address; // 0: none, or one of the SDK, loaded anew each time
+    uint32_t crc;     // its image's: another may have been installed there since
+    char id[ADDON_ID_SIZE];
+    bool (*stop)(void);
+} area;
+
+bool addon_area_has(uint32_t address)
+{
+    addon_header_t header;
+
+    return (area.address != 0) && (area.address == address) && addon_header(address, &header) &&
+           (header.image_crc == area.crc) && (strcmp(header.id, area.id) == 0);
+}
+
+bool addon_area_is(const char *id)
+{
+    return (area.address != 0) && (strcmp(area.id, id) == 0);
+}
+
+addon_status_t addon_area_load(uint32_t address, addon_header_t *header)
+{
+    area.address = 0;
+    area.stop = NULL;
+
+    addon_status_t status =
+        addon_load(address, __addon_area_start, (uint32_t)(uintptr_t)__addon_area_start, ADDON_AREA_SIZE, header);
+
+    if ((status == ADDON_OK) && (header->flags & ADDON_FLAG_NATIVE)) {
+        area.address = address;
+        area.crc = header->image_crc;
+        memcpy(area.id, header->id, sizeof(area.id));
+    }
+    return status;
+}
+
+void addon_area_set_stop(bool (*stop)(void))
+{
+    area.stop = stop;
+}
+
+bool addon_area_stopped(void)
+{
+    if (area.stop && !area.stop()) {
+        return false;
+    }
+    area.stop = NULL;
+    return true;
 }

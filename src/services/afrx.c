@@ -235,7 +235,7 @@ bool afrx_start(const afrx_ops_t *ops)
     if (running) {
         return current == ops;
     }
-    if (overlay_lent()) { // an add-on runs from the receivers' RAM (addon.c)
+    if (overlay_lent() && (ops->overlay != OVERLAY_APRS)) { // an add-on runs from the receivers' RAM (addon.h)
         return false;
     }
     if (!task) {
@@ -246,7 +246,9 @@ bool afrx_start(const afrx_ops_t *ops)
         return false;
     }
     vTaskDelay(pdMS_TO_TICKS(5));
-    overlay_claim(ops->overlay);
+    if (!overlay_lent()) { // the APRS receiver's state is above an add-on's (ckcpu.ld .aprs_rx)
+        overlay_claim(ops->overlay);
+    }
     afrec_ring(ops->ring, ops->ring_n); // in the overlay now claimed
     tx_want = false;
     data_want = false; // a request left by the receiver before (dmr_soft.c: waiting for its repeater) is not this one's
@@ -272,7 +274,9 @@ void afrx_stop(void)
     if (o->end_call) {
         o->end_call();
     }
-    overlay_release(); // o->overlay, or another its receiver claimed since (YSF VW)
+    if (!overlay_lent()) {
+        overlay_release(); // o->overlay, or another its receiver claimed since (YSF VW)
+    }
     current = NULL;
 }
 
