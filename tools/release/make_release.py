@@ -48,6 +48,10 @@ FILES = {
     'tools/text/langfile.py': 'tools/text/langfile.py',
     'tools/text/check_lang.py': 'tools/text/check_lang.py',
     'tools/text/languages/en.json': 'tools/text/languages/en.json',  # the reference of a new translation
+    'tools/text/languages/es.json': 'tools/text/languages/es.json',
+    'addons/tetris.mod': 'addons/build/dm32/tetris.mod',  # the installable add-ons (docs/addons.md) and their tool
+    'tools/addons/addon_tool.py': 'tools/addons/addon_tool.py',
+    'tools/addons/mkaddon.py': 'tools/addons/mkaddon.py',
     'tools/debug/fw_update.py': 'tools/debug/fw_update.py',
     'tools/debug/updater/updater.bin': 'tools/debug/updater/updater.bin',
     'tools/debug/pin_wipe.py': 'tools/debug/pin_wipe.py',  # a forgotten PIN (manual, the PIN section)
@@ -62,6 +66,8 @@ FILES = {
     'docs/installation.en.md': 'docs/installation.en.md',
     'docs/manual.md': 'docs/manual.md',
     'docs/manual.en.md': 'docs/manual.en.md',
+    'docs/manual.es.md': 'docs/manual.es.md',
+    'docs/addons.md': 'docs/addons.md',
 }
 FOLDERS = {'docs/manual': 'docs/manual'}  # the screenshots of the manual
 
@@ -95,6 +101,9 @@ def build():
     if r.returncode != 0:
         sys.exit(r.stdout[-3000:] + r.stderr[-3000:] + '\nthe build failed')
     print(r.stdout.strip().splitlines()[-1])
+    r = subprocess.run([make, 'clean', 'all'], cwd=os.path.join(ROOT, 'addons'), env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(r.stdout[-3000:] + r.stderr[-3000:] + '\nthe add-ons failed')
     # The radio-side programs (the CPS's Flasher reads them from the release folder): built again from their source,
     # and the release stops if one differs from the one in git (its source changed, the .bin not rebuilt)
     sh = shutil.which('sh', path=env['PATH'])
