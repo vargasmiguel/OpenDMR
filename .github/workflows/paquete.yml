@@ -1,0 +1,73 @@
+# Compila el firmware y los complementos y arma el paquete para instalar: opendmr.bin con sus datos, los .mod, el CPS de
+# la rama complementos de opendmr-cps y LEEME-INSTALAR.txt. Se descarga de la ejecución, en "Artifacts".
+# Los .mod solo sirven con el opendmr.bin de la misma compilación: se usa siempre el paquete entero.
+name: Paquete con complementos
+
+on:
+  push:
+    branches: [complementos]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # El compilador del README ("Building"), comprobado con su SHA-256
+  TOOLCHAIN_URL: https://github.com/va3bpf/OpenDMR/releases/download/toolchain-gcc-13.3.0/csky-gnu-linux-x86_64.tar.xz
+  TOOLCHAIN_SHA256: 92262e47c3f056860c75c022c4ef0b6be257142438e4cc3f2ad49658562b4d8d
+
+jobs:
+  paquete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: CPS
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/opendmr-cps
+          ref: complementos
+          path: dist/cps-repo
+
+      - name: Compilador guardado
+        id: toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/csky-gnu
+          key: csky-gnu-13.3.0-${{ env.TOOLCHAIN_SHA256 }}
+
+      - name: Descargar el compilador
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/toolchain.tar.xz" "$TOOLCHAIN_URL"
+          echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.xz" | sha256sum -c
+          mkdir -p ~/csky-gnu
+          tar xf "$RUNNER_TEMP/toolchain.tar.xz" -C ~/csky-gnu --strip-components=1
+
+      - name: Compilar
+        run: |
+          export PATH="$HOME/csky-gnu/bin:$PATH"
+          make -C src -j"$(nproc)"
+          make -C addons all
+
+      - name: Probar los complementos
+        run: |
+          python3 -m pip install --quiet --break-system-packages pytest numpy
+          python3 -m pytest -q tests/firmware/test_addon.py
+
+      - name: Armar el paquete
+        run: |
+          version="complementos-${GITHUB_SHA::7}"
+          python3 tools/release/make_release.py --no-build --version "$version" --cps dist/cps-repo/opendmr-cps.html
+          unzip -q "dist/OpenDMR-$version.zip" -d dist/paquete
+          echo "NOMBRE=OpenDMR-$version" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE }}
+          path: dist/paquete/${{ env.NOMBRE }}
+          if-no-files-found: error
+          retention-days: 90

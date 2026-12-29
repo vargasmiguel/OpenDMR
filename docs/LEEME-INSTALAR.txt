@@ -1,0 +1,20 @@
+FIRMWARE CON COMPLEMENTOS PARA BAOFENG DM-32
+
+Todavía no se ha probado en un radio real. Haz la copia de seguridad antes de todo.
+
+1. Descarga el paquete y ábrelo con doble clic si no se descomprimió solo. Queda una carpeta con este archivo.
+2. Conecta el radio al computador con el cable y enciéndelo, con la batería cargada.
+3. Abre opendmr-cps.html (está en esta misma carpeta) con Chrome o Edge. Safari no sirve.
+4. Entra al flasher, tarea "Copias y restaurar". Copia la flash de programa y la flash de datos.
+   Guarda esos dos archivos: tienen la calibración de tu radio y no se pueden recuperar de otro.
+5. Entra a la página "Complementos" y elige esta carpeta.
+6. Marca los complementos que quieras (caben todos) y pulsa "Instalar firmware y complementos".
+   No desconectes el cable ni apagues el radio hasta que diga "Listo".
+7. En el radio están en Herramientas > Complementos.
+
+Si el radio todavía tiene el firmware original de Baofeng, instala primero OpenDMR en la página del
+flasher (paso 4, misma página) y después sigue con el paso 5.
+
+El firmware es opendmr.bin, y va siempre junto con opendmr_data.bin. Los complementos están en
+la carpeta addons. Al cambiar de firmware se instalan de nuevo; esa página lo hace a la vez.
+Más detalles: docs/addons.md

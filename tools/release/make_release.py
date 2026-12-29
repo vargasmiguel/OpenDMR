@@ -83,6 +83,7 @@ FILES = {
     'docs/manual.en.md': 'docs/manual.en.md',
     'docs/manual.es.md': 'docs/manual.es.md',
     'docs/addons.md': 'docs/addons.md',
+    'LEEME-INSTALAR.txt': 'docs/LEEME-INSTALAR.txt',  # the steps, in Spanish, at the top of the folder
 }
 FOLDERS = {'docs/manual': 'docs/manual'}  # the screenshots of the manual
 
