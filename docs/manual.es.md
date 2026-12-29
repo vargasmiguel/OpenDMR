@@ -385,15 +385,13 @@ Requiere **hora y ubicación** (Info radio o GPS) y **keps** cargados por el CPS
 
 Gráfico del cielo (GPS azul, BeiDou naranja, llenos cuando se usan), barras de señal de satélites, latitud/longitud, satélites, altitud, hora UTC y local y localizador Maidenhead del fix arriba a la izquierda. **La tecla de menú enciende/apaga el GPS.** ◀/▶ (o la perilla) alternan latitud y longitud entre grados decimales, grados/minutos/segundos y, con fix, las páginas QR de nuestra propia posición para Android, iPhone y datos APRS. Con fix, el reloj se ajusta desde GPS (si la radio aún no tiene una hora válida, se usa la hora del módulo aunque no haya fix); APRS y satélites pueden usar la ubicación del GPS.
 
-### Game (Juegos)
+### Complementos
 
-<img src="manual/es/games-menu.png" alt="Menú Juegos"> <img src="manual/es/game-pacman.png" alt="Pac-Man"> <img src="manual/es/game-tetris.png" alt="Tetris"> <img src="manual/es/game-snake.png" alt="Snake">
+Programas que se instalan aparte por cable, cada quien los que quiera (ver [Complementos instalables](addons.md)). La lista muestra los instalados y su versión; la tecla de menú abre uno. Mientras está abierto, un canal FM se sigue oyendo; en los demás modos la radio no recibe hasta salir.
 
-Tres juegos integrados:
+<img src="manual/es/game-tetris.png" alt="Tetris">
 
-- **Pac-Man**: flechas dirigen; `OK` (verde) reinicia tras fin del juego; retorno vuelve al menú.
 - **Tetris**: ◀▶ mueven, ▼ baja una fila, ▲ (o `2`, o verde) gira la pieza, `5` la suelta; retorno vuelve.
-- **Snake**: flechas (o `2/4/6/8`) giran; la comida alarga y acelera; retorno vuelve; verde reinicia.
 
 ### Bloqueos scan y Freq copy
 

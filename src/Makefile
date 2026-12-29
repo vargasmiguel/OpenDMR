@@ -28,7 +28,7 @@ P25CORE := ../p25/c
 P25_SRCS := $(P25CORE)/p25/p25_fec.c $(P25CORE)/p25/p25_frame.c $(P25CORE)/p25/p25_tsbk.c $(P25CORE)/p25/p25_trunking.c \
             $(P25CORE)/imbe/imbe_frame.c \
             $(P25CORE)/imbe/imbe_parms.c $(P25CORE)/imbe/imbe_dec.c $(P25CORE)/imbe/imbe_tables.c             $(P25CORE)/imbe/imbe_enc.c $(P25CORE)/imbe/imbe_ana.c $(P25CORE)/imbe/imbe_ana_tables.c
-INCDIRS := $(VOCODER) $(P25CORE)/p25 $(P25CORE)/imbe config hal drivers dmr graphics graphics/fonts ui ui/text ui/widgets services app freertos/include freertos/portable/CK803
+INCDIRS := ../addons/sdk $(VOCODER) $(P25CORE)/p25 $(P25CORE)/imbe config hal drivers dmr graphics graphics/fonts ui ui/text ui/widgets services app freertos/include freertos/portable/CK803
 CFLAGS  := $(CPU) $(addprefix -I,$(INCDIRS)) -O2 -Wall -ffunction-sections -fdata-sections -MMD -MP
 # Debug: every received AMBE frame to the data flash (services/rx_capture.h, read with tools/debug/rx_capture.py):
 # make clean && make RX_CAPTURE=1. Off by default (9 KB of RAM, writes below the window)
@@ -99,7 +99,7 @@ LIBS    := -lm -lc -lgcc
 # Layers, see docs/architecture.md
 SRCDIRS := startup freertos freertos/portable/CK803 hal drivers dmr graphics graphics/fonts graphics/themes ui ui/text ui/widgets services app
 C_SRCS  := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.c))
-# Slim: Pac-Man y Snake removidos para liberar RAM (Tetris se mantiene, ~272 bytes de .bss)
+# Pac-Man and Snake: not built in; Tetris is an add-on (addons/tetris, docs/addons.md)
 C_SRCS  := $(filter-out app/game_pacman.c app/game_snake.c,$(C_SRCS))
 S_SRCS  := $(foreach d,$(SRCDIRS),$(wildcard $(d)/*.S))
 OBJS    := $(addprefix $(BUILD)/,$(C_SRCS:.c=.o) $(S_SRCS:.S=.o))            $(patsubst $(VOCODER)/%.c,$(BUILD)/vocoder/%.o,$(wildcard $(VOCODER)/*.c)) \

@@ -297,19 +297,33 @@ void ui_key_beep(const int16_t *melody)
     key_beep = melody;
 }
 
-void ui_tune(void)
+// The channel of the first screen that has one from level `from` down; UI_CHANNEL_UNDER: none has
+static const codeplug_channel_t *channel_from(int from)
 {
-    for (int i = depth - 1; i >= 0; i--) {
+    for (int i = from; i >= 0; i--) {
         const codeplug_channel_t *channel =
             stack[i].screen->channel ? stack[i].screen->channel() : UI_CHANNEL_UNDER;
 
-        if (channel == UI_CHANNEL_KEPT) {
-            return;
-        }
         if (channel != UI_CHANNEL_UNDER) {
-            radio_set_channel(channel);
-            return;
+            return channel;
         }
+    }
+    return UI_CHANNEL_UNDER;
+}
+
+const codeplug_channel_t *ui_channel_under(void)
+{
+    const codeplug_channel_t *channel = channel_from(depth - 2);
+
+    return (channel == UI_CHANNEL_UNDER) ? NULL : channel;
+}
+
+void ui_tune(void)
+{
+    const codeplug_channel_t *channel = channel_from(depth - 1);
+
+    if ((channel != UI_CHANNEL_KEPT) && (channel != UI_CHANNEL_UNDER)) {
+        radio_set_channel(channel);
     }
 }
 

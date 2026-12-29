@@ -235,6 +235,9 @@ bool afrx_start(const afrx_ops_t *ops)
     if (running) {
         return current == ops;
     }
+    if (overlay_lent()) { // an add-on runs from the receivers' RAM (addon.c)
+        return false;
+    }
     if (!task) {
         task = xTaskCreateStatic(task_main, "afrx", STACK_WORDS, NULL, tskIDLE_PRIORITY + 3, task_stack, &task_tcb);
     }

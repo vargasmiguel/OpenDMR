@@ -26,11 +26,12 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef GAME_TETRIS_H
-#define GAME_TETRIS_H
+#ifndef DM32_ADDON_SCREEN_H
+#define DM32_ADDON_SCREEN_H
 
-#include "ui.h"
+#include "list_screen.h"
 
-extern const ui_screen_t game_tetris_screen;
+// Tools -> Add-ons: the installed ones, opened with the menu key (addon_screen.c, services/addon.h)
+extern const ui_pick_list_t addon_list;
 
-#endif /* GAME_TETRIS_H */
+#endif /* DM32_ADDON_SCREEN_H */

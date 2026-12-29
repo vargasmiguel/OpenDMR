@@ -41,6 +41,7 @@
 #define LANGUAGE_FLASH_END     (LANGUAGE_FLASH_ADDRESS + (LANGUAGE_SLOTS * LANGUAGE_SLOT_SIZE))
 #define LANGUAGE_CODE_SIZE     8 // "zh", "pt-BR": NUL terminated
 
+int language_find_text(const char *name);          // the id of a TEXT_x by its name; -1: none
 void language_load(void);                          // at power-on: the installed languages, then the chosen one
 uint8_t language_count(void);                      // 1 + the installed languages
 uint8_t language_get(void);                        // the current one, an index in that list

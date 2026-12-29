@@ -152,6 +152,8 @@ bool ui_handle_under(const ui_event_t *ev, bool (*keep)(void)); // ui_under() wi
 // The channel of the screens (the first from the top that has one) to the radio, which takes the same one again
 // without a change. The UI task does it after each event; before a transmission it is done at once (tx_screen.c)
 void ui_tune(void);
+// In a screen's channel(): what the screens under the one on top would give (never UI_CHANNEL_UNDER)
+const codeplug_channel_t *ui_channel_under(void);
 void ui_redraw(void);    // after the current event
 // The frame being drawn (its hash and each window of it call the screen's draw(): frame_values.h)
 uint32_t ui_frame(void);

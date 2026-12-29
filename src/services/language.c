@@ -206,6 +206,16 @@ static int find_key(uint32_t hash)
     return -1;
 }
 
+int language_find_text(const char *name)
+{
+    uint32_t hash = 0x811C9DC5u; // FNV-1a, as tools/text/langfile.py
+
+    while (*name) {
+        hash = (hash ^ (uint8_t)*name++) * 0x01000193u;
+    }
+    return find_key(hash);
+}
+
 // The strings of the current language, and its font first for the glyphs
 static void load_current(void)
 {

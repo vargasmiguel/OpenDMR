@@ -28,6 +28,7 @@ volatile uint32_t afrec_stats[6];
 int64_t afrec_in_q4(int64_t out_q4) { return (out_q4 * 24) / 5 - RS_DELAY_Q4 + 16; }
 void modem_set_mod_scale(uint32_t scale) { (void)scale; }
 void overlay_claim(int which) { (void)which; }
+bool overlay_lent(void) { return false; }
 void overlay_release(void) {}
 int p25_phy_tx_begin(bool low_power) { (void)low_power; return -1; }
 int p25_phy_tx_begin_at(bool low_power, uint32_t at) { (void)low_power; (void)at; return -1; }

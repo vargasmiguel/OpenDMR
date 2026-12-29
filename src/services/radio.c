@@ -415,6 +415,16 @@ void radio_set_channel(const codeplug_channel_t *new_channel)
     }
 }
 
+bool radio_is_off(void)
+{
+    bool off;
+
+    taskENTER_CRITICAL();
+    off = !rs.has_requested && !rs.has_new_channel && !rs.has_channel && !rs.dmr_running && !rs.is_transmitting;
+    taskEXIT_CRITICAL();
+    return off;
+}
+
 void radio_sleep(bool on)
 {
     taskENTER_CRITICAL();

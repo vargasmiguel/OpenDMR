@@ -48,7 +48,7 @@
 #include "acars_screen.h"
 #include "freq_copy_screen.h"
 #include "gps_screen.h"
-#include "game_tetris.h"
+#include "addon_screen.h"
 #include "satellite_screen.h"
 #include "calibration.h"
 #include "freq_cal_screen.h"
@@ -522,17 +522,6 @@ static const ui_list_t options = {
 
 /* Main menu */
 
-// The games, under the main menu's Game item (slim: Tetris only, Pac-Man and Snake removed)
-static const ui_item_t games_items[] = {
-    {TEXT_GAME_TETRIS, ICONS_CHANNEL, UI_ITEM_SCREEN, &game_tetris_screen, NULL},
-};
-
-static const ui_list_t games = {
-    .title = TEXT_GAME,
-    .items = games_items,
-    .count = sizeof(games_items) / sizeof(games_items[0]),
-};
-
 // * locks the keypad, # switches the PTT lock (menuDisplayMenuList.c)
 static bool main_menu_keys(const ui_event_t *ev)
 {
@@ -559,7 +548,7 @@ enum {
     TOOLS_GPS,
     TOOLS_SATELLITE,
     TOOLS_ACARS,
-    TOOLS_GAMES,
+    TOOLS_ADDONS,
     TOOLS_ITEMS
 };
 
@@ -571,7 +560,7 @@ static const ui_item_t tools_items[TOOLS_ITEMS] = {
     [TOOLS_GPS] = {TEXT_GPS, ICONS_LOCATION, UI_ITEM_SCREEN, &gps_screen, NULL},
     [TOOLS_SATELLITE] = {TEXT_SATELLITE, ICONS_SATELLITE, UI_ITEM_SCREEN, &satellite_screen, NULL},
     [TOOLS_ACARS] = {TEXT_ACARS, ICONS_TX, UI_ITEM_SCREEN, &acars_screen, NULL},
-    [TOOLS_GAMES] = {TEXT_GAME, ICONS_CHANNEL, UI_ITEM_LIST, &games, NULL},
+    [TOOLS_ADDONS] = {TEXT_ADDONS, ICONS_CHANNEL, UI_ITEM_SCREEN, &pick_list_screen, (void *)&addon_list},
 };
 
 static const uint8_t tools_icons[TOOLS_ITEMS] = {
@@ -582,7 +571,7 @@ static const uint8_t tools_icons[TOOLS_ITEMS] = {
     [TOOLS_GPS] = ICONS_LARGE_GPS,
     [TOOLS_SATELLITE] = ICONS_LARGE_SATELLITE,
     [TOOLS_ACARS] = ICONS_LARGE_ACARS,
-    [TOOLS_GAMES] = ICONS_LARGE_SSTV,
+    [TOOLS_ADDONS] = ICONS_LARGE_SSTV,
 };
 
 static const ui_list_t tools_menu = {

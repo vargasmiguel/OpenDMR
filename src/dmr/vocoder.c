@@ -170,6 +170,25 @@ void overlay_release(void)
     owner = OVERLAY_NONE;
 }
 
+bool overlay_lend(void)
+{
+    bool ok;
+
+    taskENTER_CRITICAL();
+    ok = (owner == OVERLAY_NONE);
+    if (ok) {
+        owner = OVERLAY_ADDON;
+        overlay = OVERLAY_ADDON; // whatever was there is loaded again when it is next used
+    }
+    taskEXIT_CRITICAL();
+    return ok;
+}
+
+bool overlay_lent(void)
+{
+    return owner == OVERLAY_ADDON;
+}
+
 void vocoderDecodeFrame(const uint8_t *in9, int16_t *pcm)
 {
     if (!decoder_ready) {

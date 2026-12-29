@@ -43,7 +43,9 @@ bool vocoder_sync(void);
 // OVERLAY_IDENT: no code, only the RAM (ckcpu.ld .ident_rx) for the mode identification receiver (ident_radio.c)
 // OVERLAY_TETRA: no code, only the RAM (ckcpu.ld .tetra_rx) for the TETRA receiver (tetra_radio.c)
 // OVERLAY_ACARS: no code, only the RAM (ckcpu.ld .acars_rx) for the ACARS receiver (acars_radio.c)
-enum { OVERLAY_NONE, OVERLAY_AMBE, OVERLAY_P25, OVERLAY_M17, OVERLAY_APRS, OVERLAY_IDENT, OVERLAY_TETRA, OVERLAY_ACARS };
+// OVERLAY_ADDON: the whole overlay RAM lent to an installed add-on (services/addon.c)
+enum { OVERLAY_NONE, OVERLAY_AMBE, OVERLAY_P25, OVERLAY_M17, OVERLAY_APRS, OVERLAY_IDENT, OVERLAY_TETRA, OVERLAY_ACARS,
+       OVERLAY_ADDON };
 void overlay_use(int which);
 int overlay_loaded(void); // which one is in the RAM
 // The owner of the overlay RAM while a receiver or transmitter runs from it (P25, NXDN, M17: their code, state and
@@ -54,6 +56,10 @@ int overlay_loaded(void); // which one is in the RAM
 // holds.
 void overlay_claim(int which);
 void overlay_release(void);
+// The overlay RAM for an add-on: false while a receiver or transmitter owns it. Until overlay_release() no codec is
+// loaded and afrx_start() refuses: the software receivers and the vocoder stay off
+bool overlay_lend(void);
+bool overlay_lent(void);
 extern volatile uint32_t overlay_refused;
 // Copies it into the RAM again (after a test overwrote it: vocoder/py/ram_test.py); its state starts afresh
 void vocoder_load(void);
