@@ -246,6 +246,30 @@ static const ui_custom_t theme_item = {
     .change = theme_change,
 };
 
+// The Peperina theme in the menu above, or hidden (theme.h; the CPS's Themes page has the same setting). Hidden while
+// in use: auto, and it stays auto when shown again
+static void peperina_shown_format(char *buffer, size_t size)
+{
+    snprintf(buffer, size, "%s", text((theme_index(THEME_ID_PEPERINA) >= 0) ? TEXT_ON : TEXT_OFF));
+}
+
+static void peperina_shown_change(int direction, uint8_t modifiers)
+{
+    bool chosen = display_theme_choice() == THEME_ID_PEPERINA;
+
+    (void)modifiers;
+    if (theme_set_hidden(THEME_ID_PEPERINA, direction < 0) && (direction < 0) && chosen) {
+        display_theme_choose(THEME_ID_AUTO);
+    }
+    display_theme_apply();
+}
+
+static const ui_custom_t peperina_shown = {
+    .format = peperina_shown_format,
+    .change = peperina_shown_change,
+    .is_bool = true,
+};
+
 // The DMR caller's city and state on its panel (extra_options.h; the country is always there)
 static void caller_place_format(char *buffer, size_t size)
 {
@@ -435,6 +459,7 @@ static const ui_item_t display_options_items[] = {
     {TEXT_LEDS, ICONS_COUNT, UI_ITEM_BIT, &leds, NULL, TEXT_LEDS},
     {TEXT_STANDBY_LED, ICONS_COUNT, UI_ITEM_CUSTOM, &standby_led, NULL},
     {TEXT_THEME, ICONS_COUNT, UI_ITEM_CUSTOM, &theme_item, NULL, TEXT_GROUP_LOOK},
+    {TEXT_THEME_PEPERINA, ICONS_COUNT, UI_ITEM_CUSTOM, &peperina_shown, NULL},
     {TEXT_STYLE, ICONS_COUNT, UI_ITEM_CUSTOM, &style, NULL},
     {TEXT_FONT_SIZE, ICONS_COUNT, UI_ITEM_CUSTOM, &font_size, NULL},
     {TEXT_HIDE_FREQUENCY, ICONS_COUNT, UI_ITEM_CUSTOM, &hide_frequency, NULL, TEXT_GROUP_HOME},
