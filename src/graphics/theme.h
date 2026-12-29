@@ -69,13 +69,17 @@ typedef struct {
 #define THEME_ID_USER  0x40
 #define THEME_ID_USERS 8
 #define THEME_ID_AUTO  0xFE // not a theme: display.c's auto choice
+#define THEME_ID_PEPERINA 6 // its place in themes.c; shown or hidden from the radio too (menus.c)
 
 void theme_init(void);                        // the user's themes read, the colours set; once the LCD type is known
 uint8_t theme_count(void);                    // the themes of the menu
 uint8_t theme_id(uint8_t index);              // the id of the menu's theme at that place
 int theme_index(uint8_t id);                  // the place of that theme in the menu; -1: not there (hidden, none)
 void theme_name(uint8_t id, char *buffer, uint32_t size); // in the language shown
-uint8_t theme_first(bool dark);               // the first dark (or light) theme of the menu
+uint8_t theme_first(bool dark); // the first dark (or light) theme of the menu, Peperina only without another
+// A built-in theme hidden from the menu or shown again, in the codeplug's block as the CPS does it; false: not saved
+// (no room, a flash error) or the last theme of the menu
+bool theme_set_hidden(uint8_t id, bool hidden);
 void theme_set(uint8_t id);                   // its colours, from the next frame; not there: the first one
 uint8_t theme_current(void);                  // its id
 bool theme_dark(void);                        // the theme in use is a dark one
