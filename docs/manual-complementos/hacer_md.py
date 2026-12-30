@@ -34,7 +34,7 @@ def image(fig, width):
     return '<img src="%s" width="%d" alt="%s">' % (img['src'], width, alt), cap
 
 
-NAMES = {'img/cps-idiomas.png': 'La página Idiomas del CPS', 'img/display.png': 'El tema, en Opc. pantalla',
+NAMES = {'img/cps-idiomas.png': 'La página Idiomas del CPS',
          'img/hola.png': 'El complemento de ejemplo abierto'}
 
 

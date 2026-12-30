@@ -1,53 +1,54 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Pascal: manual</title>
 <style>
+@font-face{font-family:Pascal;src:url(../pascal/SairaStencilOne.woff2)}
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
-body{margin:0;font:10.2pt/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#17231f;-webkit-print-color-adjust:exact}
+body{margin:0;font:10.2pt/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#1b2114;-webkit-print-color-adjust:exact}
 .p{width:210mm;height:297mm;padding:17mm 18mm 16mm;position:relative;page-break-after:always;overflow:hidden}
 .p:last-child{page-break-after:auto}
-.p::before{content:"";position:absolute;left:0;top:0;width:5mm;height:100%;background:#073b30}
-.foot{position:absolute;left:18mm;right:18mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.8pt;color:#5d716a}
-h1{font-size:21pt;line-height:1.15;margin:0 0 3mm;letter-spacing:-.4pt;color:#062e26}
-h1 .n{display:inline-block;color:#0d8f7c;margin-right:3mm}
-h2{font-size:12.5pt;margin:5.5mm 0 1.5mm;color:#073b30}
+.p::before{content:"";position:absolute;left:0;top:0;width:5mm;height:100%;background:#214c0b}
+.foot{position:absolute;left:18mm;right:18mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.8pt;color:#59624c}
+h1{font-family:Pascal,Inter,sans-serif;font-weight:400;font-size:21pt;line-height:1.15;margin:0 0 3mm;letter-spacing:-.4pt;color:#1b2114}
+h1 .n{display:inline-block;color:#ff7300;margin-right:3mm}
+h2{font-size:12.5pt;margin:5.5mm 0 1.5mm;color:#214c0b}
 p{margin:0 0 2.6mm}ul,ol{margin:0 0 3mm;padding-left:5.5mm}li{margin-bottom:1.2mm}
-.lead{font-size:11.6pt;color:#35504a;margin-bottom:4mm}
-a{color:#0b7768;text-decoration:none}
-code{font:8.8pt/1.4 "DejaVu Sans Mono",monospace;background:#e9f3f0;padding:.2mm 1mm;border-radius:1mm}
-pre{font:7.7pt/1.42 "DejaVu Sans Mono",monospace;background:#062a22;color:#dff5ee;padding:4mm 5mm;border-radius:2mm;margin:0 0 3mm;white-space:pre}
+.lead{font-size:11.6pt;color:#3d4532;margin-bottom:4mm}
+a{color:#3a5f1c;text-decoration:none}
+code{font:8.8pt/1.4 "DejaVu Sans Mono",monospace;background:#eceee5;padding:.2mm 1mm;border-radius:1mm}
+pre{font:7.7pt/1.42 "DejaVu Sans Mono",monospace;background:#1b2413;color:#f3f6ec;padding:4mm 5mm;border-radius:2mm;margin:0 0 3mm;white-space:pre}
 table{width:100%;border-collapse:collapse;font-size:9.1pt;margin:0 0 4mm}
-th{text-align:left;color:#0b7768;border-bottom:.5mm solid #0d8f7c;padding:1.4mm 2mm 1.4mm 0;font-size:8.6pt}
-td{border-bottom:.2mm solid #d3e0dc;padding:1.5mm 2mm 1.5mm 0;vertical-align:top}
+th{text-align:left;color:#3a5f1c;border-bottom:.5mm solid #3a5f1c;padding:1.4mm 2mm 1.4mm 0;font-size:8.6pt}
+td{border-bottom:.2mm solid #dde1d3;padding:1.5mm 2mm 1.5mm 0;vertical-align:top}
 .s{display:flex;gap:6mm;margin:3mm 0 4mm;align-items:flex-start}
 .s figure{width:var(--w,53mm)}figure{margin:0}
 figure img{display:block;width:100%}
-.r img{border:1.4mm solid #10201c;border-radius:2.4mm;image-rendering:pixelated;background:#001912}
-.c img{border:.25mm solid #c6d5d0;border-radius:1.6mm}
-figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
+.r img{border:1.4mm solid #1b2114;border-radius:2.4mm;image-rendering:pixelated;background:#11170b}
+.c img{border:.25mm solid #dde1d3;border-radius:1.6mm}
+figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 .two{display:flex;gap:7mm}.two>div{flex:1;min-width:0}.side{flex:0 0 50mm!important}.w3{--w:53mm}.side figure+figure{margin-top:4mm}
-.note{background:#e8f5f1;border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm;font-size:9.5pt}
+.note{background:#eceee5;border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm;font-size:9.5pt}
 .warn{background:#fff1de}
 .note>b:first-child{display:block}.note p:last-child{margin:0}
 .steps{list-style:none;padding:0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding-left:9mm;margin-bottom:2.4mm}
-.steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.8mm;height:5.8mm;border-radius:50%;background:#0d8f7c;color:#fff;font-weight:700;font-size:8.6pt;line-height:5.8mm;text-align:center}
-.cover{background:#001912;color:#eafff8;padding:30mm 22mm}.cover::before{display:none}
-.cover h1{color:#fff;font-size:38pt;line-height:1.05;margin:0 0 6mm}.cover .lead{color:#9ed3c6;font-size:14pt;max-width:135mm}
-.cover .s{margin-top:24mm;gap:8mm}.cover .r img{border-color:#2c4a42}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#9ed3c6}
-.toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #d3e0dc;padding:1.7mm 0;margin:0}.toc a{color:#17231f;display:flex}.toc b{color:#0d8f7c;width:8mm}.toc span{margin-left:auto;color:#5d716a}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.8mm;height:5.8mm;border-radius:50%;background:#3a5f1c;color:#fff;font-weight:700;font-size:8.6pt;line-height:5.8mm;text-align:center}
+.cover{background:#11170b;color:#f3f6ec;padding:30mm 22mm}.cover::before{display:none}
+.cover h1{color:#f3f6ec;font-size:52pt;text-transform:uppercase;border-bottom:1.2mm solid #ff7300;display:inline-block;line-height:1.05;margin:0 0 6mm}.cover .lead{color:#b4bfa4;font-size:14pt;max-width:135mm}
+.cover .s{margin-top:24mm;gap:8mm}.cover .r img{border-color:#37452a}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#b4bfa4}
+.toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #dde1d3;padding:1.7mm 0;margin:0}.toc a{color:#1b2114;display:flex}.toc b{color:#3a5f1c;width:8mm}.toc span{margin-left:auto;color:#59624c}
 </style></head><body>
 
 <section class="p cover"><h1>Pascal</h1>
 <p class="lead">Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img/boot.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión 1897443 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
+<div class="b">Versión 9687f0e · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
 <p>Un complemento es una función que no va dentro del firmware. Se guarda en la memoria de datos del radio, aparece en el menú con su propio icono y ocupa RAM solo mientras está abierta. Al salir, deja la RAM libre para la siguiente.</p>
 <p>Así cada quien arma su radio: quien trabaja satélites instala Satélites y SSTV; quien no juega, no carga juegos. No hay que compilar nada ni elegir entre varias versiones del firmware.</p>
 <table><tr><th style="width:50%">Siempre en el firmware</th><th>Complementos</th></tr>
-<tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluido Peperina</td><td>Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
+<tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día</td><td>Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
 <p>Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa <b>Pant. inicio</b> en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.</p>
 <h2>Contenido</h2>
 <ol class="toc" id="toc"></ol>
@@ -170,12 +171,11 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <p>Los SMS están en el <b>menú principal</b> y no hay que instalarlos. Si tenías el complemento de SMS de la primera versión, el CPS lo retira al actualizar.</p>
 <ul><li>Envía y recibe texto en DMR y M17, y mensajes APRS en un canal FM con APRS.</li><li><b>Textos rápidos</b> son frases ya escritas que se preparan en el CPS.</li></ul></div>
 <div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img/sms-menu.png"><figcaption>El menú, con un mensaje sin leer.</figcaption></figure><figure><img src="img/sms-inbox.png"><figcaption>La bandeja de entrada.</figcaption></figure></div></div></div>
-<h2 style="margin-top:5mm">Peperina es un tema más</h2>
-<div class="two"><div><p>Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en <b>Opciones → Opc. pantalla → Tema</b>.</p>
-<p><b>Auto</b> usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa uno de los que trae el radio; Peperina queda de último.</p>
+<h2 style="margin-top:5mm">Pascal Noche y Pascal Día</h2>
+<div class="two"><div><p><b>Pascal Noche</b>, verde militar con detalles naranjas, es el tema con el que arranca un radio donde no se ha elegido otro. <b>Pascal Día</b> es el mismo en claro. Se cambian en <b>Opciones → Opc. pantalla → Tema</b>.</p><p>Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus temas personalizados no cambian.</p>
+<p><b>Auto</b> usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa Pascal Día y Pascal Noche.</p>
 <p><b>Ocultar un tema:</b></p><ol class="steps"><li>En el CPS pulsa <b>Leer de la radio</b>. Sin este paso podrías escribir una configuración vacía.</li><li>Entra a <b>Temas</b>, elige el tema y marca <b>Ocultar en el menú de temas de la radio</b>.</li><li>Pulsa <b>Escribir en la radio</b>, en la barra superior.</li></ol></div>
-<div class="side r"><figure><img src="img/display.png"></figure></div></div>
-<figure class="c" style="width:108mm;margin-top:2mm"><img src="img/cps-temas.png"><figcaption>La página Temas también crea temas propios, hasta ocho.</figcaption></figure></section>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img/main.png"><figcaption>Pascal Noche.</figcaption></figure><figure><img src="img/main-dia.png"><figcaption>Pascal Día.</figcaption></figure></div><figure class="c" style="margin-top:4mm"><img src="img/cps-temas.png"><figcaption>La página Temas del CPS también crea temas propios, hasta ocho.</figcaption></figure></div></div></section>
 
 <section class="p" data-t="Límites y qué está probado"><h1></h1>
 <h2 style="margin-top:0">Límites</h2>
@@ -185,9 +185,9 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
 <tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
-<tr><td>Esta versión</td><td>Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. <b>Todavía no se ha probado en un radio real.</b></td></tr>
+<tr><td>Esta versión</td><td>Cambia el nombre, la pantalla de inicio y los temas de fábrica, y corrige letras que se leían mal, los avisos largos y el número de mensajes sin leer. <b>Todavía no se ha probado en un radio real.</b></td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
-<tr><td>CPS con un radio simulado</td><td>Actualizar desde los tres paquetes anteriores, quitar complementos, copiar las dos memorias, escribir una copia y rechazar la de otro radio.</td></tr>
+<tr><td>CPS con un radio simulado</td><td>Actualizar desde los paquetes 2 y 7, instalar en un radio con el firmware original, y copiar y restaurar las dos memorias.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
 <p>Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.</p></section>
 

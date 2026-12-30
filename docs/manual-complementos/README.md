@@ -10,7 +10,7 @@ Manual del firmware con complementos para el Baofeng DM-32: instala por cable so
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión 1897443 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.
+Versión 9687f0e · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
 
 ## La idea
 
@@ -22,7 +22,7 @@ Así cada quien arma su radio: quien trabaja satélites instala Satélites y SST
 
 | Siempre en el firmware | Complementos |
 |---|---|
-| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluido Peperina | Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man |
+| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día | Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man |
 
 Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa **Pant. inicio** en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.
 
@@ -377,11 +377,13 @@ Los SMS están en el **menú principal** y no hay que instalarlos. Si tenías el
 <td>La bandeja de entrada.</td>
 </tr></table>
 
-### Peperina es un tema más
+### Pascal Noche y Pascal Día
 
-Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en **Opciones → Opc. pantalla → Tema**.
+**Pascal Noche**, verde militar con detalles naranjas, es el tema con el que arranca un radio donde no se ha elegido otro. **Pascal Día** es el mismo en claro. Se cambian en **Opciones → Opc. pantalla → Tema**.
 
-**Auto** usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa uno de los que trae el radio; Peperina queda de último.
+Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus temas personalizados no cambian.
+
+**Auto** usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa Pascal Día y Pascal Noche.
 
 **Ocultar un tema:**
 
@@ -390,12 +392,16 @@ Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en
 3. Pulsa **Escribir en la radio**, en la barra superior.
 
 <table><tr>
-<td><img src="img/display.png" width="240" alt="El tema, en Opc. pantalla"></td>
+<td><img src="img/main.png" width="240" alt="Pascal Noche."></td>
+<td><img src="img/main-dia.png" width="240" alt="Pascal Día."></td>
+</tr><tr>
+<td>Pascal Noche.</td>
+<td>Pascal Día.</td>
 </tr></table>
 
-<img src="img/cps-temas.png" width="760" alt="La página Temas también crea temas propios, hasta ocho.">
+<img src="img/cps-temas.png" width="760" alt="La página Temas del CPS también crea temas propios, hasta ocho.">
 
-*La página Temas también crea temas propios, hasta ocho.*
+*La página Temas del CPS también crea temas propios, hasta ocho.*
 
 ## 11. Límites y qué está probado
 
@@ -422,9 +428,9 @@ Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en
 | Prueba | Resultado |
 |---|---|
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
-| Esta versión | Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. **Todavía no se ha probado en un radio real.** |
+| Esta versión | Cambia el nombre, la pantalla de inicio y los temas de fábrica, y corrige letras que se leían mal, los avisos largos y el número de mensajes sin leer. **Todavía no se ha probado en un radio real.** |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
-| CPS con un radio simulado | Actualizar desde los tres paquetes anteriores, quitar complementos, copiar las dos memorias, escribir una copia y rechazar la de otro radio. |
+| CPS con un radio simulado | Actualizar desde los paquetes 2 y 7, instalar en un radio con el firmware original, y copiar y restaurar las dos memorias. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |
 
 Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.
