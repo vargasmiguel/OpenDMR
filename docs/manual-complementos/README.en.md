@@ -12,7 +12,7 @@ Manual of the firmware with add-ons for the Baofeng DM-32: install only the func
 <td><img src="img-en/sat-pass.png" width="240" alt="A satellite pass"></td>
 </tr></table>
 
-Version ebab3db · 30 December 2026 · by HJ6MVV<br>github.com/vargasmiguel/OpenDMR, branch complementos<br>Based on OpenDMR, by VA3BPF, and on the Peperina version, by Pablo, LU8HPA (Pablog5395 on GitHub). Non-commercial use.
+Version paquete-12 · 30 December 2026 · by HJ6MVV<br>github.com/vargasmiguel/OpenDMR, branch complementos<br>Based on OpenDMR, by VA3BPF, and on the Peperina version, by Pablo, LU8HPA (Pablog5395 on GitHub). Non-commercial use.
 
 ## The idea
 
@@ -48,11 +48,11 @@ Pascal is HJ6MVV's version of OpenDMR with add-ons, named after their dog. To se
 
 Make it before installing anything. The data memory holds your radio's factory calibration, and another radio's is no use.
 
-You need the programming cable, a charged battery, **Chrome or Edge** (Safari won't do) and the folder you get by unpacking `OpenDMR-Complementos.zip`.
+You need the programming cable, a charged battery, **Chrome or Edge** (Safari won't do), internet and `opendmr-cps.html`, which comes in `OpenDMR-Complementos.zip`. The CPS downloads the rest.
 
 1. Plug in the cable, switch the radio on and open `opendmr-cps.html`. On the start screen, press **Open** on the DM-32.
 2. Press **Connect** and choose the cable's port. The top should say "Connected".
-3. Go to **Flasher**, in the Firmware group on the left, and press **Choose folder…** to choose it. Then open **Backup and restore**.
+3. Go to **Flasher**, in the Firmware group on the left, and wait until it says "Last published version". Then open **Backup and restore**.
 4. Under **Program flash** press **Back up**. Switch the radio off and on within 30 seconds, as the CPS asks. It takes about a minute.
 5. Do the same with **Data flash**. It takes about 10 minutes.
 6. Keep the files `dm32-program-DATE.bin` and `dm32-data-DATE.bin`, which land in Downloads, somewhere safe.
@@ -75,7 +75,7 @@ The CPS compares each copy with the radio and tells you if they differ. To go ba
 ## 2. Installing the add-ons
 
 1. With the radio connected, go to **Add-ons**.
-2. If the folder is not already chosen, press **Choose folder…**
+2. The CPS downloads the last published version. Wait until it says so.
 3. Tick the ones you want. The bar shows how much of the 256 KB they take; all ten fit together.
 4. Press **Install firmware and add-ons**. If the radio already has that firmware, the button says **Apply to the radio**.
 5. Confirm with **Install now**. The radio restarts by itself halfway through.
@@ -92,9 +92,13 @@ The CPS compares each copy with the radio and tells you if they differ. To go ba
 
 *The Add-ons page, with six ticked.*
 
+### No internet by the radio
+
+Download `OpenDMR-Complementos.zip` beforehand, unpack it and press **Choose folder…** to choose the whole folder. Neither the zip nor single files from it will do: the firmware, the add-ons and the programs that install them go together.
+
 ### Menu language
 
-The radio's menus are in English, with nothing to install. For Spanish, press **Choose folder** in **Languages**, choose `idiomas` (inside the same folder) and use that page's **Write to the radio** button, not the one in the top bar.
+The radio's menus are in English, with nothing to install. For Spanish, go to **Languages**, where it is already ticked, and use that page's **Write to the radio** button, not the one in the top bar.
 
 Then, on the radio: **Options → Language → Español**.
 
@@ -118,7 +122,7 @@ On the **Add-ons** page, untick it and press **Apply to the radio**. It doesn't 
 
 ### Updating
 
-Download the new package, choose its folder in **Add-ons** and press the button. The CPS writes the firmware and the add-ons together. Don't mix files from two packages.
+Go to **Add-ons** and press the button: the CPS has already downloaded the last version, and writes the firmware and the add-ons together. If you use a folder, don't mix files from two packages.
 
 - **The games** keep working after a firmware change.
 - **The others** go with one exact firmware. If you change it some other way, the radio won't open them and says "Install it again".
@@ -128,11 +132,12 @@ Download the new package, choose its folder in **Add-ons** and press the button.
 | What you see | What to do |
 |---|---|
 | The cable's port isn't listed | Check that it is Chrome or Edge and that no other program is using the cable. Unplug it and plug it in again. |
+| "The last published version could not be downloaded" | Check the internet connection and press **Try again**, or use a downloaded folder. |
 | "The radio did not come back with the new firmware" | Switch the radio off and on, and press the button again. |
 | "Too much by …" | Untick an add-on. |
 | "Other data where the add-ons go" | Use **Save a copy and go on**: it saves what was there before writing over it. |
-| "Add-on not installed" on the radio | The function you opened needs one you don't have. Install it from the CPS. |
-| "Install it again" on the radio | The add-on belongs to another firmware. Install both from the same folder. |
+| "Add-on not installed" on the radio | That function needs one that is missing. Install it. |
+| "Install it again" on the radio | It belongs to another firmware. Install both from the CPS. |
 
 ## 4. Opening them on the radio
 
@@ -430,7 +435,7 @@ They replace Peperina: if you had it chosen, the radio goes to Pascal Noche. You
 | Test | Result |
 |---|---|
 | On a real radio | The first two versions were installed and worked on a borrowed DM-32. They were not tested function by function. |
-| This version | It is in Spanish and English only, and corrects the Frequency copy screen, which was in Spanish in the English menus too. **It has not been tested on a real radio yet**, nor have the Pascal name, start screen and themes. |
+| This version | The CPS downloads the last published version by itself. The radio, the CPS and the manuals are in Spanish and English only. **It has not been tested on a real radio yet**, nor have the Pascal name, start screen and themes. |
 | On a computer | The loader, installing with interruptions and lack of space, wrong files, and Tetris with random keys pass the automatic tests. |
 | CPS with a simulated radio | Installing on a radio with the stock firmware, updating from packages 2 and 9, removing an add-on, copying and restoring both memories, refusing the copy of another radio, and reading and writing channels. The simulated radio imitates the cable and the memories, but does not run the firmware. |
 | Still to be checked | That each add-on works fully on the air: a satellite pass, sending and receiving SSTV, the hotspot with a server, ACARS and TETRA. |

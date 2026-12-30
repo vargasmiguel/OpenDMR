@@ -41,7 +41,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <section class="p cover"><img class="wide" src="../pascal/portada.png"><h1>Pascal</h1>
 <p class="lead">Manual of the firmware with add-ons for the Baofeng DM-32: install only the functions you use, over the cable, and remove them whenever you like.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img-en/boot.png"></figure><figure><img src="img-en/addons1.png"></figure><figure><img src="img-en/sat-pass.png"></figure></div>
-<div class="b">Version ebab3db · 30 December 2026 · by HJ6MVV<br>github.com/vargasmiguel/OpenDMR, branch complementos<br>Based on OpenDMR, by VA3BPF, and on the Peperina version, by Pablo, LU8HPA (Pablog5395 on GitHub). Non-commercial use.</div></section>
+<div class="b">Version paquete-12 · 30 December 2026 · by HJ6MVV<br>github.com/vargasmiguel/OpenDMR, branch complementos<br>Based on OpenDMR, by VA3BPF, and on the Peperina version, by Pablo, LU8HPA (Pablog5395 on GitHub). Non-commercial use.</div></section>
 
 <section class="p" id="s0"><h1>The idea</h1>
 <p class="lead">The DM-32 has plenty of memory to store programs, but very little to run them all at the same time. Add-ons make use of that difference.</p>
@@ -56,10 +56,10 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 
 <section class="p" data-t="Backup"><h1></h1>
 <p class="lead">Make it before installing anything. The data memory holds your radio's factory calibration, and another radio's is no use.</p>
-<p>You need the programming cable, a charged battery, <b>Chrome or Edge</b> (Safari won't do) and the folder you get by unpacking <code>OpenDMR-Complementos.zip</code>.</p>
+<p>You need the programming cable, a charged battery, <b>Chrome or Edge</b> (Safari won't do), internet and <code>opendmr-cps.html</code>, which comes in <code>OpenDMR-Complementos.zip</code>. The CPS downloads the rest.</p>
 <ol class="steps"><li>Plug in the cable, switch the radio on and open <code>opendmr-cps.html</code>. On the start screen, press <b>Open</b> on the DM-32.</li>
 <li>Press <b>Connect</b> and choose the cable's port. The top should say "Connected".</li>
-<li>Go to <b>Flasher</b>, in the Firmware group on the left, and press <b>Choose folder…</b> to choose it. Then open <b>Backup and restore</b>.</li>
+<li>Go to <b>Flasher</b>, in the Firmware group on the left, and wait until it says "Last published version". Then open <b>Backup and restore</b>.</li>
 <li>Under <b>Program flash</b> press <b>Back up</b>. Switch the radio off and on within 30 seconds, as the CPS asks. It takes about a minute.</li>
 <li>Do the same with <b>Data flash</b>. It takes about 10 minutes.</li>
 <li>Keep the files <code>dm32-program-DATE.bin</code> and <code>dm32-data-DATE.bin</code>, which land in Downloads, somewhere safe.</li></ol>
@@ -70,7 +70,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <section class="p" data-t="Installing the add-ons"><h1></h1>
 <div class="two"><div>
 <ol class="steps"><li>With the radio connected, go to <b>Add-ons</b>.</li>
-<li>If the folder is not already chosen, press <b>Choose folder…</b></li>
+<li>The CPS downloads the last published version. Wait until it says so.</li>
 <li>Tick the ones you want. The bar shows how much of the 256 KB they take; all ten fit together.</li>
 <li>Press <b>Install firmware and add-ons</b>. If the radio already has that firmware, the button says <b>Apply to the radio</b>.</li>
 <li>Confirm with <b>Install now</b>. The radio restarts by itself halfway through.</li>
@@ -78,8 +78,10 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <div class="note warn"><b>Don't unplug the cable or switch the radio off</b><p>until "Done" appears.</p></div>
 <figure class="c"><img src="img-en/cps-aviso.png"><figcaption>The confirmation. "Back up first" takes you to the backup.</figcaption></figure>
 </div><div style="flex:1.12"><figure class="c"><img src="img-en/cps-elegir.png"><figcaption>The Add-ons page, with six ticked.</figcaption></figure></div></div>
+<h2>No internet by the radio</h2>
+<p>Download <code>OpenDMR-Complementos.zip</code> beforehand, unpack it and press <b>Choose folder…</b> to choose the whole folder. Neither the zip nor single files from it will do: the firmware, the add-ons and the programs that install them go together.</p>
 <h2>Menu language</h2>
-<div class="two"><div><p>The radio's menus are in English, with nothing to install. For Spanish, press <b>Choose folder</b> in <b>Languages</b>, choose <code>idiomas</code> (inside the same folder) and use that page's <b>Write to the radio</b> button, not the one in the top bar.</p><p>Then, on the radio: <b>Options → Language → Español</b>.</p></div>
+<div class="two"><div><p>The radio's menus are in English, with nothing to install. For Spanish, go to <b>Languages</b>, where it is already ticked, and use that page's <b>Write to the radio</b> button, not the one in the top bar.</p><p>Then, on the radio: <b>Options → Language → Español</b>.</p></div>
 <div style="flex:1.12"><figure class="c"><img src="img-en/cps-idiomas.png"></figure></div></div></section>
 
 <section class="p" data-t="Removing and updating"><h1></h1>
@@ -87,16 +89,17 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p>On the <b>Add-ons</b> page, untick it and press <b>Apply to the radio</b>. It doesn't ask for confirmation: at the end it says "Done. Removed: …". To have it again, tick it and apply.</p>
 <div class="two"><div><figure class="c"><img src="img-en/cps-quitar.png"><figcaption>With SSTV unticked, "Remove: 1" appears next to the button.</figcaption></figure></div><div class="r" style="flex:0 0 43mm"><figure><img src="img-en/notice.png"><figcaption>The radio's notice when an add-on is missing.</figcaption></figure></div></div>
 <h2>Updating</h2>
-<p>Download the new package, choose its folder in <b>Add-ons</b> and press the button. The CPS writes the firmware and the add-ons together. Don't mix files from two packages.</p>
+<p>Go to <b>Add-ons</b> and press the button: the CPS has already downloaded the last version, and writes the firmware and the add-ons together. If you use a folder, don't mix files from two packages.</p>
 <ul><li><b>The games</b> keep working after a firmware change.</li><li><b>The others</b> go with one exact firmware. If you change it some other way, the radio won't open them and says "Install it again".</li></ul>
 <h2>If something goes wrong</h2>
 <table><tr><th style="width:42%">What you see</th><th>What to do</th></tr>
 <tr><td>The cable's port isn't listed</td><td>Check that it is Chrome or Edge and that no other program is using the cable. Unplug it and plug it in again.</td></tr>
+<tr><td>"The last published version could not be downloaded"</td><td>Check the internet connection and press <b>Try again</b>, or use a downloaded folder.</td></tr>
 <tr><td>"The radio did not come back with the new firmware"</td><td>Switch the radio off and on, and press the button again.</td></tr>
 <tr><td>"Too much by …"</td><td>Untick an add-on.</td></tr>
 <tr><td>"Other data where the add-ons go"</td><td>Use <b>Save a copy and go on</b>: it saves what was there before writing over it.</td></tr>
-<tr><td>"Add-on not installed" on the radio</td><td>The function you opened needs one you don't have. Install it from the CPS.</td></tr>
-<tr><td>"Install it again" on the radio</td><td>The add-on belongs to another firmware. Install both from the same folder.</td></tr></table></section>
+<tr><td>"Add-on not installed" on the radio</td><td>That function needs one that is missing. Install it.</td></tr>
+<tr><td>"Install it again" on the radio</td><td>It belongs to another firmware. Install both from the CPS.</td></tr></table></section>
 
 <section class="p" data-t="Opening them on the radio"><h1></h1>
 <p class="lead">They are in <b>Menu → Tools → Add-ons</b>, each with its icon, just like the main menu.</p>
@@ -185,7 +188,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <h2>What is tested</h2>
 <table><tr><th style="width:36%">Test</th><th>Result</th></tr>
 <tr><td>On a real radio</td><td>The first two versions were installed and worked on a borrowed DM-32. They were not tested function by function.</td></tr>
-<tr><td>This version</td><td>It is in Spanish and English only, and corrects the Frequency copy screen, which was in Spanish in the English menus too. <b>It has not been tested on a real radio yet</b>, nor have the Pascal name, start screen and themes.</td></tr>
+<tr><td>This version</td><td>The CPS downloads the last published version by itself. The radio, the CPS and the manuals are in Spanish and English only. <b>It has not been tested on a real radio yet</b>, nor have the Pascal name, start screen and themes.</td></tr>
 <tr><td>On a computer</td><td>The loader, installing with interruptions and lack of space, wrong files, and Tetris with random keys pass the automatic tests.</td></tr>
 <tr><td>CPS with a simulated radio</td><td>Installing on a radio with the stock firmware, updating from packages 2 and 9, removing an add-on, copying and restoring both memories, refusing the copy of another radio, and reading and writing channels. The simulated radio imitates the cable and the memories, but does not run the firmware.</td></tr>
 <tr><td>Still to be checked</td><td>That each add-on works fully on the air: a satellite pass, sending and receiving SSTV, the hotspot with a server, ACARS and TETRA.</td></tr></table>

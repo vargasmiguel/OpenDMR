@@ -176,7 +176,7 @@ Mientras lee o escribe, el radio muestra qué parte va y cuánto falta: no desco
 
 ### Idiomas del radio
 
-El firmware trae solo el inglés. Los demás idiomas son archivos que escribe el CPS: con el radio conectado, abre la página **Idiomas**, elige la carpeta donde están, marca los que quieras y presiona **Escribir en el radio**. Después se elige en el radio, en Options → Language. Pascal queda en inglés y español, y el español viene en la carpeta `idiomas` de su paquete.
+El firmware trae solo el inglés. Los demás idiomas son archivos que escribe el CPS: con el radio conectado, abre la página **Idiomas**, marca los que quieras y presiona **Escribir en el radio**. Después se elige en el radio, en Options → Language. Pascal queda en inglés y español, y el CPS descarga solo el español. Para otros idiomas, elige la carpeta donde están.
 
 ---
 

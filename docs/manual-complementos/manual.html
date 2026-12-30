@@ -41,7 +41,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <section class="p cover"><img class="wide" src="../pascal/portada.png"><h1>Pascal</h1>
 <p class="lead">Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img/boot.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión ebab3db · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.</div></section>
+<div class="b">Versión paquete-12 · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
@@ -56,10 +56,10 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 
 <section class="p" data-t="Copia de seguridad"><h1></h1>
 <p class="lead">Hazla antes de instalar nada. La memoria de datos guarda la calibración de fábrica de tu radio, y la de otro radio no sirve.</p>
-<p>Necesitas el cable de programación, la batería cargada, <b>Chrome o Edge</b> (Safari no sirve) y la carpeta <code>listo-para-el-radio</code>, o la que sale al descomprimir <code>OpenDMR-Complementos.zip</code>.</p>
+<p>Necesitas el cable de programación, la batería cargada, <b>Chrome o Edge</b> (Safari no sirve), internet y <code>opendmr-cps.html</code>, que viene en <code>OpenDMR-Complementos.zip</code>. El CPS descarga lo demás.</p>
 <ol class="steps"><li>Conecta el cable, enciende el radio y abre <code>opendmr-cps.html</code>. En la pantalla de inicio, pulsa <b>Abrir</b> en el DM-32.</li>
 <li>Pulsa <b>Conectar</b> y elige el puerto del cable. Arriba debe decir «Conectado».</li>
-<li>Entra a <b>Flasher</b>, en el grupo Firmware de la izquierda, y pulsa <b>Elegir carpeta…</b> para elegirla. Después abre <b>Copias y restaurar</b>.</li>
+<li>Entra a <b>Flasher</b>, en el grupo Firmware de la izquierda, y espera a que diga «Última versión publicada». Después abre <b>Copias y restaurar</b>.</li>
 <li>En <b>Flash de programa</b> pulsa <b>Copiar</b>. Apaga y enciende el radio antes de 30 segundos, como lo pide el CPS. Tarda cerca de un minuto.</li>
 <li>Haz lo mismo con <b>Flash de datos</b>. Tarda unos 10 minutos.</li>
 <li>Guarda en un lugar seguro los archivos <code>dm32-program-FECHA.bin</code> y <code>dm32-data-FECHA.bin</code>, que quedan en Descargas.</li></ol>
@@ -70,7 +70,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <section class="p" data-t="Instalar los complementos"><h1></h1>
 <div class="two"><div>
 <ol class="steps"><li>Con el radio conectado, entra a <b>Complementos</b>.</li>
-<li>Si la carpeta no aparece elegida, pulsa <b>Elegir carpeta…</b></li>
+<li>El CPS descarga la última versión publicada. Espera a que lo diga.</li>
 <li>Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los diez caben juntos.</li>
 <li>Pulsa <b>Instalar firmware y complementos</b>. Si el radio ya tiene ese firmware, el botón dice <b>Aplicar a la radio</b>.</li>
 <li>Confirma con <b>Instalar ahora</b>. El radio se reinicia solo a mitad del proceso.</li>
@@ -78,8 +78,10 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <div class="note warn"><b>No desconectes el cable ni apagues el radio</b><p>hasta que aparezca «Listo».</p></div>
 <figure class="c"><img src="img/cps-aviso.png"><figcaption>La confirmación. «Hacer la copia primero» te lleva a la copia de seguridad.</figcaption></figure>
 </div><div style="flex:1.12"><figure class="c"><img src="img/cps-elegir.png"><figcaption>La página Complementos, con seis marcados.</figcaption></figure></div></div>
+<h2>Sin internet junto al radio</h2>
+<p>Descarga antes <code>OpenDMR-Complementos.zip</code>, descomprímelo y pulsa <b>Elegir carpeta…</b> para elegir la carpeta completa. No sirven el zip ni archivos sueltos: el firmware, los complementos y los programas que los instalan van juntos.</p>
 <h2>Menús en español</h2>
-<div class="two"><div><p>El firmware trae los menús en inglés; el español se agrega una vez. En <b>Idiomas</b> pulsa <b>Elegir carpeta</b>, elige <code>idiomas</code> (está dentro de la misma carpeta) y usa el botón <b>Escribir en la radio</b> de esa página, no el de la barra superior.</p><p>Después, en el radio: <b>Options → Language → Español</b>.</p></div>
+<div class="two"><div><p>El firmware trae los menús en inglés; el español se agrega una vez. En <b>Idiomas</b>, el español ya aparece marcado: usa el botón <b>Escribir en la radio</b> de esa página, no el de la barra superior.</p><p>Después, en el radio: <b>Options → Language → Español</b>.</p></div>
 <div style="flex:1.12"><figure class="c"><img src="img/cps-idiomas.png"></figure></div></div></section>
 
 <section class="p" data-t="Quitar y actualizar"><h1></h1>
@@ -87,16 +89,17 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p>En la página <b>Complementos</b>, desmárcalo y pulsa <b>Aplicar a la radio</b>. No pide confirmación: al terminar dice «Listo. Quitados: …». Para tenerlo otra vez, márcalo y aplica.</p>
 <div class="two"><div><figure class="c"><img src="img/cps-quitar.png"><figcaption>Al desmarcar SSTV, junto al botón aparece «Quitar: 1».</figcaption></figure></div><div class="r" style="flex:0 0 43mm"><figure><img src="img/notice.png"><figcaption>El aviso del radio cuando falta un complemento.</figcaption></figure></div></div>
 <h2>Actualizar</h2>
-<p>Descarga el paquete nuevo, elige su carpeta en <b>Complementos</b> y pulsa el botón. El CPS pone el firmware y los complementos juntos. No mezcles archivos de dos paquetes.</p>
+<p>Entra a <b>Complementos</b> y pulsa el botón: el CPS ya descargó la última versión, y pone el firmware y los complementos juntos. Si usas una carpeta, no mezcles archivos de dos paquetes.</p>
 <ul><li><b>Los juegos</b> siguen sirviendo después de cambiar el firmware.</li><li><b>Los demás</b> van con un firmware exacto. Si lo cambias por otro medio, el radio no los abre y avisa «Vuelva a instalarlo».</li></ul>
 <h2>Si algo no sale bien</h2>
 <table><tr><th style="width:42%">Qué ves</th><th>Qué hacer</th></tr>
 <tr><td>No aparece el puerto del cable</td><td>Revisa que sea Chrome o Edge y que ningún otro programa esté usando el cable. Desconéctalo y conéctalo de nuevo.</td></tr>
+<tr><td>«No se pudo descargar la última versión publicada»</td><td>Revisa internet y pulsa <b>Intentar otra vez</b>, o usa una carpeta descargada.</td></tr>
 <tr><td>«La radio no volvió con el firmware nuevo»</td><td>Apaga el radio, enciéndelo y pulsa el botón otra vez.</td></tr>
 <tr><td>«No cabe: sobran …»</td><td>Desmarca algún complemento.</td></tr>
 <tr><td>«Hay otros datos en el espacio de los complementos»</td><td>Usa <b>Guardar copia y seguir</b>: guarda lo que había antes de escribir encima.</td></tr>
-<tr><td>«Complemento no instalado» en el radio</td><td>La función que abriste necesita uno que no tienes. Instálalo desde el CPS.</td></tr>
-<tr><td>«Vuelva a instalarlo» en el radio</td><td>El complemento es de otro firmware. Instala los dos desde la misma carpeta.</td></tr></table></section>
+<tr><td>«Complemento no instalado» en el radio</td><td>Esa función necesita uno que falta. Instálalo.</td></tr>
+<tr><td>«Vuelva a instalarlo» en el radio</td><td>Es de otro firmware. Instala los dos desde el CPS.</td></tr></table></section>
 
 <section class="p" data-t="Abrirlos en el radio"><h1></h1>
 <p class="lead">Están en <b>Menú → Herramientas → Complementos</b>, cada uno con su icono, igual que el menú principal.</p>
@@ -185,7 +188,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
 <tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
-<tr><td>Esta versión</td><td>Queda solo en español e inglés, y corrige la pantalla de Copiar frecuencia, que salía en español también con los menús en inglés. <b>Todavía no se ha probado en un radio real</b>, como tampoco el nombre, el inicio y los temas de Pascal.</td></tr>
+<tr><td>Esta versión</td><td>El CPS descarga solo la última versión publicada. El radio, el CPS y los manuales quedan solo en español e inglés. <b>Todavía no se ha probado en un radio real</b>, como tampoco el nombre, el inicio y los temas de Pascal.</td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
 <tr><td>CPS con un radio simulado</td><td>Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>

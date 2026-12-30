@@ -30,6 +30,8 @@ It is a firmware for the DM-32 whose functions are added or removed over the cab
 | `licencias/` | The licences of OpenDMR and of what it uses |
 | `VERSION.txt` | Which version it is |
 
+The CPS downloads the last published version by itself, so with internet it is enough to open `opendmr-cps.html`. The rest of the folder is for installing without internet.
+
 Don't move the files or mix those of two downloads: the add-ons work only with the firmware in their own folder.
 
 ## Installing
@@ -37,10 +39,10 @@ Don't move the files or mix those of two downloads: the add-ons work only with t
 1. Charge the battery. Connect the radio to the computer with the cable and switch it on.
 2. Open `opendmr-cps.html` with **Chrome or Edge**. Safari won't do.
 3. On the start screen, press **Open** on the DM-32. Then press **Connect** and choose the cable's port.
-4. **Backup.** Go to **Flasher**, task **Backup and restore**. Choose this folder and copy both memories: the program flash (1 minute) and the data flash (about 10 minutes). The CPS asks you to switch the radio off and on, and checks each copy against the radio. Keep both files: they hold the calibration, and another radio's are no use.
+4. **Backup.** Go to **Flasher**, task **Backup and restore**. Wait until it says **Last published version** (without internet, press **Choose folder…** and choose this one) and copy both memories: the program flash (1 minute) and the data flash (about 10 minutes). The CPS asks you to switch the radio off and on, and checks each copy against the radio. Keep both files: they hold the calibration, and another radio's are no use.
 5. Does the radio still have Baofeng's stock firmware? In the same **Flasher** use **Install on a stock radio**. If it already has Pascal or OpenDMR, skip this step.
-6. Go to **Add-ons** and choose this folder if it isn't already chosen. Tick the ones you want; they all fit. Press the install button: it updates the firmware if needed and writes the add-ons. Don't unplug the cable or switch the radio off until it says **Done**.
-7. The radio's menus are in English. For Spanish, go to **Languages**, choose the `idiomas` folder and press **Write to the radio**. Then, on the radio: Options → Language.
+6. Go to **Add-ons**. Tick the ones you want; they all fit. Press the install button: it updates the firmware if needed and writes the add-ons. Don't unplug the cable or switch the radio off until it says **Done**.
+7. The radio's menus are in English. For Spanish, go to **Languages**, where it is already ticked, and press **Write to the radio**. Then, on the radio: Options → Language.
 
 To remove an add-on, untick it on the same page and apply the change.
 

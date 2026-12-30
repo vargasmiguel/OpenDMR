@@ -12,7 +12,7 @@ Manual del firmware con complementos para el Baofeng DM-32: instala por cable so
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión ebab3db · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
+Versión paquete-12 · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
 
 ## La idea
 
@@ -48,11 +48,11 @@ Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por
 
 Hazla antes de instalar nada. La memoria de datos guarda la calibración de fábrica de tu radio, y la de otro radio no sirve.
 
-Necesitas el cable de programación, la batería cargada, **Chrome o Edge** (Safari no sirve) y la carpeta `listo-para-el-radio`, o la que sale al descomprimir `OpenDMR-Complementos.zip`.
+Necesitas el cable de programación, la batería cargada, **Chrome o Edge** (Safari no sirve), internet y `opendmr-cps.html`, que viene en `OpenDMR-Complementos.zip`. El CPS descarga lo demás.
 
 1. Conecta el cable, enciende el radio y abre `opendmr-cps.html`. En la pantalla de inicio, pulsa **Abrir** en el DM-32.
 2. Pulsa **Conectar** y elige el puerto del cable. Arriba debe decir «Conectado».
-3. Entra a **Flasher**, en el grupo Firmware de la izquierda, y pulsa **Elegir carpeta…** para elegirla. Después abre **Copias y restaurar**.
+3. Entra a **Flasher**, en el grupo Firmware de la izquierda, y espera a que diga «Última versión publicada». Después abre **Copias y restaurar**.
 4. En **Flash de programa** pulsa **Copiar**. Apaga y enciende el radio antes de 30 segundos, como lo pide el CPS. Tarda cerca de un minuto.
 5. Haz lo mismo con **Flash de datos**. Tarda unos 10 minutos.
 6. Guarda en un lugar seguro los archivos `dm32-program-FECHA.bin` y `dm32-data-FECHA.bin`, que quedan en Descargas.
@@ -75,7 +75,7 @@ El CPS compara cada copia con el radio y avisa si no coincide. Para volver al fi
 ## 2. Instalar los complementos
 
 1. Con el radio conectado, entra a **Complementos**.
-2. Si la carpeta no aparece elegida, pulsa **Elegir carpeta…**
+2. El CPS descarga la última versión publicada. Espera a que lo diga.
 3. Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los diez caben juntos.
 4. Pulsa **Instalar firmware y complementos**. Si el radio ya tiene ese firmware, el botón dice **Aplicar a la radio**.
 5. Confirma con **Instalar ahora**. El radio se reinicia solo a mitad del proceso.
@@ -92,9 +92,13 @@ El CPS compara cada copia con el radio y avisa si no coincide. Para volver al fi
 
 *La página Complementos, con seis marcados.*
 
+### Sin internet junto al radio
+
+Descarga antes `OpenDMR-Complementos.zip`, descomprímelo y pulsa **Elegir carpeta…** para elegir la carpeta completa. No sirven el zip ni archivos sueltos: el firmware, los complementos y los programas que los instalan van juntos.
+
 ### Menús en español
 
-El firmware trae los menús en inglés; el español se agrega una vez. En **Idiomas** pulsa **Elegir carpeta**, elige `idiomas` (está dentro de la misma carpeta) y usa el botón **Escribir en la radio** de esa página, no el de la barra superior.
+El firmware trae los menús en inglés; el español se agrega una vez. En **Idiomas**, el español ya aparece marcado: usa el botón **Escribir en la radio** de esa página, no el de la barra superior.
 
 Después, en el radio: **Options → Language → Español**.
 
@@ -118,7 +122,7 @@ En la página **Complementos**, desmárcalo y pulsa **Aplicar a la radio**. No p
 
 ### Actualizar
 
-Descarga el paquete nuevo, elige su carpeta en **Complementos** y pulsa el botón. El CPS pone el firmware y los complementos juntos. No mezcles archivos de dos paquetes.
+Entra a **Complementos** y pulsa el botón: el CPS ya descargó la última versión, y pone el firmware y los complementos juntos. Si usas una carpeta, no mezcles archivos de dos paquetes.
 
 - **Los juegos** siguen sirviendo después de cambiar el firmware.
 - **Los demás** van con un firmware exacto. Si lo cambias por otro medio, el radio no los abre y avisa «Vuelva a instalarlo».
@@ -128,11 +132,12 @@ Descarga el paquete nuevo, elige su carpeta en **Complementos** y pulsa el botó
 | Qué ves | Qué hacer |
 |---|---|
 | No aparece el puerto del cable | Revisa que sea Chrome o Edge y que ningún otro programa esté usando el cable. Desconéctalo y conéctalo de nuevo. |
+| «No se pudo descargar la última versión publicada» | Revisa internet y pulsa **Intentar otra vez**, o usa una carpeta descargada. |
 | «La radio no volvió con el firmware nuevo» | Apaga el radio, enciéndelo y pulsa el botón otra vez. |
 | «No cabe: sobran …» | Desmarca algún complemento. |
 | «Hay otros datos en el espacio de los complementos» | Usa **Guardar copia y seguir**: guarda lo que había antes de escribir encima. |
-| «Complemento no instalado» en el radio | La función que abriste necesita uno que no tienes. Instálalo desde el CPS. |
-| «Vuelva a instalarlo» en el radio | El complemento es de otro firmware. Instala los dos desde la misma carpeta. |
+| «Complemento no instalado» en el radio | Esa función necesita uno que falta. Instálalo. |
+| «Vuelva a instalarlo» en el radio | Es de otro firmware. Instala los dos desde el CPS. |
 
 ## 4. Abrirlos en el radio
 
@@ -430,7 +435,7 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 | Prueba | Resultado |
 |---|---|
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
-| Esta versión | Queda solo en español e inglés, y corrige la pantalla de Copiar frecuencia, que salía en español también con los menús en inglés. **Todavía no se ha probado en un radio real**, como tampoco el nombre, el inicio y los temas de Pascal. |
+| Esta versión | El CPS descarga solo la última versión publicada. El radio, el CPS y los manuales quedan solo en español e inglés. **Todavía no se ha probado en un radio real**, como tampoco el nombre, el inicio y los temas de Pascal. |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
 | CPS con un radio simulado | Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |

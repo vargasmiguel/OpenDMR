@@ -36,7 +36,7 @@ El radio, el CPS y los documentos están en **español e inglés**. Los document
 1. Descarga [OpenDMR-Complementos.zip](https://github.com/vargasmiguel/OpenDMR/releases/latest/download/OpenDMR-Complementos.zip) y descomprímelo.
 2. Abre `opendmr-cps.html` con Chrome o Edge, conecta el radio con su cable y presiona **Abrir** en el DM-32.
 3. Haz la copia de seguridad en **Flasher**.
-4. En **Complementos**, elige la carpeta, marca lo que quieras y presiona el botón de instalar.
+4. En **Complementos**, marca lo que quieras y presiona el botón de instalar. El CPS descarga solo la última versión publicada; sin internet, elige la carpeta descomprimida.
 
 Cada paso, con imágenes: [manual](docs/manual-complementos/README.md), también [en PDF](docs/manual-complementos/OpenDMR-Complementos-manual.pdf).
 
