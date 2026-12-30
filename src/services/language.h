@@ -32,7 +32,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// The interface language (docs/i18n.en.md). English is built in; the others are language files the CPS writes to
+// The interface language (docs/i18n.md). English is built in; the others are language files the CPS writes to
 // the external flash, each in a 16 KB slot (tools/text/langfile.py has the layout), and a font file when the
 // firmware's fonts do not have their glyphs (font_cjk.h). The list: 0 English, then the installed ones in slot order.
 #define LANGUAGE_FLASH_ADDRESS 0x280000 // the slots

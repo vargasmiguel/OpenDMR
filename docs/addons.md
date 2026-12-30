@@ -1,5 +1,7 @@
 # Complementos instalables
 
+**Español** · [English](addons.en.md)
+
 Un complemento es un programa que no va dentro del firmware: se instala por cable en la memoria de datos, aparece en **Herramientas → Complementos** y solo ocupa RAM mientras está abierto. Cada quien instala los que quiere. 
 
 Con imágenes, paso a paso: [manual](manual-complementos/README.md), también [en PDF](manual-complementos/OpenDMR-Complementos-manual.pdf).

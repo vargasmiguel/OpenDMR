@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the text tables of the firmware (src/ui/text/) from tools/text/languages/en.json, and checks the other
-language files there (docs/i18n.en.md).
+language files there (docs/i18n.md).
 
     py tools/text/gen_text.py
 

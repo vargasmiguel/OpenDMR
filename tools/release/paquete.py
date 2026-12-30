@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Arma dist/OpenDMR-Complementos.zip: solo lo que hace falta para instalar desde el CPS (LEEME.md dice qué es cada
-archivo). El firmware y los complementos tienen que estar ya compilados, de la misma vez.
+"""Arma dist/OpenDMR-Complementos.zip: solo lo que hace falta para instalar desde el CPS (LEEME.md, y README.md en inglés,
+dicen qué es cada archivo). El firmware y los complementos tienen que estar ya compilados, de la misma vez.
 
   python3 tools/release/paquete.py --cps opendmr-cps.html
 """
@@ -17,6 +17,7 @@ NAME = 'OpenDMR-Complementos'
 # En el zip -> en el repositorio. Las rutas de tools/ son las que busca el CPS (js/radio/assets.js)
 FILES = {
     'LEEME.md': 'LEEME.md',
+    'README.md': 'LEEME.en.md',
     'opendmr.bin': 'src/build/opendmr.bin',
     'opendmr_data.bin': 'src/build/opendmr_data.bin',
     'tools/debug/updater/updater.bin': 'tools/debug/updater/updater.bin',

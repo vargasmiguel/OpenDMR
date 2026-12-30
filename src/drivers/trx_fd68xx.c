@@ -120,7 +120,7 @@ static struct {
 #define REG_IF    0x3D
 #define REG_AFC   0x73
 #define AFC_OFF   0x0010
-#define AFC_RANGE 0x3800 // bits 13:11: 000 2.2 kHz .. 111 188 Hz (FD6818 manual "AFC 设置")
+#define AFC_RANGE 0x3800 // bits 13:11: 000 2.2 kHz .. 111 188 Hz (FD6818 manual, AFC settings)
 #define AFC_550   0x2000 // 100
 
 #define CTCSS_SCALE 20649 // register = Hz * 20.64888 (the DCS bit rate 134.4 Hz is 0x0AD7)

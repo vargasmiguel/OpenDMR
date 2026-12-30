@@ -1,4 +1,4 @@
-"""Language files (docs/i18n.en.md): reading and checking a <code>.json, and the 16 KB slot the radio keeps it in.
+"""Language files (docs/i18n.md): reading and checking a <code>.json, and the 16 KB slot the radio keeps it in.
 
 Shared by gen_text.py, check_lang.py and tools/lang/lang_tool.py; the CPS does the same in JavaScript (keep in step).
 

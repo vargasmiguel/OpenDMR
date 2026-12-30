@@ -27,7 +27,7 @@
  */
 
 /*
- * OpenDMR, screen: the key settings (options, "按键设置"): the shortcuts of keymap.c, one row an action with its
+ * OpenDMR, screen: the key settings (options): the shortcuts of keymap.c, one row an action with its
  * keys. The left key on a row waits for the new keys: the side keys held with a key, a short or long press (the key's
  * release or its long press time); SK1 or SK2 alone too, short only (held long: refused). The right key there keeps
  * the old ones. The menu, back and PTT keys can't be taken, nor UP / DOWN and the digits without a side key (they

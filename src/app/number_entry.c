@@ -28,7 +28,7 @@
 
 /*
  * OpenDMR, screen: the number entry of the main firmware (uiTxTgPcContactOwnId.c, DM-32 drawScreen(),
- * docs/manual "号码输入"): what is entered and "# 换类型", the digits large, the contact of the number when the
+ * docs/manual.en.md): what is entered and "# type", the digits large, the contact of the number when the
  * codeplug has it; the contact selection is the menu list. # goes TG, PC, all call, contact, TG ... (#106: not the own
  * ID, which the channel's keys should not change; it has its own entry from the general options)
  *

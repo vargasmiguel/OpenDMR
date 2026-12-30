@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a language file before it is written to the radio or sent in a PR (docs/i18n.en.md):
+"""Checks a language file before it is written to the radio or sent in a PR (docs/i18n.md):
 
     py tools/text/check_lang.py tools/text/languages/de.json
 

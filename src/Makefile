@@ -49,7 +49,7 @@ endif
 #   vocoder the vocoder benches and the Codec2 profiles (imbe_bench.py, vocoder/py/radio_link.py)
 #   dmr     the DMR transmit trace (dm32dbg.py mr dmrWakeTrace)
 # Off by default: their rings are 1 entry long and the test functions left out. A debug build has no 16 KB language
-# slot (services/language.c): English, and with DEBUG_LANG=zh one language built into the flash, from $(LANGUAGES)
+# slot (services/language.c): English, and with DEBUG_LANG=es one language built into the flash, from $(LANGUAGES)
 # (github.com/va3bpf/opendmr-languages cloned beside this repository) or DEBUG_LANG=path/xx.json.
 # make check-configs builds the usual configurations (CONFIGS) and prints the RAM each leaves.
 LANGUAGES ?= ../../opendmr-languages/languages

@@ -68,6 +68,12 @@ jobs:
             echo "Pascal: OpenDMR con complementos para el Baofeng DM-32. Descarga **OpenDMR-Complementos.zip** y abre el LEEME.md que trae: dice qué es cada archivo y cómo instalarlo."
             echo
             echo "Haz antes la copia de seguridad."
+            echo
+            echo "---"
+            echo
+            echo "Pascal: OpenDMR with add-ons for the Baofeng DM-32. Download **OpenDMR-Complementos.zip** and open its README.md, which says what each file is and how to install it."
+            echo
+            echo "Make the backup first."
           } > dist/notas.md
           gh release create "paquete-$GITHUB_RUN_NUMBER" dist/OpenDMR-Complementos.zip --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --latest --title "Pascal, versión $GITHUB_RUN_NUMBER" --notes-file dist/notas.md
+            --target "$GITHUB_SHA" --latest --title "Pascal $GITHUB_RUN_NUMBER" --notes-file dist/notas.md

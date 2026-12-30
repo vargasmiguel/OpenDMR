@@ -27,7 +27,7 @@
  */
 
 /*
- * OpenDMR, service: the interface language (docs/i18n.en.md). English is built in (text_en.c); the others are the
+ * OpenDMR, service: the interface language (docs/i18n.md). English is built in (text_en.c); the others are the
  * language files the CPS writes to the slots of the external flash (tools/text/langfile.py has the layout).
  *
  * The chosen language's slot is kept in RAM, checked (CRC, each string ends in the slot, its format specifiers are
@@ -142,7 +142,9 @@ static void scan(void)
         for (uint8_t i = 0; i < installed_count; i++) {
             seen = seen || (strcmp(installed[i].code, l->code) == 0);
         }
-        if ((l->code[0] != '\0') && (strcmp(l->code, "en") != 0) && !seen) {
+        // This firmware is in English and Spanish: a Chinese file an earlier version left in a slot isn't offered, and a
+        // radio that had it chosen comes up in English
+        if ((l->code[0] != '\0') && (strcmp(l->code, "en") != 0) && (strcmp(l->code, "zh") != 0) && !seen) {
             installed_count++;
         }
     }

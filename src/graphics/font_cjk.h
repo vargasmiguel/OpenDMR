@@ -32,7 +32,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// The font files the CPS writes to the external flash (docs/i18n.en.md, tools/fonts/mkfont_pack.py has the layout):
+// The font files the CPS writes to the external flash (docs/i18n.md, tools/fonts/mkfont_pack.py has the layout):
 // the glyphs that are not in the built-in fonts are drawn from them. A directory sector, then the files; raw 25Q128
 // addresses, after the language slots (language.h), below the OpenGD77 window and free in the stock layout too.
 #define FONT_DIRECTORY_ADDRESS 0x2A0000

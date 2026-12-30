@@ -25,7 +25,7 @@
  */
 
 /*
- * OpenDMR, graphics: the font files in the data flash (docs/i18n.en.md). From firmware/dh4570_IAP/user/SOURCE/
+ * OpenDMR, graphics: the font files in the data flash (docs/i18n.md). From firmware/dh4570_IAP/user/SOURCE/
  * graphics/gfxFontExt.c; the files are made by tools/fonts/mkfont_pack.py and written by the CPS, with a directory
  * sector before them.
  *
@@ -262,7 +262,7 @@ static bool lookup(uint8_t font, uint16_t code, font_cjk_glyph_t *glyph)
 
 // The glyph of one size, in any file: the current language's file first (Chinese and Japanese draw the same Han code
 // points differently), then the others in the directory's order (a file the CPS adds with the characters the main one
-// has only in a smaller size, docs/i18n.en.md)
+// has only in a smaller size, docs/i18n.md)
 static bool size_glyph(uint8_t size, uint16_t code, font_cjk_glyph_t *glyph)
 {
     for (int pass = 0; pass < 2; pass++) {

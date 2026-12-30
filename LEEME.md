@@ -2,6 +2,8 @@
 
 <img src="https://raw.githubusercontent.com/vargasmiguel/OpenDMR/complementos/docs/pascal/pascal-240-color.png" alt="Pascal, el perro que le da nombre a esta versión" width="140" align="right">
 
+*In English: `README.md`, in this same folder.*
+
 Pascal es la versión de OpenDMR con complementos de HJ6MVV. Se llama así por su perro.
 
 Es un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin volver a compilarlo. Cada función aparte es un **complemento**: se guarda en la memoria de datos del radio y solo ocupa RAM mientras está abierta.
@@ -18,12 +20,12 @@ Es un firmware para el DM-32 al que se le agregan o quitan funciones por cable, 
 
 | Archivo | Qué es |
 |---|---|
-| `LEEME.md` | Esta guía |
+| `LEEME.md`, `README.md` | Esta guía, en español y en inglés |
 | `opendmr-cps.html` | Pascal CPS: el programa con el que se instala todo y se programan los canales. Se abre en Chrome o Edge |
 | `opendmr.bin` | El firmware |
 | `opendmr_data.bin` | Los datos del firmware (voces digitales y letras con tilde). Va siempre junto con `opendmr.bin` |
 | `addons/` | Los complementos, un archivo `.mod` cada uno |
-| `idiomas/` | El español para los menús del radio |
+| `idiomas/` | El español para los menús del radio, y el inglés de referencia |
 | `tools/` | Dos programas pequeños que el CPS usa para actualizar y para hacer copias. No se abren a mano |
 | `licencias/` | Las licencias de OpenDMR y de lo que usa |
 | `VERSION.txt` | Qué versión es |

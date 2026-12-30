@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes an OpenDMR release: builds the firmware, packs what docs/installation.md lists into
+"""Makes an OpenDMR release: builds the firmware, packs what docs/installation.en.md lists into
 dist/OpenDMR-<version>.zip (the folder layout the tools expect) with our CPS (opendmr-cps.html, the latest release of
 va3bpf/opendmr-cps), puts the CPS and SHA256SUMS.txt next to it, and with --publish makes the release on GitHub (the gh
 CLI, logged in: gh auth login) and uploads them. The OpenGD77 CPS is not in it: users download it from opengd77.com.
@@ -34,7 +34,7 @@ CPS_REPO = 'va3bpf/opendmr-cps'
 CPS_FILE = 'opendmr-cps.html'
 TIMEZONE_DATA = 'src/services/timezone-data'
 
-# In the zip -> from the repository. Keep in step with the table of docs/installation.md
+# In the zip -> from the repository. Keep in step with the table of docs/installation.en.md
 FILES = {
     'opendmr.bin': 'src/build/opendmr.bin',
     'opendmr_BFUV32.bin': 'src/build/opendmr_BFUV32.bin',
@@ -76,12 +76,12 @@ FILES = {
     'LICENSE': 'LICENSE',
     'README.md': 'README.md',
     'README.en.md': 'README.en.md',
-    'docs/installation.md': 'docs/installation.md',
+    'docs/installation.es.md': 'docs/installation.es.md',
     'docs/installation.en.md': 'docs/installation.en.md',
-    'docs/manual.md': 'docs/manual.md',
     'docs/manual.en.md': 'docs/manual.en.md',
     'docs/manual.es.md': 'docs/manual.es.md',
     'docs/addons.md': 'docs/addons.md',
+    'docs/addons.en.md': 'docs/addons.en.md',
 }
 FOLDERS = {'docs/manual': 'docs/manual'}  # the screenshots of the manual
 
@@ -227,7 +227,7 @@ def notes_since_last_tag(version):
     log = git('log', '--no-merges', '--format=- %s', span).splitlines()
     head = 'Since %s:' % tags[0] if tags else 'Changes:'
     return '\n'.join(['OpenDMR %s (commit %s).' % (version, git('rev-parse', '--short', 'HEAD')), '',
-                      'Installing: docs/installation.md (中文) / docs/installation.en.md (English), in the zip too.',
+                      'Installing: docs/installation.es.md (español) / docs/installation.en.md (English), in the zip too.',
                       '', head] + log[:100])
 
 
