@@ -822,13 +822,14 @@ static const ui_pick_list_t presets_pick = {
 
 /* ---- the menus ---- */
 
+// The number beside the icon: the unread ones, as the main menu's (there is no room for a word)
 static void inbox_format(char *buffer, size_t size)
 {
     int unread = sms_unread();
     if (unread) {
-        snprintf(buffer, size, "%d %s", unread, text(TEXT_SMS_UNREAD));
+        snprintf(buffer, size, "%d", unread);
     } else {
-        snprintf(buffer, size, "%d", sms_count(SMS_INBOX));
+        buffer[0] = 0;
     }
 }
 

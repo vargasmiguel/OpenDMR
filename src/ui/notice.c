@@ -130,6 +130,18 @@ static void icon(ui_notice_kind_t kind, int32_t cx, int32_t cy, theme_colour_t c
     }
 }
 
+// The largest font a line fits in: a long one in a translation is drawn smaller, not over the box's edge
+static const font_t *line_font(const char *line, int32_t width)
+{
+    static const font_t *const fonts[] = {&font_roboto20, &font_roboto17, &font_roboto14};
+    int i = 0;
+
+    while ((i < 2) && (font_text_width(fonts[i], line) > width)) {
+        i++;
+    }
+    return fonts[i];
+}
+
 void ui_notice_draw(text_id_t line1, text_id_t line2, const char *line2_text, ui_notice_kind_t kind)
 {
     const font_t *font = &font_roboto20;
@@ -182,10 +194,12 @@ void ui_notice_draw(text_id_t line1, text_id_t line2, const char *line2_text, ui
     int32_t ty = y + PADDING_TOP + ICON_H + ICON_GAP;
 
     for (int i = 0; (i < 2) && lines[i]; i++) {
-        int32_t lw = font_text_width(font, lines[i]);
+        const font_t *fitted = line_font(lines[i], inner);
+        int32_t lw = font_text_width(fitted, lines[i]);
 
-        lw = (lw > inner) ? inner : lw; // the lines were made to fit (one, or two when that is too wide)
-        font_draw_text(x + ((w - lw) / 2), ty, lines[i], font, FONT_ALIGN_LEFT, paint_rgb(INK));
+        lw = (lw > inner) ? inner : lw;
+        font_draw_text(x + ((w - lw) / 2), ty + ((font->line_height - fitted->line_height) / 2), lines[i], fitted,
+                       FONT_ALIGN_LEFT, paint_rgb(INK));
         ty += font->line_height + LINE_GAP;
     }
 }
