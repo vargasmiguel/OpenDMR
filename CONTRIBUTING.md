@@ -1,6 +1,6 @@
 # Contributing to OpenDMR
 
-[中文](CONTRIBUTING.zh.md)
+[Español](CONTRIBUTING.es.md)
 
 Thanks for helping. This firmware runs on radios people use on the air, so every code change has to be built and
 tried on a radio before it is reviewed. These rules come from the reviews so far; following them saves you and us
@@ -70,7 +70,7 @@ and reviewing code nobody ran costs more than writing it. If you do send code, s
   [opendmr-languages](https://github.com/va3bpf/opendmr-languages), not in this repository.
 - **Saved data**: say which settings bits or codeplug bytes you use and why they were free. Data saved by an older
   version must keep working (convert it); going back to an older firmware does not need to work.
-- **Manuals**: a change users can see goes into both manuals, `docs/manual.en.md` and `docs/manual.md`.
+- **Manuals**: a change users can see goes into both manuals, `docs/manual.en.md` and `docs/manual.es.md`.
 - **CPS**: codeplug editor changes go to [opendmr-cps](https://github.com/va3bpf/opendmr-cps).
 
 ## 7. Licence and sources

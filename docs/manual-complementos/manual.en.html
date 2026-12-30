@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pascal: manual (English)</title>
+<style>
+@font-face{font-family:Pascal;src:url(../pascal/SairaStencilOne.woff2)}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:10.2pt/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#1b2114;-webkit-print-color-adjust:exact}
+.p{width:210mm;height:297mm;padding:17mm 18mm 16mm;position:relative;page-break-after:always;overflow:hidden}
+.p:last-child{page-break-after:auto}
+.p::before{content:"";position:absolute;left:0;top:0;width:5mm;height:100%;background:#214c0b}
+.foot{position:absolute;left:18mm;right:18mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.8pt;color:#59624c}
+h1{font-family:Pascal,Inter,sans-serif;font-weight:400;font-size:21pt;line-height:1.15;margin:0 0 3mm;letter-spacing:-.4pt;color:#1b2114}
+h1 .n{display:inline-block;color:#ff7300;margin-right:3mm}
+h2{font-size:12.5pt;margin:5.5mm 0 1.5mm;color:#214c0b}
+p{margin:0 0 2.6mm}ul,ol{margin:0 0 3mm;padding-left:5.5mm}li{margin-bottom:1.2mm}
+.lead{font-size:11.6pt;color:#3d4532;margin-bottom:4mm}
+a{color:#3a5f1c;text-decoration:none}
+code{font:8.8pt/1.4 "DejaVu Sans Mono",monospace;background:#eceee5;padding:.2mm 1mm;border-radius:1mm}
+pre{font:7.7pt/1.42 "DejaVu Sans Mono",monospace;background:#1b2413;color:#f3f6ec;padding:4mm 5mm;border-radius:2mm;margin:0 0 3mm;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:9.1pt;margin:0 0 4mm}
+th{text-align:left;color:#3a5f1c;border-bottom:.5mm solid #3a5f1c;padding:1.4mm 2mm 1.4mm 0;font-size:8.6pt}
+td{border-bottom:.2mm solid #dde1d3;padding:1.5mm 2mm 1.5mm 0;vertical-align:top}
+.s{display:flex;gap:6mm;margin:3mm 0 4mm;align-items:flex-start}
+.s figure{width:var(--w,53mm)}figure{margin:0}
+figure img{display:block;width:100%}
+.r img{border:1.4mm solid #1b2114;border-radius:2.4mm;image-rendering:pixelated;background:#11170b}
+.c img{border:.25mm solid #dde1d3;border-radius:1.6mm}
+figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
+.two{display:flex;gap:7mm}.two>div{flex:1;min-width:0}.side{flex:0 0 50mm!important}.w3{--w:53mm}.side figure+figure{margin-top:4mm}
+.note{background:#eceee5;border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm;font-size:9.5pt}
+.warn{background:#fff1de}
+.note>b:first-child{display:block}.note p:last-child{margin:0}
+.steps{list-style:none;padding:0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding-left:9mm;margin-bottom:2.4mm}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.8mm;height:5.8mm;border-radius:50%;background:#3a5f1c;color:#fff;font-weight:700;font-size:8.6pt;line-height:5.8mm;text-align:center}
+.cover{background:#11170b;color:#f3f6ec;padding:98mm 22mm 0}.cover::before{display:none}
+.cover h1{color:#f3f6ec;font-size:52pt;text-transform:uppercase;border-bottom:1.2mm solid #ff7300;display:inline-block;line-height:1.05;margin:0 0 6mm}.cover .lead{color:#b4bfa4;font-size:14pt;max-width:135mm}
+.cover .wide{display:block;position:absolute;left:0;top:0;width:210mm}.cover h1{position:absolute;font-size:1pt!important;border:0!important;color:#214c0b!important;top:2mm}.cover .s{margin-top:14mm;gap:8mm}.cover .r img{border-color:#37452a}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#b4bfa4}
+.toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #dde1d3;padding:1.7mm 0;margin:0}.toc a{color:#1b2114;display:flex}.toc b{color:#3a5f1c;width:8mm}.toc span{margin-left:auto;color:#59624c}
+</style></head><body>
+
+<section class="p cover"><img class="wide" src="../pascal/portada.png"><h1>Pascal</h1>
+<p class="lead">Manual of the firmware with add-ons for the Baofeng DM-32: install only the functions you use, over the cable, and remove them whenever you like.</p>
+<div class="s r" style="--w:50mm"><figure><img src="img-en/boot.png"></figure><figure><img src="img-en/addons1.png"></figure><figure><img src="img-en/sat-pass.png"></figure></div>
+<div class="b">Version ebab3db · 30 December 2026 · by HJ6MVV<br>github.com/vargasmiguel/OpenDMR, branch complementos<br>Based on OpenDMR, by VA3BPF, and on the Peperina version, by Pablo, LU8HPA (Pablog5395 on GitHub). Non-commercial use.</div></section>
+
+<section class="p" id="s0"><h1>The idea</h1>
+<p class="lead">The DM-32 has plenty of memory to store programs, but very little to run them all at the same time. Add-ons make use of that difference.</p>
+<p>An add-on is a function that is not inside the firmware. It is stored in the radio's data memory, appears in the menu with its own icon and takes RAM only while it is open. When you leave it, the RAM is free for the next one.</p>
+<p>So everyone puts together their own radio: if you work satellites, install Satellites and SSTV; if you don't play, leave the games out. There is nothing to compile and no choosing between several versions of the firmware.</p>
+<table><tr><th style="width:50%">Always in the firmware</th><th>Add-ons</th></tr>
+<tr><td>FM, DMR, P25, NXDN, M17, YSF with WIRES-X and D-STAR<br>Messages (SMS)<br>APRS: receive, send and messages<br>Scan, dual watch, GPS and FM radio<br>The themes, Pascal Noche and Pascal Día among them</td><td>Satellites, SSTV, ACARS and TETRA<br>Hotspot over the cable<br>Frequency copy<br>Page and QR code of APRS stations<br>Tetris, Snake and Pac-Man</td></tr></table>
+<p>Pascal is HJ6MVV's version of OpenDMR with add-ons, named after their dog. To see him when the radio starts, turn on <b>Boot screen</b> in Options → Radio options; if you loaded a picture of your own from the CPS, yours is shown. The exact version is in About → Firmware info.</p>
+<h2>Contents</h2>
+<ol class="toc" id="toc"></ol>
+</section>
+
+<section class="p" data-t="Backup"><h1></h1>
+<p class="lead">Make it before installing anything. The data memory holds your radio's factory calibration, and another radio's is no use.</p>
+<p>You need the programming cable, a charged battery, <b>Chrome or Edge</b> (Safari won't do) and the folder you get by unpacking <code>OpenDMR-Complementos.zip</code>.</p>
+<ol class="steps"><li>Plug in the cable, switch the radio on and open <code>opendmr-cps.html</code>. On the start screen, press <b>Open</b> on the DM-32.</li>
+<li>Press <b>Connect</b> and choose the cable's port. The top should say "Connected".</li>
+<li>Go to <b>Flasher</b>, in the Firmware group on the left, and press <b>Choose folder…</b> to choose it. Then open <b>Backup and restore</b>.</li>
+<li>Under <b>Program flash</b> press <b>Back up</b>. Switch the radio off and on within 30 seconds, as the CPS asks. It takes about a minute.</li>
+<li>Do the same with <b>Data flash</b>. It takes about 10 minutes.</li>
+<li>Keep the files <code>dm32-program-DATE.bin</code> and <code>dm32-data-DATE.bin</code>, which land in Downloads, somewhere safe.</li></ol>
+<div class="two"><div><figure class="c"><img src="img-en/cps-inicio.png"><figcaption>The start screen of Pascal CPS. To come back to it, press Pascal at the top left.</figcaption></figure></div><div><figure class="c"><img src="img-en/cps-copias.png"><figcaption>Backup and restore. "Back up" reads the radio; "Write back…" does the opposite and returns a copy to it.</figcaption></figure></div></div>
+<p style="margin-top:3mm">The CPS compares each copy with the radio and tells you if they differ. To go back to the firmware you had, write those copies from this same page.</p>
+<div class="note"><b>Does your radio still have Baofeng's stock firmware?</b><p>After the backup, use <b>Install on a stock radio</b> in the same Flasher. Once Pascal starts, go on with the add-ons.</p></div></section>
+
+<section class="p" data-t="Installing the add-ons"><h1></h1>
+<div class="two"><div>
+<ol class="steps"><li>With the radio connected, go to <b>Add-ons</b>.</li>
+<li>If the folder is not already chosen, press <b>Choose folder…</b></li>
+<li>Tick the ones you want. The bar shows how much of the 256 KB they take; all ten fit together.</li>
+<li>Press <b>Install firmware and add-ons</b>. If the radio already has that firmware, the button says <b>Apply to the radio</b>.</li>
+<li>Confirm with <b>Install now</b>. The radio restarts by itself halfway through.</li>
+<li>Wait for the message <b>Done. Installed: …</b></li></ol>
+<div class="note warn"><b>Don't unplug the cable or switch the radio off</b><p>until "Done" appears.</p></div>
+<figure class="c"><img src="img-en/cps-aviso.png"><figcaption>The confirmation. "Back up first" takes you to the backup.</figcaption></figure>
+</div><div style="flex:1.12"><figure class="c"><img src="img-en/cps-elegir.png"><figcaption>The Add-ons page, with six ticked.</figcaption></figure></div></div>
+<h2>Menu language</h2>
+<div class="two"><div><p>The radio's menus are in English, with nothing to install. For Spanish, press <b>Choose folder</b> in <b>Languages</b>, choose <code>idiomas</code> (inside the same folder) and use that page's <b>Write to the radio</b> button, not the one in the top bar.</p><p>Then, on the radio: <b>Options → Language → Español</b>.</p></div>
+<div style="flex:1.12"><figure class="c"><img src="img-en/cps-idiomas.png"></figure></div></div></section>
+
+<section class="p" data-t="Removing and updating"><h1></h1>
+<h2 style="margin-top:0">Removing an add-on</h2>
+<p>On the <b>Add-ons</b> page, untick it and press <b>Apply to the radio</b>. It doesn't ask for confirmation: at the end it says "Done. Removed: …". To have it again, tick it and apply.</p>
+<div class="two"><div><figure class="c"><img src="img-en/cps-quitar.png"><figcaption>With SSTV unticked, "Remove: 1" appears next to the button.</figcaption></figure></div><div class="r" style="flex:0 0 43mm"><figure><img src="img-en/notice.png"><figcaption>The radio's notice when an add-on is missing.</figcaption></figure></div></div>
+<h2>Updating</h2>
+<p>Download the new package, choose its folder in <b>Add-ons</b> and press the button. The CPS writes the firmware and the add-ons together. Don't mix files from two packages.</p>
+<ul><li><b>The games</b> keep working after a firmware change.</li><li><b>The others</b> go with one exact firmware. If you change it some other way, the radio won't open them and says "Install it again".</li></ul>
+<h2>If something goes wrong</h2>
+<table><tr><th style="width:42%">What you see</th><th>What to do</th></tr>
+<tr><td>The cable's port isn't listed</td><td>Check that it is Chrome or Edge and that no other program is using the cable. Unplug it and plug it in again.</td></tr>
+<tr><td>"The radio did not come back with the new firmware"</td><td>Switch the radio off and on, and press the button again.</td></tr>
+<tr><td>"Too much by …"</td><td>Untick an add-on.</td></tr>
+<tr><td>"Other data where the add-ons go"</td><td>Use <b>Save a copy and go on</b>: it saves what was there before writing over it.</td></tr>
+<tr><td>"Add-on not installed" on the radio</td><td>The function you opened needs one you don't have. Install it from the CPS.</td></tr>
+<tr><td>"Install it again" on the radio</td><td>The add-on belongs to another firmware. Install both from the same folder.</td></tr></table></section>
+
+<section class="p" data-t="Opening them on the radio"><h1></h1>
+<p class="lead">They are in <b>Menu → Tools → Add-ons</b>, each with its icon, just like the main menu.</p>
+<div class="s r w3"><figure><img src="img-en/main.png"><figcaption>1. Tools, in the main menu.</figcaption></figure><figure><img src="img-en/tools.png"><figcaption>2. Add-ons.</figcaption></figure><figure><img src="img-en/addons1.png"><figcaption>3. The ones installed.</figcaption></figure></div>
+<ul><li>The <b>arrows</b> move the selection and the <b>menu key</b> opens.</li><li>The digits <b>1 to 9</b> open the icon in that position directly.</li><li>With more than nine there is another page: keep going down or forward.</li><li>The <b>back key</b> leaves and frees the memory.</li></ul>
+<h2>Three are used from somewhere else</h2>
+<table><tr><th style="width:26%">Add-on</th><th>How it starts</th></tr>
+<tr><td>TETRA</td><td>When a channel or a VFO is set to TETRA mode.</td></tr>
+<tr><td>Hotspot</td><td>When MMDVMHost or BlueDV talk over the cable.</td></tr>
+<tr><td>APRS QR</td><td>From the page of an APRS station, or from the GPS for your own position.</td></tr></table>
+<h2>What happens to reception</h2>
+<p>With most of them, the radio's receivers keep working. <b>SSTV and TETRA</b> use the same memory as the digital modes: while they are open, DMR, YSF and the rest are not received. When you leave, everything goes back to normal.</p>
+<div class="note"><b>About the radio pictures in this manual</b><p>They are generated on a computer with the same code that draws the radio's screen. The callsigns, messages, passes and frequencies are made-up examples.</p></div></section>
+
+<section class="p" data-t="Satellites"><h1></h1>
+<p class="lead">The next passes over your location, and the frequencies corrected for Doppler while the satellite goes by.</p>
+<div class="two"><div>
+<h2 style="margin-top:0">Before using it</h2>
+<ul><li>The radio needs the <b>time</b> and your <b>location</b>, from the GPS or typed in the radio information.</li><li>Load the orbit data (keps) from the CPS's <b>Satellites</b> page. They age: renew them every week or two.</li></ul>
+<h2>The list</h2>
+<ul><li>Shows the passes in order, with their maximum height and duration.</li><li>Only those above a certain elevation are listed, 20° unless you change it. <b>#</b> turns that filter off and on.</li><li>The <b>menu key</b> opens the pass.</li></ul>
+<h2>The pass</h2>
+<ul><li>The circle is the sky: the solid line is what it has covered and the dashed one what is left.</li><li>The radio stays tuned and corrects the Doppler by itself. The <b>PTT</b> transmits on the uplink frequency of that moment.</li><li>The <b>menu key</b> changes between voice, APRS and another frequency.</li><li><b>▼</b> swaps the circle for a large signal meter.</li><li><b>▲</b> opens SSTV, if the satellite is FM and you have it installed.</li><li><b>*</b> shows that satellite's other passes.</li></ul>
+<div class="note"><b>On the APRS frequency</b><p>the PTT sends a beacon, not voice. It needs an APRS configuration with the satellite's name, made in the CPS.</p></div>
+</div><div class="side r"><figure><img src="img-en/sat-list.png"><figcaption>The list. At the top, the pass under way.</figcaption></figure><figure><img src="img-en/sat-pass.png"><figcaption>The pass: position, Doppler, tone and squelch.</figcaption></figure></div></div></section>
+
+<section class="p" data-t="SSTV"><h1></h1>
+<p class="lead">Receives and sends pictures on the channel on screen, which must be FM.</p>
+<div class="s r" style="--w:39mm"><figure><img src="img-en/sstv-wait.png"><figcaption>Waiting. Dimmed, the last one received.</figcaption></figure><figure><img src="img-en/sstv-rx.png"><figcaption>Receiving, line by line.</figcaption></figure><figure><img src="img-en/sstv-send.png"><figcaption>Ready to send with the PTT.</figcaption></figure><figure><img src="img-en/sstv-sending.png"><figcaption>Sending: what has gone and what is left.</figcaption></figure></div>
+<div class="two"><div><h2 style="margin-top:0">Receiving</h2><ul><li>Leave the page open. It recognises 14 modes by itself: Robot, PD, Martin and Scottie.</li><li>The arrows go through the stored pictures and the knob enlarges them.</li><li>About 14 fit in Robot 36 or 2 in PD120. When full, the new one replaces the oldest.</li><li>They are kept when the radio is switched off.</li></ul></div>
+<div><h2 style="margin-top:0">Sending</h2><ul><li>The <b>PTT</b> opens the send page and <b>the PTT again</b> transmits. Back or the PTT stop it.</li><li>You can send on the received picture you are looking at.</li><li>Robot 36 takes 36 seconds and PD120 about 2 minutes: the channel's transmit limit (TOT) must be longer.</li></ul></div></div>
+<h2>The menu key</h2>
+<p><b>View image</b>, <b>Send received image</b>, <b>Send CPS image</b>, <b>Receive</b> (turns it on or off), <b>Beep when received</b> and <b>Delete image</b>.</p>
+<div class="note warn"><b>Sending a photo of your own still takes an extra step</b><p>This CPS has no SSTV page. The photo is loaded with a Python tool that is in the firmware's source, not in the installation package. The radio shows it as the "CPS image":</p><p><code>python tools/sstv/sstv_slot.py put PORT PD120 photo.jpg</code></p></div></section>
+
+<section class="p" data-t="ACARS and Frequency copy"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">ACARS</h2>
+<p>Shows the text messages aircraft exchange with the ground, on the air band. It only receives, and only while the page is open.</p>
+<ul><li><b>◀ ▶</b> or the <b>knob</b> go through the usual frequencies. It starts on 131.550, the worldwide one. Type another with the digits.</li><li><b>▲ ▼</b> choose a message and the <b>menu key</b> opens it.</li><li><b>SK2 + menu key</b> deletes them all, after a confirmation.</li></ul>
+<p>At the bottom you see how many arrived well and how many damaged. The damaged ones are not shown.</p></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img-en/acars.png"><figcaption>The messages, newest at the top.</figcaption></figure><figure><img src="img-en/acars-read.png"><figcaption>One of them open.</figcaption></figure></div></div></div>
+<h2 style="font-size:12.5pt;margin-top:10mm">Frequency copy</h2>
+<div class="two"><div><p>Finds the frequency and tone of a radio transmitting nearby and saves them in a new channel. The radio's menu calls it <b>Freq copy</b>.</p>
+<ol class="steps"><li>Open it: it starts searching at once.</li><li>Transmit with the other radio, close by.</li><li>When it says <b>Found</b>, the menu key saves the channel.</li></ol>
+<ul><li><b>#</b> changes between VHF (137 to 180 MHz) and UHF (400 to 520 MHz).</li><li><b>*</b> searches again.</li><li>It detects CTCSS and DCS tones. With DCS it may also show the equivalent inverted code, for information.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img-en/fc-scan.png"><figcaption>Searching.</figcaption></figure><figure><img src="img-en/fc-found.png"><figcaption>Frequency and tone found.</figcaption></figure></div></div></div></section>
+
+<section class="p" data-t="APRS QR and Hotspot"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">APRS QR</h2>
+<p>Open an APRS station from <b>Last heard</b>. You will see which way it is, how far, when it was heard, its position and its comment.</p>
+<ul><li>The <b>menu key</b> turns the position into a QR code to read with your phone.</li><li><b>▲ ▼</b> or the knob change the map: Android, Apple Maps, Google Maps, Amap and OpenStreetMap.</li><li>If the station announces a frequency, the same menu offers to go to it (QSY).</li><li>To share <b>your</b> position, open <b>GPS</b> with a fix and go on with <b>▶</b> to the code.</li></ul>
+<p>The compass and the distance appear once the radio knows your location.</p></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img-en/aprs-station.png"><figcaption>The station.</figcaption></figure><figure><img src="img-en/aprs-qr.png"><figcaption>Its position as a QR code.</figcaption></figure></div></div></div>
+<h2 style="margin-top:9mm">Hotspot</h2>
+<div class="two"><div><p>The radio works as the modem of MMDVMHost (Pi-Star) or BlueDV, with the programming cable.</p>
+<ol class="steps"><li>In <b>Options → General options → Hotspot</b> choose MMDVM or BlueDV.</li><li>Plug in the cable and start the program on the computer, with that port at 115200 baud.</li><li>The radio opens the screen by itself.</li></ol>
+<ul><li>The program sets the frequency, the colour code and the power.</li><li>It works in DMR simplex. With MMDVM in YSF too, if it is the only mode enabled.</li><li>It ends when MMDVMHost is silent for 20 seconds; with BlueDV, with the back key.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img-en/hotspot-rx.png"><figcaption>A call coming in over the air.</figcaption></figure><figure><img src="img-en/hotspot-tx.png"><figcaption>A call from the network, transmitted.</figcaption></figure></div></div></div></section>
+
+<section class="p" data-t="TETRA and the games"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">TETRA</h2>
+<p>Receives the signal of a TETRA base station, or direct mode between radios. <b>It does not transmit.</b></p>
+<ul><li>Put the frequency in a channel or VFO and choose TETRA mode (on the VFO, <b>SK1 + *</b> goes through the modes).</li><li>It shows the network and, in a call, who is talking, the group and the timeslot.</li><li>Voice is off to begin with. Turn it on with <b>TETRA voice</b> when editing the channel; it goes off when the radio is switched off.</li><li><b>ENC</b> marks an encrypted call. It is not decrypted.</li></ul>
+<div class="note warn"><b>Check your country's law</b><p>In many places it is forbidden to listen to networks that are not meant for the public, and sometimes to receive their signalling too.</p></div></div>
+<div class="side r"><figure><img src="img-en/tetra-call.png"><figcaption>A sample call.</figcaption></figure></div></div>
+<h2 style="margin-top:6mm">Tetris, Snake and Pac-Man</h2>
+<div class="s r w3"><figure><img src="img-en/tetris.png"><figcaption><b>Tetris.</b> ◀ ▶ move, ▼ goes down, ▲ rotates and 5 drops it.</figcaption></figure><figure><img src="img-en/snake.png"><figcaption><b>Snake.</b> The arrows steer. Don't touch the edge or your own body.</figcaption></figure><figure><img src="img-en/pacman.png"><figcaption><b>Pac-Man.</b> The arrows steer; choose the turn before the corner.</figcaption></figure></div>
+<p>2, 4, 6 and 8 work as arrows too. While you play, the <b>PTT does not transmit</b>. The back key leaves. The best score is kept until the radio is switched off or another game is opened.</p></section>
+
+<section class="p" data-t="Messages and themes"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">Messages, always in the firmware</h2>
+<p>SMS is in the <b>main menu</b> and needs no installing. If you had the SMS add-on of the first version, the CPS removes it when updating.</p>
+<ul><li>Sends and receives text on DMR and M17, and APRS messages on an FM channel with APRS.</li><li><b>Quick texts</b> are ready-made phrases prepared in the CPS.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img-en/sms-menu.png"><figcaption>The menu, with one unread message.</figcaption></figure><figure><img src="img-en/sms-inbox.png"><figcaption>The inbox.</figcaption></figure></div></div></div>
+<h2 style="margin-top:5mm">Pascal Noche and Pascal Día</h2>
+<div class="two"><div><p><b>Pascal Noche</b> (night), olive green with orange details, is the theme a radio starts with when none has been chosen. <b>Pascal Día</b> (day) is the same in light colours. Change them in <b>Options → Display options → Theme</b>.</p><p>They replace Peperina: if you had it chosen, the radio goes to Pascal Noche. Your custom themes don't change.</p>
+<p><b>Auto</b> uses your first light theme by day and your first dark theme by night. If you made none of a kind, it uses Pascal Día and Pascal Noche.</p>
+<p><b>Hiding a theme:</b></p><ol class="steps"><li>In the CPS press <b>Read radio</b>. Without this step you could write an empty configuration.</li><li>Go to <b>Themes</b>, choose the theme and tick <b>Hide in the radio's theme menu</b>.</li><li>Press <b>Write radio</b>, in the top bar.</li></ol></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img-en/main.png"><figcaption>Pascal Noche.</figcaption></figure><figure><img src="img-en/main-dia.png"><figcaption>Pascal Día.</figcaption></figure></div><figure class="c" style="margin-top:4mm"><img src="img-en/cps-temas.png"><figcaption>The CPS's Themes page also makes themes of your own, up to eight.</figcaption></figure></div></div></section>
+
+<section class="p" data-t="Limits and what is tested"><h1></h1>
+<h2 style="margin-top:0">Limits</h2>
+<ul><li>There are <b>256 KB</b> for add-ons in the data memory. The ten there are now fit together.</li><li><b>One at a time</b> is open. If the CPS, the hotspot or a full-screen notice comes on top, the add-on closes, and starts afresh when you go back.</li><li>An add-on has access to the whole radio. The check finds files that are damaged or for another radio, not malicious ones: <b>install only those you trust</b>.</li><li>For now there are add-ons for the DM-32 only.</li></ul>
+<table><tr><th>Add-on</th><th>Data memory</th><th>RAM when open</th><th>Are digital modes still received?</th></tr>
+<tr><td>Satellites</td><td>12.8 KB</td><td>17.6 KB</td><td>Yes; during a pass, the radio stays on the satellite</td></tr><tr><td>SSTV</td><td>20.4 KB</td><td>55.4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30.1 KB</td><td>59.0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10.3 KB</td><td>17.9 KB</td><td>The radio stays on the air band</td></tr><tr><td>Frequency copy</td><td>3.7 KB</td><td>3.8 KB</td><td>The radio is busy searching</td></tr><tr><td>APRS QR</td><td>6.6 KB</td><td>7.8 KB</td><td>Yes</td></tr><tr><td>Hotspot</td><td>13.0 KB</td><td>18.8 KB</td><td>The radio works as a hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 to 6 KB each</td><td>4 to 6 KB</td><td>Yes</td></tr></table>
+<h2>What is tested</h2>
+<table><tr><th style="width:36%">Test</th><th>Result</th></tr>
+<tr><td>On a real radio</td><td>The first two versions were installed and worked on a borrowed DM-32. They were not tested function by function.</td></tr>
+<tr><td>This version</td><td>It is in Spanish and English only, and corrects the Frequency copy screen, which was in Spanish in the English menus too. <b>It has not been tested on a real radio yet</b>, nor have the Pascal name, start screen and themes.</td></tr>
+<tr><td>On a computer</td><td>The loader, installing with interruptions and lack of space, wrong files, and Tetris with random keys pass the automatic tests.</td></tr>
+<tr><td>CPS with a simulated radio</td><td>Installing on a radio with the stock firmware, updating from packages 2 and 9, removing an add-on, copying and restoring both memories, refusing the copy of another radio, and reading and writing channels. The simulated radio imitates the cable and the memories, but does not run the firmware.</td></tr>
+<tr><td>Still to be checked</td><td>That each add-on works fully on the air: a satellite pass, sending and receiving SSTV, the hotspot with a server, ACARS and TETRA.</td></tr></table>
+<p>Two automatic tests remain open: the QR code one fails because it and the code disagreed before this work, and the TETRA reception one could not run because a library is missing on the test computer.</p></section>
+
+<section class="p" data-t="For developers: how it works"><h1></h1>
+<p class="lead">The firmware keeps the menu, the installing and a table of functions. The add-on brings the rest.</p>
+<h2>An add-on's journey</h2>
+<ol class="steps"><li>The CPS writes the <code>.mod</code> file to the store: 256 KB from <code>0x4BF000</code> of the data memory. Each one starts on a 4 KB sector.</li>
+<li>The menu goes through the sectors, reads the headers and shows the name and icon.</li>
+<li>On opening, it checks radio, version, size and CRC, and copies the code to RAM.</li>
+<li>It calls <code>addon_main()</code> with the table of functions and gets <code>enter</code>, <code>leave</code>, <code>handle</code> and <code>draw</code>.</li>
+<li>On leaving, the RAM is free.</li></ol>
+<h2>Two kinds</h2>
+<table><tr><th style="width:20%"></th><th style="width:40%">Independent</th><th>Linked</th></tr>
+<tr><td>Which</td><td>The games</td><td>The other seven</td></tr><tr><td>What they use</td><td>Only <code>addon_api.h</code></td><td>The firmware's internal functions</td></tr><tr><td>On updating</td><td>Keep working</td><td>Reinstalled with each build</td></tr><tr><td>Where they are</td><td><code>addons/</code></td><td><code>src/modules/</code></td></tr></table>
+<h2>Two areas of RAM</h2>
+<ul><li><b>20 KB from 0x3F400</b>, for add-ons only: the receivers keep working.</li><li><b>74.8 KB from 0x44400</b>, borrowed from the digital receivers: used by SSTV and TETRA.</li></ul>
+<h2>Where to look in the code</h2>
+<table><tr><th style="width:42%">File</th><th>What it does</th></tr>
+<tr><td><code>addons/sdk/addon_api.h</code></td><td>The format and the table of functions</td></tr>
+<tr><td><code>src/services/addon.c</code></td><td>Find, check and load</td></tr>
+<tr><td><code>src/app/addon_screen.c</code></td><td>The menu and the screen that runs them</td></tr>
+<tr><td><code>src/modules/</code></td><td>The seven linked with the firmware</td></tr>
+<tr><td><code>tools/addons/addon_tool.py</code></td><td>List, install, remove and back up from the console</td></tr>
+<tr><td><code>docs/addons.en.md</code></td><td>The full reference</td></tr></table>
+<p>Firmware: <a href="https://github.com/vargasmiguel/OpenDMR/tree/complementos">github.com/vargasmiguel/OpenDMR</a>, branch <code>complementos</code>.<br>CPS: <a href="https://github.com/vargasmiguel/opendmr-cps/tree/complementos">github.com/vargasmiguel/opendmr-cps</a>, branch <code>complementos</code>.</p></section>
+
+<section class="p" data-t="For developers: make your own"><h1></h1>
+<div class="two"><div><p>This add-on counts the keys you press. It is a folder with two files; the folder's name is its identifier.</p><p style="margin:0"><b>addons/hello/addon.mk</b></p><pre style="padding:2mm 5mm">NAME    := Hello
+VERSION := 1.0</pre><p><b>addons/hello/hello.c</b></p></div><div class="side r" style="flex-basis:33mm!important;margin-bottom:2mm"><figure><img src="img-en/hola.png"></figure></div></div>
+<pre style="font-size:7pt;line-height:1.36;padding:3mm 5mm">#include &quot;addon_api.h&quot;
+
+static const addon_api_t *api;
+static int count;
+
+static void enter(void) { count = 0; }
+
+static bool handle(const addon_event_t *ev)
+{
+    if (ev-&gt;type != ADDON_EVENT_KEY_PRESS) return false;
+    if (ev-&gt;key == ADDON_KEY_BACK) api-&gt;close();
+    else count++;
+    return true; // draw again
+}
+
+static void draw(void)
+{
+    char line[32];
+    int centre = api-&gt;width / 2;
+
+    api-&gt;fill(0, 0, api-&gt;width, api-&gt;height, api-&gt;colour(0x001912), ADDON_ALPHA_OPAQUE);
+    api-&gt;draw_status_bar();
+    api-&gt;format(line, sizeof(line), &quot;Keys: %d&quot;, count);
+    api-&gt;draw_text(centre, 130, &quot;Hello, radio&quot;, ADDON_FONT_20, ADDON_ALIGN_CENTER,
+                   api-&gt;colour(0xFFFFFF));
+    api-&gt;draw_text(centre, 160, line, ADDON_FONT_17, ADDON_ALIGN_CENTER,
+                   api-&gt;colour(0x5DEBDF));
+    api-&gt;draw_keys(NULL, api-&gt;text(&quot;TEXT_UI_BACK&quot;, &quot;Back&quot;));
+}
+
+static const addon_app_t app = {.enter = enter, .handle = handle, .draw = draw};
+
+const addon_app_t *addon_main(const addon_api_t *firmware)
+{
+    api = firmware;
+    return &amp;app;
+}</pre>
+<div class="two"><div><h2 style="margin-top:0">Build and install</h2><pre>make -C addons
+python tools/addons/addon_tool.py PORT \
+  install addons/build/dm32/hello.mod</pre><p><b>Choose .mod files…</b> on the CPS's Add-ons page does it too.</p></div>
+<div><h2 style="margin-top:0">Rules</h2><ul><li>Call nothing in the firmware outside the table.</li><li><code>draw</code> only draws: it is called several times per picture.</li><li>The back key must call <code>close()</code>.</li><li>Up to 20 KB of RAM. It doesn't get the PTT.</li></ul></div></div>
+<p style="font-size:9.4pt"><b>Icon:</b> a PNG with transparency and <code>tools/addons/mkicon.py icon.png addons/hello/icon.c</code>. Without it a common one is shown. <b>Another radio:</b> it needs its compiler and its area of RAM in <code>addons/targets/</code>, and the same table in its firmware. The code is shared; the <code>.mod</code> is built for each radio.</p></section>
+<script>
+const S=[...document.querySelectorAll('.p')];let n=0,t=document.getElementById('toc');
+S.forEach((p,i)=>{if(i){const f=document.createElement('div');f.className='foot';f.innerHTML='<span>Pascal</span><span>'+(i+1)+'</span>';p.append(f)}
+ if(p.dataset.t){n++;p.id='c'+n;p.querySelector('h1').innerHTML='<span class="n">'+n+'</span>'+p.dataset.t;t.insertAdjacentHTML('beforeend','<li><a href="#c'+n+'"><b>'+n+'</b>'+p.dataset.t+'<span>'+(i+1)+'</span></a></li>')}});
+</script></body></html>

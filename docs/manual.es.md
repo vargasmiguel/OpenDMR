@@ -1,4 +1,21 @@
-# Manual de usuario de Peperina (OpenDMR) — Español
+# Manual de usuario del firmware
+
+<img src="pascal/portada.png" alt="Pascal, un Boston terrier con arnés verde militar, junto a un Baofeng DM-32">
+
+English: [manual.en.md](manual.en.md).
+
+## En Pascal
+
+Pascal parte de Peperina, la versión de Pablo, LU8HPA, y lo que explica este manual vale también para Pascal. Lo que agrega tiene [su propio manual](manual-complementos/README.md): instalar desde el CPS, complementos, mensajes y temas. Tres cosas se ven distintas a las capturas anteriores de abajo: los colores, que ahora son los temas Pascal; la pantalla de inicio; y satélites, SSTV, ACARS, TETRA, hotspot, Copiar frecuencia y los juegos, que ahora están en **Herramientas → Complementos** cuando los instalas.
+
+<p align="center">
+  <img src="manual-complementos/img/boot.png" width="200" alt="Pantalla de inicio">
+  <img src="manual-complementos/img/main.png" width="200" alt="Pantalla principal, Pascal Noche">
+  <img src="manual-complementos/img/main-dia.png" width="200" alt="Pantalla principal, Pascal Día">
+  <img src="manual-complementos/img/tools.png" width="200" alt="Menú Herramientas">
+</p>
+
+## Sobre este manual
 
 Guía práctica para el **Baofeng DM-32 / DM-32UV** con el firmware **Peperina 0.12.9 r6** (base OpenDMR v0.12.9 / `origin/develop`, sin wideband 16–108 MHz; incluye APRS, satélites, YSF/WIRES-X, Tetris y mejoras propias).
 

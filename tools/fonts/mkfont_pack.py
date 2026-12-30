@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the font files the CPS writes to the DM-32 (docs/i18n.en.md 2): the glyphs the firmware's own Roboto fonts
+"""Builds the font files the CPS writes to the DM-32 (docs/i18n.md 2): the glyphs the firmware's own Roboto fonts
 (ASCII, Latin-1) do not have. Today one, "cjk", from Noto Sans SC (OFL):
   17 px      all of GB2312 (6763 hanzi, 682 symbols), for the text lines and as the fallback of every size; Medium:
              Regular's one-pixel strokes looked faint and blurred on the radio

@@ -1,5 +1,7 @@
 # Datos de estación APRS por QR («Datos APRS»)
 
+**Español** · [English](aprs-qr-data.en.md)
+
 Documento para quien quiera hacer una aplicación que lea el QR de una estación APRS
 mostrado por **Peperina** (Baofeng DM-32 / DM-32UV). Es la tercera página de la
 pantalla QR que se abre con la **tecla de menú** desde la pantalla de datos de una

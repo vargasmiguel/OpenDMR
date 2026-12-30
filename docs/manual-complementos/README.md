@@ -1,8 +1,10 @@
 # Pascal
 
+<img src="../pascal/portada.png" alt="Pascal, un boston terrier, junto a un Baofeng DM-32UV">
+
 Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.
 
-[Descargar en PDF](OpenDMR-Complementos-manual.pdf)
+**Español** · [English](README.en.md) · [Descargar en PDF](OpenDMR-Complementos-manual.pdf)
 
 <table><tr>
 <td><img src="img/boot.png" width="240" alt="La pantalla de inicio"></td>
@@ -10,7 +12,7 @@ Manual del firmware con complementos para el Baofeng DM-32: instala por cable so
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión d0677e2 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
+Versión ebab3db · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
 
 ## La idea
 
@@ -92,7 +94,7 @@ El CPS compara cada copia con el radio y avisa si no coincide. Para volver al fi
 
 ### Menús en español
 
-El firmware trae solo inglés. En **Idiomas** pulsa **Elegir carpeta**, elige `idiomas` (está dentro de la misma carpeta) y usa el botón **Escribir en la radio** de esa página, no el de la barra superior.
+El firmware trae los menús en inglés; el español se agrega una vez. En **Idiomas** pulsa **Elegir carpeta**, elige `idiomas` (está dentro de la misma carpeta) y usa el botón **Escribir en la radio** de esa página, no el de la barra superior.
 
 Después, en el radio: **Options → Language → Español**.
 
@@ -428,9 +430,9 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 | Prueba | Resultado |
 |---|---|
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
-| Esta versión | Cambia el nombre, la pantalla de inicio y los temas de fábrica, y corrige letras que se leían mal, los avisos largos y el número de mensajes sin leer. **Todavía no se ha probado en un radio real.** |
+| Esta versión | Queda solo en español e inglés, y corrige la pantalla de Copiar frecuencia, que salía en español también con los menús en inglés. **Todavía no se ha probado en un radio real**, como tampoco el nombre, el inicio y los temas de Pascal. |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
-| CPS con un radio simulado | Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, y leer y escribir canales. |
+| CPS con un radio simulado | Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |
 
 Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.

@@ -32,16 +32,16 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 .note>b:first-child{display:block}.note p:last-child{margin:0}
 .steps{list-style:none;padding:0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding-left:9mm;margin-bottom:2.4mm}
 .steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.8mm;height:5.8mm;border-radius:50%;background:#3a5f1c;color:#fff;font-weight:700;font-size:8.6pt;line-height:5.8mm;text-align:center}
-.cover{background:#11170b;color:#f3f6ec;padding:30mm 22mm}.cover::before{display:none}
+.cover{background:#11170b;color:#f3f6ec;padding:98mm 22mm 0}.cover::before{display:none}
 .cover h1{color:#f3f6ec;font-size:52pt;text-transform:uppercase;border-bottom:1.2mm solid #ff7300;display:inline-block;line-height:1.05;margin:0 0 6mm}.cover .lead{color:#b4bfa4;font-size:14pt;max-width:135mm}
-.cover .s{margin-top:24mm;gap:8mm}.cover .r img{border-color:#37452a}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#b4bfa4}
+.cover .wide{display:block;position:absolute;left:0;top:0;width:210mm}.cover h1{position:absolute;font-size:1pt!important;border:0!important;color:#214c0b!important;top:2mm}.cover .s{margin-top:14mm;gap:8mm}.cover .r img{border-color:#37452a}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#b4bfa4}
 .toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #dde1d3;padding:1.7mm 0;margin:0}.toc a{color:#1b2114;display:flex}.toc b{color:#3a5f1c;width:8mm}.toc span{margin-left:auto;color:#59624c}
 </style></head><body>
 
-<section class="p cover"><h1>Pascal</h1>
+<section class="p cover"><img class="wide" src="../pascal/portada.png"><h1>Pascal</h1>
 <p class="lead">Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img/boot.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión d0677e2 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.</div></section>
+<div class="b">Versión ebab3db · 30 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
@@ -79,7 +79,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <figure class="c"><img src="img/cps-aviso.png"><figcaption>La confirmación. «Hacer la copia primero» te lleva a la copia de seguridad.</figcaption></figure>
 </div><div style="flex:1.12"><figure class="c"><img src="img/cps-elegir.png"><figcaption>La página Complementos, con seis marcados.</figcaption></figure></div></div>
 <h2>Menús en español</h2>
-<div class="two"><div><p>El firmware trae solo inglés. En <b>Idiomas</b> pulsa <b>Elegir carpeta</b>, elige <code>idiomas</code> (está dentro de la misma carpeta) y usa el botón <b>Escribir en la radio</b> de esa página, no el de la barra superior.</p><p>Después, en el radio: <b>Options → Language → Español</b>.</p></div>
+<div class="two"><div><p>El firmware trae los menús en inglés; el español se agrega una vez. En <b>Idiomas</b> pulsa <b>Elegir carpeta</b>, elige <code>idiomas</code> (está dentro de la misma carpeta) y usa el botón <b>Escribir en la radio</b> de esa página, no el de la barra superior.</p><p>Después, en el radio: <b>Options → Language → Español</b>.</p></div>
 <div style="flex:1.12"><figure class="c"><img src="img/cps-idiomas.png"></figure></div></div></section>
 
 <section class="p" data-t="Quitar y actualizar"><h1></h1>
@@ -185,9 +185,9 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
 <tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
-<tr><td>Esta versión</td><td>Cambia el nombre, la pantalla de inicio y los temas de fábrica, y corrige letras que se leían mal, los avisos largos y el número de mensajes sin leer. <b>Todavía no se ha probado en un radio real.</b></td></tr>
+<tr><td>Esta versión</td><td>Queda solo en español e inglés, y corrige la pantalla de Copiar frecuencia, que salía en español también con los menús en inglés. <b>Todavía no se ha probado en un radio real</b>, como tampoco el nombre, el inicio y los temas de Pascal.</td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
-<tr><td>CPS con un radio simulado</td><td>Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, y leer y escribir canales.</td></tr>
+<tr><td>CPS con un radio simulado</td><td>Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
 <p>Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.</p></section>
 

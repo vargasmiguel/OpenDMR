@@ -1,8 +1,11 @@
 # OpenDMR installation guide
 
 Replacing the stock firmware of the **Baofeng DM-32 / DM-32UV** with OpenDMR, updating it later, and going back to
-the stock firmware. Español: [installation.es.md](https://github.com/va3bpf/opendmr-languages/blob/main/docs/installation.es.md) · 中文：[installation.md](installation.md). Using the radio afterwards: the
+the stock firmware. Español: [installation.es.md](installation.es.md). Using the radio afterwards: the
 [user manual](manual.en.md).
+
+> **Pascal is installed from the CPS, without any commands**: see the [Pascal manual](manual-complementos/README.en.md).
+> This guide is OpenDMR's, with the command line tools: for its own release, for development, and for repairs.
 
 > ⚠️ **Flashing can brick the radio. You do it at your own risk.**
 > **The first step must be the backup**: the data flash holds **this radio's own transmit and receive calibration**,
@@ -41,9 +44,9 @@ that folder). It holds:
 | `tools/debug/pin_wipe.py` | Clears a forgotten power-on / lock PIN (radio off, run, switch on within 30 s; codeplug and settings kept) |
 | `tools/ids/id_db.py` | Builds and writes the DMR ID database with places (user manual, section 13) |
 | `tools/common/cable_speed.py` | The cable speed setting (`--baud`) these tools share |
-| `docs/manual.md`, `docs/manual.en.md`, `docs/manual/` | User manual |
+| `docs/manual.en.md`, `docs/manual.es.md`, `docs/manual/` | User manual |
 | `opendmr-cps.html` | Our codeplug software (OpenDMR CPS): double-click it, in Chrome / Edge; see [5](#5-writing-the-codeplug) |
-| `docs/installation.md`, `docs/installation.en.md`, `README.md`, `README.en.md` | This guide, the project's README |
+| `docs/installation.en.md`, `docs/installation.es.md`, `README.md`, `README.en.md` | This guide, the project's README |
 | `licences/` | The OFL licences of the fonts (Roboto Condensed, Noto Sans SC) |
 | `VERSION.txt` | Version, git commit, packing time |
 
@@ -151,7 +154,7 @@ writes it in the next step.
 Worth doing first:
 
 - **Language**: press the menu key (the left key under the screen) for the main menu → Options → Language, the menu
-  key switches English / 中文;
+  key changes among the languages written to the radio (English is always there);
 - **Your DMR ID**: Options → General options → User DMR ID (or in the CPS);
 - **Time and date**: main menu → About → Radio info → Time / Date (with a GPS fix the clock is set by itself: see "GPS" in
   the manual).
@@ -167,7 +170,7 @@ Either program works; the codeplug is the same, so they can be mixed:
 | | OpenDMR CPS (`opendmr-cps.html` in the release) | OpenGD77 CPS |
 |---|---|---|
 | Install | Nothing: double-click it, in Chrome / Edge | A Windows program |
-| Chinese names | Typed in, written as GB2312, shown on the radio | Not tested |
+| Names with Han characters | Typed in, written as GB2312, shown on the radio | Not tested |
 | P25 channels and the NAC, AM / USB / LSB | Edited | P25 shown as DMR, AM etc. as analog: lost when edited |
 | The radio's settings (power levels, backlight, mic gain, ...) | Read and written | Not read or written |
 | DMR ID database (callers' names) | Not yet | Written |
@@ -197,11 +200,11 @@ While it reads or writes, the radio shows which part and how far: don't unplug t
 
 ### Interface languages
 
-The firmware has English only. The other languages (Chinese, Spanish, ...) and the Chinese font `cjk.bin` are kept
+The firmware has English only. The other languages (Spanish, ...) and the font `cjk.bin` for Han characters are kept
 by their translators in [opendmr-languages](https://github.com/va3bpf/opendmr-languages): download it (Code -> Download ZIP) and unzip it. In
 the OpenDMR CPS, connect the radio, open the Languages page, Choose folder: its `languages` folder. Tick the
-languages wanted; Write to the radio (Chinese with its font about 2 minutes). Then choose it in the radio's Options -> Language. Write Chinese even for an
-English interface: Han characters in channel and contact names need its font.
+languages wanted; Write to the radio. Then choose it in the radio's Options -> Language. In Pascal the interface is in
+English and Spanish only, and Spanish comes in the package's `idiomas` folder.
 
 ---
 
@@ -221,7 +224,7 @@ reliable, give one, e.g. `--baud 250000`; `--baud 115200` is the slowest and saf
 `tools/lang/lang_tool.py` take the same `--baud`.
 
 Coming from 0.7.0 or earlier: languages and fonts have a new format, so after the update the interface is in English
-and Chinese names cannot be shown: write them once with the CPS (section 5, Interface languages). Do the same when
+and Han characters in names cannot be shown: write them once with the CPS (section 5, Interface languages). Do the same when
 a later release changes a language; what the radio has the same is not written again.
 
 If `fw_update.py` fails or the radio doesn't start, write `opendmr.bin` again as in section 3 (power off, power on
@@ -244,7 +247,7 @@ backup (stock firmware, codeplug, voice, calibration).
 To put back only the stock firmware and leave the data flash: hold **PTT + SK1** while switching on (the stock update
 mode), then write the stock firmware with the stock CPS's Firmware loader.
 
-What OpenDMR wrote into the data flash (Chinese font, codeplug, settings, the firmware data from 0x200000) stays
+What OpenDMR wrote into the data flash (fonts, codeplug, settings, the firmware data from 0x200000) stays
 there, and part of the data the stock firmware uses has been overwritten (the firmware data took the stock fonts and
 voice prompts' place): for a full restore, write the data flash backup back.
 
@@ -269,10 +272,10 @@ the digital modes then have no voice and do not transmit until `fw_update.py` (s
 No harm: run the same command again. Only the sectors that differ are written, the ones already done are left. The
 bootloader is in the chip, so a damaged program flash can always be written again.
 
-**Chinese text shows as boxes or nothing**
+**Han characters in names show as boxes or nothing**
 
-Chinese and its font are missing or incomplete: write them with the CPS (section 5, Interface languages; the font
-`cjk.bin` goes with Chinese). Interface text shown as "??" has the same cause.
+Their font, `cjk.bin`, is missing or incomplete: write it with the CPS (section 5, Interface languages). Interface
+text shown as "??" means that the language file has to be written again.
 
 **Which version is on the radio**
 

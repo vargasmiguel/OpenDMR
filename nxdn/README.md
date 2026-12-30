@@ -1,24 +1,24 @@
 # NXDN
 
-OpenDMR 的 NXDN 研究和实现（分支 `feature/nxdn`）。只按公开规范（NXDN TS 1-A 等）自己实现，不用 GPL 代码。
+OpenDMR's research on NXDN and its implementation (branch `feature/nxdn`). Written by ourselves from the public specifications only (NXDN TS 1-A and others), without GPL code. The notes are in the order the work was done, so the early ones describe things that changed later.
 
-## 目录
+## Files
 
-| 路径 | 内容 |
+| Path | Contents |
 |---|---|
-| `py/demod.py` | IQ 录音（48 kHz 双声道 wav）→ FM 鉴频 → 找帧同步字（FSW 0xCDF59）→ 每帧单独定时、按 FSW 定电平 → `<wav>.frames.npy` |
-| `py/frames.py` | 去扰码（X⁹+X⁴+1，每帧从 0x0E4 开始）→ LICH（7 比特 + 偶校验）→ 4 个 VCH（72 比特，和 DMR 的 AMBE+2 帧比特顺序相同）→ 我们的声码器（`vocoder/py`）解成 WAV |
-| `py/l2.py` | SACCH / FACCH1：解交织、去打孔、软判决 Viterbi（K=5，G1 = 1+D³+D⁴，G2 = 1+D+D²+D⁴）、CRC6 / CRC12（初值全 1）；层 3 消息（VCALL、TX_REL、PROP_FORM）。`python nxdn/py/l2.py` 自测 |
-| `py/tx.py` | 发射方向：AMBE 帧 + 主叫 / 组号 / RAN → 常规组呼（前导、第一帧两个 FACCH1 带 VCALL、语音帧带 SACCH 超帧、最后一帧和第一帧一样是非超帧 SACCH、两个 FACCH1 带 TX_REL）→ 加扰 → 4FSK（平方根升余弦 α=0.2 + 一个符号的保持）→ 48 kHz IQ；可加噪声（`--snr`）和载波频偏（`--offset`） |
-| `py/chip.py` | 电台物理层抓到的符号（`p25_phy.py --dibits`，4800 符号/秒）按 NXDN48 分析：每块电平分布、两个采样相位、和发送的帧逐符号比对（`--reference`）、解 LICH / SACCH / VCH |
-| `py/pi.py`、`py/pi_switch.py`、`py/run_alt.py`、`py/sweep.py` | 树莓派热点（Pi-Star + pistar-signal-gen）：ssh 控制（地址、密码只放环境变量 `PISTAR_HOST` / `PISTAR_PASS`）、P25 / NXDN 交替发射、交替发射同时在电台上抓取、增益和频偏扫描 |
-| `py/radio_tx.py`、`py/radio_pair.py`、`py/chip96.py`、`py/patterns.py` | 电台对电台的 NXDN96：固件 `p25_phy_tx_test(..., 1)` 循环发 `p25_phy_tx_loop` 里的符号；先让接收端开始抓、发射时写频线保持安静、发完再读回；按 4800 符号/秒分析；简单图样帧 |
-| `py/tx_test.py`、`py/hs_sweep.py`、`py/hs_trace.py`、`py/hs_compare.py`、`py/tx_level.py`、`c/check_tx.py`、`c/check_cac.py` | 固件发射的测试：两台电台一发一收看计数器；热点（MMDVMHost 开 NXDN）收我们的信号，扫参数看日志；从 MMDVMHost 的调制解调器跟踪里取帧、找 FSW、和我们发的帧逐比特比；用另一台电台的鉴频器量频偏；电脑上编译固件的发射部分和 `tx.py` 逐符号对比；`check_cac.py`：固件的接收部分收集群控制信道（CAC，#774） |
-| `py/sym_errors.py` | 固件接收（`c/test_core.c` 用 `NXDN_DEBUG` 编译，`NXDN_SYM_OUT`）的符号误码：CRC 通过的 SACCH、FACCH1 重新编码就是发的符号，逐个和判决前的软符号比；按发送电平列出判成什么、均值、标准差 |
-| `py/probe_l2.py` | 排查用：各种交织、打孔、抽头顺序的组合，看哪种和录音对得上 |
-| `data/` | 下载的规范 PDF 和录音，**不进仓库**（`.gitignore`）：`spec/NXDN-TS-1-*.pdf`（qsl.net/k/kb9mwr 的镜像）、`iq/NXDN48 IQ.wav`、`iq/NXDN96 IQ.wav`（sigidwiki.com 的 NXDN_IQ.zip） |
+| `py/demod.py` | IQ recording (48 kHz stereo wav) → FM discriminator → finds the frame sync word (FSW 0xCDF59) → each frame timed by itself, levels set by its FSW → `<wav>.frames.npy` |
+| `py/frames.py` | Descrambling (X⁹+X⁴+1, from 0x0E4 in each frame) → LICH (7 bits + even parity) → 4 VCH (72 bits, in the same bit order as DMR's AMBE+2 frames) → decoded to WAV with our vocoder (`vocoder/py`) |
+| `py/l2.py` | SACCH / FACCH1: deinterleaving, depuncturing, soft decision Viterbi (K=5, G1 = 1+D³+D⁴, G2 = 1+D+D²+D⁴), CRC6 / CRC12 (starting at all 1); layer 3 messages (VCALL, TX_REL, PROP_FORM). `python nxdn/py/l2.py` tests itself |
+| `py/tx.py` | Transmit side: AMBE frames + source / group / RAN → a conventional group call (preamble, first frame with two FACCH1 of VCALL, voice frames with the SACCH superframe, last frame with a non-superframe SACCH like the first and two FACCH1 of TX_REL) → scrambling → 4FSK (root raised cosine α=0.2 + a hold of one symbol) → 48 kHz IQ; noise (`--snr`) and a carrier offset (`--offset`) can be added |
+| `py/chip.py` | Analyses the symbols captured by the radio's physical layer (`p25_phy.py --dibits`, 4800 symbols/s) as NXDN48: levels in each block, both sampling phases, comparison symbol by symbol with the frames sent (`--reference`), LICH / SACCH / VCH |
+| `py/pi.py`, `py/pi_switch.py`, `py/run_alt.py`, `py/sweep.py` | The Raspberry Pi hotspot (Pi-Star + pistar-signal-gen): control over ssh (address and password only in the environment variables `PISTAR_HOST` / `PISTAR_PASS`), P25 / NXDN in turns, capturing on the radio meanwhile, sweeps of gain and deviation |
+| `py/radio_tx.py`, `py/radio_pair.py`, `py/chip96.py`, `py/patterns.py` | NXDN96 radio to radio: the firmware's `p25_phy_tx_test(..., 1)` sends the symbols in `p25_phy_tx_loop` in a loop; the receiver starts capturing first, the cable stays quiet while transmitting, and it is read afterwards; analysis at 4800 symbols/s; frames with simple patterns |
+| `py/tx_test.py`, `py/hs_sweep.py`, `py/hs_trace.py`, `py/hs_compare.py`, `py/tx_level.py`, `c/check_tx.py`, `c/check_cac.py` | Tests of the firmware's transmission: two radios, one sending and one receiving, by counters; a hotspot (MMDVMHost with NXDN) receiving us, parameters swept and its log read; frames taken from MMDVMHost's modem trace, FSW found, compared bit by bit with what we sent; deviation measured with the other radio's discriminator; the firmware's transmit code built on a computer and compared symbol by symbol with `tx.py`; `check_cac.py`: the firmware's receive code on the trunking control channel (CAC, #774) |
+| `py/sym_errors.py` | Symbol errors of the firmware's reception (`c/test_core.c` built with `NXDN_DEBUG`, `NXDN_SYM_OUT`): SACCH and FACCH1 with a right CRC, encoded again, are the symbols sent; each is compared with the soft symbol before the decision; by level sent, lists what it was taken for, mean and standard deviation |
+| `py/probe_l2.py` | For finding errors: combinations of interleave, puncturing and tap order, to see which fits the recording |
+| `data/` | The specifications' PDFs and recordings, **not in the repository** (`.gitignore`): `spec/NXDN-TS-1-*.pdf` (mirror at qsl.net/k/kb9mwr), `iq/NXDN48 IQ.wav`, `iq/NXDN96 IQ.wav` (NXDN_IQ.zip of sigidwiki.com) |
 
-## 用法
+## Use
 
 ```
 python nxdn/py/demod.py "nxdn/data/iq/NXDN48 IQ.wav" 2400
@@ -27,317 +27,236 @@ python nxdn/py/demod.py "nxdn/data/iq/NXDN96 IQ.wav" 4800
 python nxdn/py/frames.py "nxdn/data/iq/NXDN96 IQ.wav"
 ```
 
-输出 `<wav>.decoded.wav`（解出的声音）和 `<wav>.bit`（AMBE 帧，9 字节一帧，可以用 `vocoder/py/decode.py` 再看）。
+This gives `<wav>.decoded.wav` (the decoded sound) and `<wav>.bit` (AMBE frames, 9 bytes each, which `vocoder/py/decode.py` can read).
 
-## 规范里的要点（TS 1-A Ver.1.3）
+## From the specification (TS 1-A Ver.1.3)
 
-- 4FSK：dibit 01 → +3，00 → +1，10 → −1，11 → −3。NXDN48（4800 bps）2400 符号/秒，+3 = 1050 Hz；NXDN96（9600 bps）
-  4800 符号/秒，+3 = 2400 Hz。
-- 一帧 384 比特 = 192 符号（NXDN48 80 ms，NXDN96 40 ms）。语音帧：FSW 10 符号、LICH 8、SACCH 30、VCH 4 × 36。
-- FSW 之后的 182 个符号都加扰：PN 输出 1 的符号取反。寄存器 S8…S0 初值 0 1 1 1 0 0 1 0 0，输出 S0，S0 ⊕ S4 移入 S8
-  （另一种接法 LICH 也对，但语音全错）。
-- LICH：每比特一个符号（0 → +3，1 → −3），7 比特 + 前 4 比特的偶校验。常规系统的语音帧是 `1010 11 x`（x：0 电台发出，1 中继发出）。
-- EHR 语音：AMBE+2 3600/2450，每 20 ms 49 比特语音 + 23 比特纠错 = 72 比特。测试向量：1031 Hz 单音 `CEA8FE83ACC458200A`，
-  静音 `B9E881526173002A6B`（和 DMR 的静音帧相同）。
+- 4FSK: dibit 01 → +3, 00 → +1, 10 → −1, 11 → −3. NXDN48 (4800 bps) has 2400 symbols/s, +3 = 1050 Hz; NXDN96 (9600 bps) 4800 symbols/s, +3 = 2400 Hz.
+- A frame is 384 bits = 192 symbols (80 ms in NXDN48, 40 ms in NXDN96). Voice frames: FSW 10 symbols, LICH 8, SACCH 30, VCH 4 × 36.
+- The 182 symbols after the FSW are scrambled: those with a PN output of 1 are inverted. The register S8…S0 starts at 0 1 1 1 0 0 1 0 0, the output is S0, and S0 ⊕ S4 is shifted into S8 (the other way of connecting it gives a right LICH too, but all the voice wrong).
+- LICH: one symbol a bit (0 → +3, 1 → −3), 7 bits + even parity of the first 4. Voice frames of conventional systems are `1010 11 x` (x: 0 sent by a radio, 1 by a repeater).
+- EHR voice: AMBE+2 3600/2450, every 20 ms 49 bits of voice + 23 of error correction = 72. Test vectors: 1031 Hz tone `CEA8FE83ACC458200A`, silence `B9E881526173002A6B` (DMR's silence frame).
 
-## 现状
+## First steps on a computer
 
-- 2026-11-16：两段录音解码成功。NXDN48（中继）512 个语音帧，34 位纠错；NXDN96（直通）704 个语音帧，0 纠错。
-- 2026-11-16：SACCH / FACCH1 解码，CRC 几乎全部通过（NXDN48 SACCH 131/131、FACCH1 6/6；NXDN96 SACCH 349/353、FACCH1 346/350）。
-  NXDN48：VCALL 组呼 901 → TG 0，RAN 1，4800 EHR，明文，还有厂家 0x68 的 PROP_FORM（分 4 段，带文字 "REPEATER"）；
-  NXDN96：VCALL 组呼 2 → TG 0，RAN 0，9600 EHR。通话结束是 TX_REL。
-- SACCH 超帧：4 帧各带 18 比特，SR 的结构字段 11 / 10 / 01 / 00 依次是 1/4 … 4/4，拼成 72 比特（9 字节）的消息。
-- FACCH1：LICH 的偷帧标志（option 两位）说明哪一半是 FACCH1（11 都是语音，10 后半、01 前半、00 两半都是 FACCH1），
-  每个 FACCH1 占两个 VCH 的位置（72 符号）。
-- 2026-11-16：反向实验。`tx.py` 用录音里的 AMBE 帧生成 1234 → TG 9、RAN 1 的 NXDN48 / NXDN96 信号，`demod.py` + `frames.py`
-  解回来：LICH、SACCH、FACCH1 全部通过，语音帧逐比特相同。加噪声（信道带宽内）和 +300 Hz 频偏：
+- 2026-11-16: both recordings decode. NXDN48 (repeater) 512 voice frames, 34 bits corrected; NXDN96 (direct) 704 voice frames, 0 corrected.
+- 2026-11-16: SACCH / FACCH1 decoded, nearly every CRC right (NXDN48 SACCH 131/131, FACCH1 6/6; NXDN96 SACCH 349/353, FACCH1 346/350). NXDN48: VCALL group call 901 → TG 0, RAN 1, 4800 EHR, clear, and a PROP_FORM of manufacturer 0x68 (in 4 parts, with the text "REPEATER"); NXDN96: VCALL group call 2 → TG 0, RAN 0, 9600 EHR. Calls end with TX_REL.
+- SACCH superframe: 4 frames with 18 bits each; the structure field in SR, 11 / 10 / 01 / 00, is 1/4 … 4/4; together a message of 72 bits (9 bytes).
+- FACCH1: the LICH's steal flags (the two option bits) say which half is FACCH1 (11 all voice, 10 the second, 01 the first, 00 both); each FACCH1 takes the place of two VCH (72 symbols).
+- 2026-11-16: the other way round. `tx.py` makes NXDN48 / NXDN96 signals of 1234 → TG 9, RAN 1 from the recording's AMBE frames, and `demod.py` + `frames.py` decode them back: LICH, SACCH and FACCH1 all right, voice bit for bit the same. With noise (within the channel's bandwidth) and a +300 Hz offset:
 
-  | 信噪比 | NXDN48 | NXDN96 |
+  | SNR | NXDN48 | NXDN96 |
   |---|---|---|
-  | 20 dB | 全部通过 | 全部通过，语音 0 误码 |
-  | 12 dB | 全部通过，语音误码 0.9 % | 全部通过，0.13 % |
-  | 10 dB | 全部通过，1.8 % | 全部通过，0.5 % |
-  | 8 dB | 丢 1 帧（同步字没找到） | 丢 1 帧 |
-  | 6 dB | 丢不少帧，FACCH1 解不出 | 丢不少帧 |
+  | 20 dB | All right | All right, 0 voice errors |
+  | 12 dB | All right, voice errors 0.9 % | All right, 0.13 % |
+  | 10 dB | All right, 1.8 % | All right, 0.5 % |
+  | 8 dB | 1 frame lost (sync word not found) | 1 frame lost |
+  | 6 dB | Many frames lost, FACCH1 not decoded | Many frames lost |
 
-  8 dB 以下主要是同步字检测（相关度门限 0.9、没有按帧间隔预测）先失败，可以改进。语音误码从丢帧开始错位，表里只列到对齐的部分。
-- 还没做：用独立的解码器（比如 dsd-fme，只当黑盒工具用）核对 `tx.py` 的输出；电台上的物理层（HR_C7000 能否跑 2400 符号/秒）。
+  Below 8 dB it is mainly the sync detection that fails first (correlation threshold 0.9, no prediction by the frame interval) and could be improved. Voice errors are out of step from the first lost frame, so the table has only the aligned part.
 
-## 电台接收实验（2026-11-16 晚，HR_C7000 物理层，热点发 NXDN48 1031 Hz 测试信号）
+## Receiving with the radio's chip (evening of 2026-11-16, HR_C7000 physical layer, a hotspot sending the NXDN48 1031 Hz test signal)
 
-工具：`tools/debug/p25_phy.py capture` 加了 `--sync`（任意 48 比特同步图样）、`--gain`（`RF_MODE[23:16]`）、`--threshold`
-（`THRESHOLD_VALUE`）。实验用的固件把 `P25_PHY_BLOCKS` 改成了 160（4.8 秒，`src/services/p25_phy.h`，未提交，只为实验）。
+Tools: `tools/debug/p25_phy.py capture` got `--sync` (any 48-bit sync pattern), `--gain` (`RF_MODE[23:16]`) and `--threshold` (`THRESHOLD_VALUE`). The firmware for these tests had `P25_PHY_BLOCKS` at 160 (4.8 s, `src/services/p25_phy.h`, not committed, just for the tests).
 
-- **能解出来**：芯片按 4800 符号/秒采样，NXDN48 每个符号采两次，取其中一个相位就是 NXDN 符号。先用 P25 同步锁住（热点交替发
-  P25 / NXDN，`run_alt.py`），再把 `RF_MODE[23:16]`（af_recv_ctrl，手册说只用于 AF 模式，实际在中频模式也起作用）从 DMR 的
-  0x26 调到 **0x36**：符号错误约 2 %（幅度 4.5 %），LICH、SACCH CRC 全对，VCH 正好是 1031 Hz 向量 `cea8fe83acc458200a`。
-- 增益 0x26（DMR 原值）时 NXDN48 的 ±3（1050 Hz）大多被判成 ±1：正负号对，幅度错，语音解不了。
-- `THRESHOLD_VALUE` 是同步检测门限（手册：[28:24] 比值门限 9、[23:16] 低门限、[15:8] 高门限 0x78、[7:0] sig_cor_value 0x6F），
-  不是四电平判决门限。DMR 值下 NXDN 图样（同步字 + LICH 前 2 个符号，每个重复一次：`F0F5FF55A5F5`）不触发；**0x0140402F**
-  时 NXDN 图样触发、随意的错误图样不触发。
-- **没解决**：用 NXDN 图样锁定后，所有符号整体下偏一个电平（+3→+1、+1→−1、−1→−3），和热点频率（0 / +200 / +360 Hz）无关，
-  4 次都一样；用 P25 锁定、或门限放很宽碰巧锁在随机数据上时，有时好有时坏。像是芯片锁定时用同步段估的直流 / 电平基准和
-  NXDN48 不合。还要试：锁定后再改增益、`SIG_CENTER` 的接收偏置、`RX_IF_FREQ`（0xBB800，单位 Hz）微调、不同的同步图样
-  （只用外侧 ±3 符号）、锁定后读 `PHASE_OUT`。
-- 热点：Pi-Star 配置里 TXOffset = 360 Hz；pistar-signal-gen 发射时不加这个补偿。ssh 上 sudo 一来一回 4–5 秒，掐时间的实验
-  用交替发射（`pi_switch.py` 每段之间先回空闲、等 TX 关掉，板子才会按新模式重新设调制）。
-- 抓到的数据在 `nxdn/data/radio/`（不进仓库）：`cap_alt*` / `sw_*`（P25 锁定）、`self*` / `lock*`（NXDN 门限锁定）。
+- **It can be decoded**: the chip samples at 4800 symbols/s, so each NXDN48 symbol is sampled twice, and one of the two phases gives the NXDN symbols. Locked first with P25's sync (the hotspot sending P25 / NXDN in turns, `run_alt.py`), and with `RF_MODE[23:16]` (af_recv_ctrl; the manual says it is only for AF mode, but it works in IF mode too) from DMR's 0x26 to **0x36**: about 2 % of symbol errors (4.5 % in amplitude), LICH and SACCH CRC all right, and the VCH exactly the 1031 Hz vector `cea8fe83acc458200a`.
+- With a gain of 0x26 (DMR's) most of NXDN48's ±3 (1050 Hz) are taken for ±1: signs right, amplitudes wrong, voice can't be decoded.
+- `THRESHOLD_VALUE` is the sync detection threshold (manual: [28:24] ratio threshold 9, [23:16] low threshold, [15:8] high threshold 0x78, [7:0] sig_cor_value 0x6F), not that of the four levels. With DMR's value the NXDN pattern (sync word + first 2 LICH symbols, each repeated: `F0F5FF55A5F5`) doesn't trigger; with **0x0140402F** it does, and arbitrary wrong patterns don't.
+- **Not solved**: once locked with the NXDN pattern every symbol is one level low (+3→+1, +1→−1, −1→−3), whatever the hotspot's frequency (0 / +200 / +360 Hz), 4 times of 4; locked with P25, or on random data with a wide threshold, it is sometimes good and sometimes bad. As if the DC / level reference estimated in the sync when locking didn't suit NXDN48. Still to try then: changing the gain after locking, `SIG_CENTER`'s receive offset, fine tuning `RX_IF_FREQ` (0xBB800, in Hz), other sync patterns (outer ±3 only), reading `PHASE_OUT` after locking.
+- Hotspot: TXOffset = 360 Hz in Pi-Star's configuration; pistar-signal-gen transmits without that correction. sudo over ssh takes 4–5 s there and back, so timed tests use alternating transmissions (`pi_switch.py` goes back to idle between pieces and waits for TX off, or the board doesn't set up its modulation for the new mode).
+- Captures are in `nxdn/data/radio/` (not in the repository): `cap_alt*` / `sw_*` (locked by P25), `self*` / `lock*` (locked by NXDN with the threshold).
 
-## 电台对电台 NXDN96（2026-11-17）
+## NXDN96 radio to radio (2026-11-17)
 
-- 先做 NXDN96（4800 符号/秒，和芯片原生速率一样，不用重复采样）。热点（MMDVM）只发 NXDN48，所以发射端用另一台 DM-32：
-  固件加了物理层发射的循环模式（`p25_phy_tx_loop`，768 符号），频偏是芯片自己的（+3 = 1944 Hz，真 NXDN96 是 2400 Hz）。
-- 两个坑：① 两台挨着、50 mW 发射时，射频窜进接收那台的写频线，串口乱码、调用失败——发射期间写频线不能通信
-  （`radio_pair.py`：先让接收端开始抓，再发，发完再读）；② 接收省电（`settings.eco_level`，默认 1，空闲 10 秒后开关接收机）
-  打乱物理层接收：实验时写 0（`settings` + 0x65），做完改回 1。
-- **关键发现**：芯片锁定时，按同步段里**实际收到的信号**估直流 / 电平基准，而且把同步段当成全是 ±3。DMR、P25 的同步字只有 ±3，
-  没事；NXDN 的同步字有 ±1，锁在「同步字 + LICH + SACCH」上，之后所有电平下偏半格（+3→+1 26 %、−1→−3 34 %）。
-  同步寄存器里把 ±1 写成 ±3 也一样（估计用的是实际信号）。验证：自制帧里放 24 个只有 ±3 的符号做同步，锁定后符号错误 1.08 %。
-- **能用的办法**：常规通话开头的**前导**（12 个符号 0x5775FD，全是 ±3）+ 同步字 + LICH 前 2 个符号做同步图样
-  （测试帧：`5775FDCDF59D`）：符号错误 2.68 %，LICH 59/59，SACCH CRC 57/59，VCH 224/236 正好是 1031 Hz 向量。只能在通话开头锁定
-  （之后物理层一直连续出数据），中途加入的通话还锁不上。
-- 下一步：真 NXDN96 的频偏（2400 Hz，接收增益相应调低，约 0x1F）；NXDN48 用同样的前导思路（前导在 2400 符号/秒下每个符号重复
-  两次，正好 24 个）；中途加入；固件里的接收（解帧、声码器播放）。
+- NXDN96 first (4800 symbols/s, the chip's own rate, without repeated samples). The hotspot (MMDVM) sends only NXDN48, so the transmitter was another DM-32: the firmware got a loop mode for the physical layer (`p25_phy_tx_loop`, 768 symbols), with the chip's own deviation (+3 = 1944 Hz; real NXDN96 is 2400 Hz).
+- Two pitfalls: ① with both side by side, 50 mW of RF get into the receiver's cable, garbling the serial port and failing calls: the cable can't be used while transmitting (`radio_pair.py` starts the receiver's capture, then transmits, then reads); ② receive power saving (`settings.eco_level`, 1 by default, switching the receiver on and off after 10 s idle) upsets physical layer reception: write 0 for tests (`settings` + 0x65) and 1 afterwards.
+- **The key finding**, as it was understood then: when it locks, the chip estimates the DC / level reference from the **signal really received** in the sync and takes the whole sync for ±3. DMR's and P25's sync words are all ±3; NXDN's has ±1, and locked on "sync word + LICH + SACCH" every level after it is half a step low (+3→+1 26 %, −1→−3 34 %). Writing the ±1 as ±3 in the sync registers is the same (the estimate uses the real signal). Check: with 24 symbols of ±3 only as the sync in home-made frames, 1.08 % of symbol errors after locking.
+- **What works**: the **preamble** at the start of a conventional call (12 symbols, 0x5775FD, all ±3) + the sync word + the first 2 LICH symbols as the sync pattern (test frame: `5775FDCDF59D`): 2.68 % of symbol errors, LICH 59/59, SACCH CRC 57/59, 224/236 VCH exactly the 1031 Hz vector. It locks only at the start of a call (then the physical layer keeps giving data); a call joined midway can't be locked.
 
-## 同步窗口的实验（2026-11-17 白天，电台对电台 NXDN96，自制帧）
+## Tests with the sync window (day of 2026-11-17, NXDN96 radio to radio, home-made frames)
 
-- 「芯片把同步段当成全 ±3 来估计」的推测**不对**：窗口里任意位置放 ±1（W2–W5、末尾、开头、照帧头的位置）锁定后都 100 % 正确。
-- 「芯片锁偏位置」也不对：真实帧头锁定时，锁定块同步位置上的符号正负号都对，只是**整体下偏一个电平**——锁定时估出的电平基准
-  偏了。和内容有关：真实帧头的 24 个符号放到同步字之后照样坏；二分到第 0、7、10、11、12 位**共同**作用（单独换哪一半都好）；
-  旁瓣、按半求和都解释不了，芯片内部怎么估的反推不出来。
-- 其他排除的：±1 在寄存器里的编码（00 = +1、10 = −1 是对的，对调就锁不上）；`RF_MODE[25]` phase_avg_en、[31]/[29]；放宽门限
-  （锁在随机数据上，锁定块的已知符号只对 1–9 / 18）；发射块开头的毛病（循环 768 不是 144 的倍数，位置会漂）。
-- 注意：`RF_MODE` 在 DM-32 上是 0x03269860，`af_mode`（[24]）= 1，用的是 AF 模式，所以 `af_recv_ctrl` 增益起作用。
-- 工具陷阱：`p25_phy.py` 按 `RX_TYPE_INFO[1:0]` 还原每块的顺序，改动块记录（type / us2）会让还原全错。锁对时，NXDN96 的图样每 4 块
-  在同步位置再出现一次（类型 2），80 块里 20 块；锁偏时只有锁定块是类型 2。
-- 能用的：**前导**锁定（标准里常规信道每次发射开头都有，全是 ±3）。锁定后物理层一直连续出数据，整个通话不用再锁；中途加入还没解决。
+- The guess that "the chip takes the whole sync for ±3" is **wrong**: with ±1 anywhere in the window (W2–W5, the end, the start, the header's positions) all is 100 % right after locking.
+- "The chip locks in the wrong place" is wrong too: locked on a real frame header, the signs at the sync's place in the locked block are all right, only everything is **one level low**: the reference estimated when locking is off. It depends on the content: the header's 24 symbols placed after the sync word are as bad; bisecting, bits 0, 7, 10, 11 and 12 act **together** (changing either half cures it); neither sidelobes nor half sums explain it, and how the chip estimates it can't be worked out from outside.
+- Also ruled out: the coding of ±1 in the registers (00 = +1, 10 = −1 is right; swapped it doesn't lock); `RF_MODE[25]` phase_avg_en, [31]/[29]; a wide threshold (it locks on random data, with 1–9 of 18 known symbols right in the locked block); trouble at the start of transmit blocks (the loop's 768 isn't a multiple of 144, so the place drifts).
+- Note: `RF_MODE` on the DM-32 is 0x03269860, with `af_mode` ([24]) = 1, AF mode, which is why the `af_recv_ctrl` gain works.
+- A trap in the tools: `p25_phy.py` puts each block back in order by `RX_TYPE_INFO[1:0]`; changing the block records (type / us2) makes it all wrong. When locked right, NXDN96's pattern is at the sync's place again every 4 blocks (type 2), 20 of 80 blocks; locked wrong, only the locked block is type 2.
+- What works: locking on the **preamble** (in the standard, at the start of every transmission on conventional channels, all ±3). Then the physical layer keeps giving data for the whole call; joining midway isn't solved.
 
-## NXDN48 从热点直接锁定 / 软件解调的尝试（2026-11-17 下午）
+## Locking NXDN48 from a hotspot / first try in software (afternoon of 2026-11-17)
 
-- 热点（MMDVM_HS）发射开头有长前导 +3 +3 −3 −3（`55FF55FF55FF` = 每个符号重复两次后的图样能锁上）。但长前导经过成形接近
-  600 Hz 正弦，芯片从它定不准采样时刻：锁定后最好一次（增益 0x36）正负号错误 5.5 %、幅度 9.4 %，不稳定。5775FD 图样锁不上。
-- 参考 DM32-nxdn-p25（GPL-3.0，只看了文档 `docs/nxdn-modem.md`、`docs/modem.md`，没有看代码）：它的思路是**不用芯片的 4FSK
-  解调器**，电台处在 FM，FD6818 的平坦鉴频输出（0x2B = 0x0700 关掉 300 Hz 高通、3 kHz 低通、去加重）进 HR_C7000，CPU 读 8 kHz
-  录音，软件做匹配滤波、Gardner 定时、电平 / 直流跟踪、两种极性找 FSW。
-- 我们试了 HR_C7000 的「模拟接收录音」（手册：`WORK_MODE` bit 7 FM，RX RAM 0x160004E0 – 0x160008DF 两个半区各 256 个 16 位采样，
-  `FM_ADDR_SW`（0x56C）指出可读的一半；固件实验函数 `nxdn_af_capture()`，`nxdn/py/af_capture.py`、`af_demod.py`）：
-  - 录音的两个半区接得上（乒乓读法对），但数据只有约 8 位精度（低字节为 0）。
-  - FD6818 用 DMR 设置（0x50 = 0xBB20）时 FM 录音没有输入（只有每 64 ms 一个冲激经带通的振铃）；电台切 FM、0x2B 改 0x0700、
-    `FM_BANDWIDTH` 0x0F（关带通、预加重）后有输入，但 `fm_dev_coef_r`、`af_recv_ctrl` 怎么调都只有几到二十几个量化台阶，
-    频谱是平的噪声，看不到 4FSK。FD6818 的鉴频信号从哪个脚、什么设置送进 HR_C7000 的 FM 录音，还没弄清。
-- 调试接口的 FD6818 读写（`'D' 'r'`）没实现；用 `x` 调 `fd6818_read` / `fd6818_write` 可以。
+- The hotspot (MMDVM_HS) starts with a long preamble +3 +3 −3 −3 (the pattern `55FF55FF55FF`, each symbol repeated, locks). But shaped, it is nearly a 600 Hz sine and the chip can't tell the sampling instant from it: at best (gain 0x36) 5.5 % of signs and 9.4 % of amplitudes wrong, and not stable. The 5775FD pattern doesn't lock.
+- DM32-nxdn-p25 (GPL-3.0; only its documents `docs/nxdn-modem.md` and `docs/modem.md` were read, not its code) **doesn't use the chip's 4FSK demodulator**: with the radio in FM, the FD6818's flat discriminator output (0x2B = 0x0700 turns off the 300 Hz high-pass, the 3 kHz low-pass and the de-emphasis) goes into the HR_C7000, the CPU reads an 8 kHz recording, and software does the matched filter, Gardner timing, level / DC tracking and the FSW search in both polarities.
+- We tried the HR_C7000's "analogue receive recording" (manual: `WORK_MODE` bit 7 FM; RX RAM 0x160004E0 – 0x160008DF, two halves of 256 16-bit samples each; `FM_ADDR_SW` (0x56C) says which half can be read; the firmware's test function `nxdn_af_capture()`, `nxdn/py/af_capture.py`, `af_demod.py`):
+  - The two halves join up (the ping-pong reading is right), but the data have only about 8 bits of precision (low byte 0).
+  - With the FD6818 set for DMR (0x50 = 0xBB20) the FM recording has no input (just a ringing impulse every 64 ms); with the radio in FM, 0x2B at 0x0700 and `FM_BANDWIDTH` 0x0F (band-pass and pre-emphasis off) there is input, but whatever `fm_dev_coef_r` and `af_recv_ctrl` say it is only a few to twenty-odd steps of flat noise, without 4FSK. From which pin and with which settings the FD6818's discriminator reaches the recording wasn't clear yet.
+- Reading and writing the FD6818 from the debug interface (`'D' 'r'`) isn't there; calling `fd6818_read` / `fd6818_write` with `x` works.
 
-## NXDN48 用软件解出来了（2026-11-17 傍晚，FM 录音通路）
+## NXDN48 decoded in software (evening of 2026-11-17, the FM recording path)
 
-思路参考 DM32-nxdn-p25 的文档（只看文档）：不用芯片的 4FSK 解调器，取鉴频音频在软件里解调。在我们这里能用的组合：
+The idea is from the documents of DM32-nxdn-p25 (documents only): leave the chip's 4FSK demodulator out and demodulate the discriminator audio in software. The combination that works here:
 
-- **FD6818 保持 DMR 设置**（0x50 = 0xBB20：把平坦的鉴频基带送进 HR_C7000；0x2B = 0x0700）。电台切 FM 时 HR_C7000 的
-  FM 录音里**没有** FD6818 的音频（1 kHz FM 单音测试：录不到）。
-- HR_C7000 临时切 FM 录音（`WORK_MODE` 0x80），**`FM_BANDWIDTH` 0x1F**（bit 6 带通关，bit 4 去加重开）。0x5F 在 300 Hz 以下
-  陡峭切掉（200 Hz 低约 70 dB），4FSK 不能用；bit 4 关的（0x0F、0x4F）噪声淹没信号。`FM_DEV_COEF` 用 0x40A25（系数 0x0A）。
-- 录音：RX RAM 0x160004E0，两个半区各 256 个采样，**16 位大端**（1 kHz 单音按大端读 80 % 纯，小端 13 %），8 kHz；
-  `FM_ADDR_SW`（0x56C）指出可读的半区。切换后先等 0.6 s：FM 通路的隔直从很远处回来要约 0.3 s。
-- 抓取期间 `dmr_sound.c` 会按 `p25_phy_work_mode` 改回 `WORK_MODE`：抓取函数临时把它设成 FM（修好后 1200 Hz 单音 5/6 次 100 % 纯）。
-- 软件：8 kHz → 24 kHz，**反去加重**（x + τ·dx/dt，τ ≈ 530–750 µs），低通，按 FSW 找帧（两种极性、20 个相位），每帧按 FSW
-  定时、定电平（`af_demod.py --tau 750`）。
-- 结果（热点 NXDN48 1031 Hz 测试信号，−66 dBm）：符号正负号错误 3.1 %，幅度 5 %，11 帧里 SACCH CRC 10，语音帧 40/44 正好是
-  1031 Hz 向量。有一次 τ ≥ 750 µs 时选错了相位 / 极性（解调脚本的选法要改）。
-- 工具：固件 `nxdn_af_capture()`（p25_phy.c，`nxdn_af_settle_ms`、`nxdn_af_rewrites`），`af_capture.py`、`af_demod.py`、
-  `fm_response.py`（另一台电台发 FM 单音量频率响应）、`fm_sweep.py`。测试频率用 UHF（VHF 有电脑干扰）。
-- 还要做：录音偶尔整段是常数（第一次抓取常这样）；更好的匹配滤波 + Gardner 定时；去加重时间常数精确测出来；NXDN96 走同一条路；
-  移到固件里实时做（8 kHz 采样的中断 / 任务，整数运算）。
+- **The FD6818 stays set for DMR** (0x50 = 0xBB20: flat discriminator baseband into the HR_C7000; 0x2B = 0x0700). With the radio in FM, the FD6818's audio is **not** in the HR_C7000's FM recording (tested with a 1 kHz FM tone).
+- The HR_C7000 goes to FM recording for the time (`WORK_MODE` 0x80), **`FM_BANDWIDTH` 0x1F** (bit 6 band-pass off, bit 4 de-emphasis on). 0x5F cuts sharply below 300 Hz (about 70 dB at 200 Hz), useless for 4FSK; with bit 4 off (0x0F, 0x4F) noise drowns the signal. `FM_DEV_COEF` 0x40A25 (coefficient 0x0A).
+- Recording: RX RAM 0x160004E0, two halves of 256 samples, **16-bit big endian** (a 1 kHz tone is 80 % pure read as big endian, 13 % as little), 8 kHz; `FM_ADDR_SW` (0x56C) says which half can be read. Wait 0.6 s after changing: the FM path's DC blocking takes about 0.3 s to come back from far away.
+- During a capture `dmr_sound.c` sets `WORK_MODE` back by `p25_phy_work_mode`; the capture function sets that to FM for the time (then a 1200 Hz tone was 100 % pure 5 times of 6).
+- Software: 8 kHz → 24 kHz, **de-emphasis undone** (x + τ·dx/dt, τ ≈ 530–750 µs), low-pass, frames by the FSW (both polarities, 20 phases), timing and levels of each frame by its FSW (`af_demod.py --tau 750`).
+- Result (the hotspot's NXDN48 1031 Hz test signal, −66 dBm): 3.1 % of signs and 5 % of amplitudes wrong, SACCH CRC right in 10 of 11 frames, 40/44 voice frames exactly the 1031 Hz vector. Once, with τ ≥ 750 µs, the wrong phase / polarity was picked (the script's choice had to change).
+- Tools: the firmware's `nxdn_af_capture()` (p25_phy.c, `nxdn_af_settle_ms`, `nxdn_af_rewrites`), `af_capture.py`, `af_demod.py`, `fm_response.py` (another radio sends FM tones to measure the frequency response), `fm_sweep.py`. Test on UHF (VHF has interference from the computer).
 
-## 热点做基准：DMR 对照 NXDN48（2026-11-17 晚，hs_ab.py）
+## A hotspot as the reference: DMR against NXDN48 (evening of 2026-11-17, hs_ab.py)
 
-- 热点发 DMR 测试信号（TS1），芯片按 DMR 同步抓物理层：6 个语音突发 0 比特错误（`dmr_check.py`），80 块里 40 块重新同步。
-  抓取 / 还原工具可靠。
-- 同一环境改发 NXDN48：真实帧头图样 `F0F5FF55A5F5` 锁定，符号错误 38–45 %；热点频偏 −400 / 0 / +400 Hz 结果一样（芯片直流跟踪没问题）。
-- 自制 NXDN48 帧（`hs_ab.py`）：FSW 后放 12 个符号做同步（重复采样后正好 48 位），帧剩下的是电平阶梯。同步段只有 ±3 时符号错误
-  仍有约 24 %，所以不是同步字长度的问题。
-- 错误的样子每次锁定都不一样：增益 0x2E 时正半边被压（+3→+1），0x32 / 0x36 时负半边被压（−3→−1），真实帧头锁定时 +3 会翻成 −3。
-  也就是锁定那一刻估出的电平基准 / 判决门限每次不同，之后很少重新同步（80 块里 1–10 块，DMR 是 40 块），错的基准就一直用下去。
-- 原因判断：芯片的匹配滤波、定时恢复、电平估计都是按 4800 符号/秒的 DMR / P25 设计的。NXDN48 是 2400 符号/秒，一半采样点落在符号
-  过渡上，估计有偏，而且只在锁定时估一次。NXDN48 走芯片物理层这条路不可靠，**接收走 FM 录音 + 软件解调**（已经做到约 3 % 符号错误）。
+- With the hotspot sending the DMR test signal (TS1) and the chip capturing the physical layer by DMR's sync: 0 bit errors in 6 voice bursts (`dmr_check.py`), 40 of 80 blocks synced again. The capture and reordering tools can be trusted.
+- NXDN48 in the same place: locked with the real header's pattern `F0F5FF55A5F5`, 38–45 % of symbol errors, the same with the hotspot −400 / 0 / +400 Hz off (the chip's DC tracking is fine).
+- Home-made NXDN48 frames (`hs_ab.py`): 12 symbols after the FSW as the sync (exactly 48 bits once repeated), the rest of the frame a staircase of levels. Even with only ±3 in the sync there are about 24 % of symbol errors, so the length of the sync word isn't the problem.
+- The errors look different at each lock: with gain 0x2E the positive half is squeezed (+3→+1), with 0x32 / 0x36 the negative one (−3→−1), and locked on a real header +3 can flip to −3. The level reference / thresholds estimated at the moment of locking differ each time, and as it seldom syncs again (1–10 of 80 blocks, DMR 40), the wrong ones stay.
+- What we take as the cause: the chip's matched filter, timing recovery and level estimate are made for DMR / P25 at 4800 symbols/s. NXDN48 is 2400, half the samples fall on transitions, the estimate is biased and made only once. The chip's physical layer isn't reliable for NXDN48: **reception goes by FM recording + software demodulation** (about 3 % of symbol errors by then).
 
-### 从 DMR 一步步变到 NXDN48（dev_sweep.py、dmr_ab.py、hs_ab.py）
+### From DMR to NXDN48 step by step (dev_sweep.py, dmr_ab.py, hs_ab.py)
 
-- **陷阱**：`p25_phy.py capture` 之后电台的普通 DMR 接收不再工作（换增益 / 同步寄存器后没恢复），之后的抓取也受影响。现在每次抓之前
-  重启电台（`dev_sweep.fresh()`，重启后 eco 要重新关）。本节之前那些"频偏无关"、"增益 0x36"的结论都是在这种状态下得到的，不可信。
-- 热点 DMR，每次只改一个变量，芯片用 DMR 同步：
-  - 载荷每个符号重复两次（2400 符号/秒）：0 误码 → **速率不是问题**。
-  - 发射电平（调制频偏）128 / 115：0 误码；100 / 85 / 70：普通 DMR 也收不到，物理层锁不上 → **芯片对调制频偏只容忍约 10 %**。
-  - 加增益补偿（`RF_MODE[23:16]`）：电平 100 → 0x2C，85 → 0x32，70（≈ NXDN48 频偏）→ 0x42 – 0x4C 都是 0 误码。
-  - 重复两次的载荷 + 电平 70 + 增益 0x46：0 误码。
-- 频偏标准值：DMR ±1944 / ±648 Hz，P25 ±1800 / ±600（93 %），NXDN48 ±1050 / ±350（54 %），NXDN96 ±2400 / ±800（123 %）。
-- 回到 NXDN48（增益 0x46）：正负号错误降到 2–6 %，但还有一侧电平错一格，方向随每次锁定变化，频率改 ±360 Hz 没有规律
-  （每个条件只抓了一次，需要重复测方差）。和上面 0 误码的 DMR 情况相比，剩下的不同：同步图样（重复采样的 NXDN 图样 vs DMR 原生
-  同步字）、重新同步频率（DMR 空闲时隙每 60 ms 一次数据同步，80 块里 40 块；NXDN 1–10 块）、热点 NXDN 的成形滤波。
-- 第 1 步（重复 4 次，增益 0x46）：outer 符号错误 18–26 %，fswlich 24–31 %，正负号错误 2–7 %；80 块里通常只有 1 块重新同步。
-- 第 2 步：一帧 3 个图样（每 128 个芯片符号）没有改善（20–54 %）。图样严格每 144 个芯片符号（一个 30 ms 块）出现一次（`outerP`，
-  3 帧一个循环）：符号错误 **4.7 % / 14.8 % / 5.6 %**，正负号错误 0.1–1 %。剩下的主要是 −3 → −1（15 %）。但重新同步的块数
-  （类型 2）有时 1、有时 80，和误码没有对应关系，所以"必须按 30 ms 重新同步"还不能下结论。P25 的 LDU 864 符号正好是 144 的 6 倍。
+- **A trap**: after `p25_phy.py capture` the radio's normal DMR reception no longer works (gain / sync registers not restored), and later captures suffer too. Now the radio restarts before each capture (`dev_sweep.fresh()`; eco has to be turned off again). The earlier conclusions such as "the offset doesn't matter" and "gain 0x36" were reached in that state and can't be trusted.
+- The hotspot's DMR, one variable at a time, the chip with DMR's sync:
+  - each payload symbol repeated (2400 symbols/s): 0 errors → **the rate isn't the problem**.
+  - transmit level (deviation) 128 / 115: 0 errors; 100 / 85 / 70: not even normal DMR is received, the physical layer doesn't lock → **the chip stands only about 10 % of deviation error**.
+  - with the gain making up for it (`RF_MODE[23:16]`): level 100 → 0x2C, 85 → 0x32, 70 (≈ NXDN48's deviation) → 0x42 – 0x4C, all 0 errors.
+  - repeated payload + level 70 + gain 0x46: 0 errors.
+- Standard deviations: DMR ±1944 / ±648 Hz, P25 ±1800 / ±600 (93 %), NXDN48 ±1050 / ±350 (54 %), NXDN96 ±2400 / ±800 (123 %).
+- Back to NXDN48 (gain 0x46): wrong signs down to 2–6 %, but one side is still a step off, in a direction that changes at each lock and without a pattern at ±360 Hz (each condition captured just once; the spread would need repeats). What is left different from the DMR case with 0 errors: the sync pattern (repeated NXDN against DMR's own), how often it syncs again (in DMR's idle slots every 60 ms, 40 of 80 blocks; NXDN 1–10), and the shaping filter of the hotspot's NXDN.
+- Step 1 (repeated 4 times, gain 0x46): outer symbols 18–26 % wrong, fswlich 24–31 %, signs 2–7 %; usually only 1 of 80 blocks synced again.
+- Step 2: 3 patterns a frame (every 128 chip symbols) were no better (20–54 %). With the pattern exactly every 144 chip symbols (a 30 ms block; `outerP`, a cycle of 3 frames): **4.7 % / 14.8 % / 5.6 %** of symbol errors, signs 0.1–1 %, the rest mainly −3 → −1 (15 %). But the number of blocks synced again (type 2) was sometimes 1 and sometimes 80, unrelated to the errors, so "it has to sync every 30 ms" can't be concluded. P25's LDU of 864 symbols is exactly 6 times 144.
 
-## FM 录音通路的稳定性（2026-11-17 晚，`af_stability.py`）
+## Stability of the FM recording path (evening of 2026-11-17, `af_stability.py`)
 
-- 热点 NXDN48 1031 Hz 测试信号，`FM_BANDWIDTH` 0x1F，反去加重 τ = 600 µs。每次重启电台：**10/10** 次录音正常（没有整段常数），
-  正负号错误 0.2 – 4.1 %，LICH 全对，SACCH CRC 104/106，语音帧 405/432 是 1031 Hz 向量。不重启连续录：**6/6** 正常，0.8 – 3.7 %。
-- 以前"偶尔整段是常数"多半是物理层抓取弄乱了接收状态（当时没有每次重启）。
-- 误码在 0.2 % 和 4 % 之间来回，是软件解调的问题（每帧只按 FSW 定时、定电平），下一步：匹配滤波、Gardner 定时、电平跟踪。
-- **更正**：那 0.2 – 4 % 的误码全部来自录音末尾那一帧不完整（录音在帧中间结束，后半帧是垃圾）。`af_demod.py` 改成只解完整的帧后，
-  10 段录音 98 帧：正负号错误 0 – 0.1 %，LICH、SACCH CRC 全对，语音帧 392/392 中 391 是 1031 Hz 向量。`af_eq.py analyse`：
-  按已知符号拟合后噪声 rms 0.35（电平间隔 2），帧内各位置都没有成片的错误；每帧的直流偏移在 +220 … +430 之间变（FSW 定偏移够用）。
-  强信号（−66 dBm）下现在的软件解调已经够用，不用先做 Gardner / 均衡。
+- The hotspot's NXDN48 1031 Hz signal, `FM_BANDWIDTH` 0x1F, de-emphasis undone with τ = 600 µs. Restarting the radio each time: **10/10** recordings normal (none constant), 0.2 – 4.1 % of wrong signs, LICH all right, SACCH CRC 104/106, 405/432 voice frames the 1031 Hz vector. Without restarting: **6/6** normal, 0.8 – 3.7 %.
+- The earlier "sometimes the whole recording is constant" was probably physical layer captures leaving reception in a bad state.
+- **Correction**: those 0.2 – 4 % all came from the incomplete frame at the end of the recording. With `af_demod.py` decoding only whole frames, 98 frames in 10 recordings: 0 – 0.1 % of wrong signs, LICH and SACCH CRC all right, 391 of 392 voice frames the 1031 Hz vector. `af_eq.py analyse`: noise of 0.35 rms after fitting the known symbols (levels 2 apart), no runs of errors anywhere in the frame; each frame's DC between +220 and +430 (setting it by the FSW is enough). For strong signals (−66 dBm) this demodulator was good enough, with no need of Gardner or an equaliser first.
 
-## 固件里的 NXDN48 接收（2026-11-17 晚，能出声）
+## NXDN48 reception in the firmware (evening of 2026-11-17, with sound)
 
-- 信道模式 NXDN（`CODEPLUG_MODE_NXDN` 6，写频数据里存成数字信道 + `opendmr_mode` 0xA5），模式键在 P25 之后。
-- 通路：FD6818 保持 DMR 设置，HR_C7000 切 FM 录音（`afrec_start()` / `afrec_read()`，p25_phy.c：`WORK_MODE` 0x80，
-  `FM_BANDWIDTH` 0x1F，`FM_DEV_COEF` 0x40A25，DMR 的中断处理让开）→ `nxdn_core.c`（解调、找帧、解帧）→ `nxdn_radio.c`
-  （通话、主叫 / 组号 / RAN 显示、最近呼叫）→ 我们的 AMBE+2 解码器 → 提示音 FIFO 播放（调制解调器一直在 FM，不能用 DMR 的播放通路）。
-- **CPU 没有浮点单元**（浮点乘法约 1.6 µs，整数乘加 0.03 µs）：`nxdn_core.c` 全部定点（采样 int32，时间 Q12，符号 Q8），
-  只有低通滤波器系数在初始化时用一次浮点。接收时整体约 18 % CPU（AMBE 解码每帧约 2.7 ms）。
-- 找帧：FSW 相关度 > 0.85 后再看满一帧，留 3 个候选，逐个试解，LICH 和 SACCH CRC 都过的才锁定（测试信号帧尾的 10 个符号
-  和 FSW 几乎一样，只看相关度会早锁 10 个符号）；都不过就不锁（噪声里常有像 FSW 的 10 个符号）。通话必须从 SACCH 或 FACCH1
-  CRC 通过的帧开始。
-- **播放**：提示音 FIFO 每 1 ms 最多写一块（16 个样本）。一次连写几块会写溢出（"满"标志来得晚），丢样本，声音抖动、有冲击声。
-  预缓冲 6 帧（语音每 80 ms 来 4 帧）。
-- 实测（热点发 DVSI r33 `clean.bit` 74 秒）：每秒 12.5 帧全收，SACCH 全过；语音帧误码约 1.4 %（`vch_check.py`），8 % 的帧
-  错 3 位以上，听感可以。以后可改进：均衡 / 匹配滤波（`tap_grab.py` 抓接收录音，`tap_ber.py` 在电脑上量误码）。
-- 我们自己的 AMBE 编码器编 THCHS-30 D11 那段时有冲击声（电脑上解码也有）：测试语音用 DVSI 编好的帧。
-- 工具：`nxdn/c/run.py`（电脑上编译 `nxdn_core.c` 跑录音）、`nxdn_stats.py`（计数器）、`vch_check.py`、`tap_grab.py`、
-  `tap_ber.py`、`make_voice.py`（WAV / .bit → 热点帧文件）、`flash_play.py`（AMBE 帧写进 flash 调试区 0x410000 循环播放，
-  测解码和播放通路；DMR ID 数据库在 0x5AF000 – 0x8FF000，别碰）。
-- 还要做：按键提示音和 NXDN 语音共用 FIFO；NXDN 下省电关着（发射、RAN 过滤、CPS 支持、底栏 6.25K 见下面两节）。
+- Channel mode NXDN (`CODEPLUG_MODE_NXDN` 6, stored in the codeplug as a digital channel + `opendmr_mode` 0xA5), after P25 on the mode key.
+- Path: FD6818 set for DMR, HR_C7000 in FM recording (`afrec_start()` / `afrec_read()`, p25_phy.c: `WORK_MODE` 0x80, `FM_BANDWIDTH` 0x1F, `FM_DEV_COEF` 0x40A25, DMR's interrupt handling out of the way) → `nxdn_core.c` (demodulation, sync, frames) → `nxdn_radio.c` (call, source / group / RAN shown, recent calls) → our AMBE+2 decoder → the prompt FIFO (the modem stays in FM, so DMR's play path can't be used).
+- **The CPU has no floating point unit** (about 1.6 µs per floating multiply, 0.03 µs per integer multiply-add): `nxdn_core.c` is all fixed point (samples int32, time Q12, symbols Q8), with floating point only once for the low-pass coefficients at the start. Receiving takes about 18 % of the CPU (about 2.7 ms per AMBE frame).
+- Finding frames: once the FSW's correlation is > 0.85 it goes on for a whole frame, keeps 3 candidates, tries each, and locks only when LICH and SACCH CRC are both right (the last 10 symbols of the test signal's frames are almost an FSW, and by correlation alone it would lock 10 symbols early); if none is, it doesn't lock (noise often has 10 symbols like an FSW). A call must start with a frame whose SACCH or FACCH1 CRC is right.
+- **Play**: the prompt FIFO takes at most one block (16 samples) every 1 ms. Writing several at once overflows it (the "full" flag comes late), losing samples, with a trembling sound and clicks. 6 frames are buffered first (voice comes 4 frames every 80 ms).
+- Measured (the hotspot sending DVSI's r33 `clean.bit`, 74 s): all 12.5 frames a second received, every SACCH right; about 1.4 % of voice bit errors (`vch_check.py`), 3 or more in 8 % of the frames, good to listen to.
+- Our own AMBE encoder gives clicks in THCHS-30's D11 (on a computer too): for test speech use frames encoded by DVSI.
+- Tools: `nxdn/c/run.py` (`nxdn_core.c` built on a computer, on recordings), `nxdn_stats.py` (counters), `vch_check.py`, `tap_grab.py`, `tap_ber.py`, `make_voice.py` (WAV / .bit → hotspot frame file), `flash_play.py` (writes AMBE frames to the debug area of the flash, 0x410000, and plays them in a loop, to test decoder and play path; the DMR ID database is at 0x5AF000 – 0x8FF000, leave it alone).
 
-## 固件里的 NXDN48 发射（2026-11-17，热点误码率 0 %）
+## NXDN48 transmission in the firmware (2026-11-17, 0 % BER on a hotspot)
 
-- 编码：`nxdn_core.c` 的 `nxdn_tx_*`（帧、LICH、SACCH、FACCH1、VCH、VCALL / TX_REL），在电脑上和 `tx.py` 逐符号相同
-  （`c/check_tx.py`）。按 PTT：停录音，话筒每 20 ms 一帧进我们的 AMBE+2 编码器，4 帧一个 NXDN 帧；每个符号重复两次，
-  送进 P25 物理层的发射 FIFO（芯片 4800 符号/秒）。前导之前先发 144 个 +3 / −3 符号（60 ms）：第一帧语音要 4 帧话筒
-  加编码约 95 ms 才有，中断又提前 30 ms 取一块。松开：用静音补满这一帧，发结束帧，回到接收。
-- 内存：编码器那条路径的栈实测约 6.1 KB（`-fstack-usage`），任务栈 7 KB；发射缓冲区和接收的半块缓冲放进声码器的 overlay。
-- **频偏**：`RF_MOD_BIAS_CTRL` 的低 16 位是**两个字节**，要各自缩放（`modem_set_mod_scale()`）。0x4343 是 DMR / P25 的电平
-  （+3 = 1944 Hz）；0x2424（`nxdn_tx_dev` 553 / 1024）在另一台电台的鉴频器上和热点自己发的 NXDN48 一样大（`tx_level.py`）。
-  一开始按一个 16 位数缩放成 0x2452，频偏反而**更大**，热点 ±1 符号几乎全错、什么都解不出；我们自己的接收端能收（按 FSW 拟合电平），
-  所以看不出来。
-- 极性是标准的（`p25_phy_tx_xor` 0）。频偏错的时候反相"能收到几帧"，是假象。
-- **结束帧**：MMDVMHost 只在非超帧 SACCH 的帧里认 VCALL / TX_REL；结束帧原来用 LICH 0x50（超帧 SACCH + 两个 FACCH1），
-  热点记成 "transmission lost"，改成和第一帧一样的 0x40 后："received RF end of transmission ... BER: 0.0%"。
-- 热点测试的做法：备份 `/etc/mmdvmhost`，RXFrequency 改成电台的频率，`[NXDN] Enable=1`、`[DMR] Enable=0`、`Duplex=0`，
-  要看调制解调器上报的帧再开 `[Modem] Debug=1`、`Trace=1` 和 `[Log] FileLevel=1`；测完恢复。Pi-Star 的根文件系统会自己变回
-  只读（改之前 `mount -o remount,rw /`）；日志是 UTC 时间，`date` 是本地时间。
+- Coding: `nxdn_tx_*` in `nxdn_core.c` (frames, LICH, SACCH, FACCH1, VCH, VCALL / TX_REL), symbol for symbol the same as `tx.py` on a computer (`c/check_tx.py`). With the PTT the recording stops, each 20 ms of microphone goes into our AMBE+2 encoder, 4 make an NXDN frame; each symbol is repeated into P25's physical layer transmit FIFO (the chip has 4800 symbols/s). Before the preamble go 144 symbols of +3 / −3 (60 ms): the first voice frame needs 4 frames of microphone plus encoding, about 95 ms, and the interrupt takes a block 30 ms ahead. On release the frame is filled with silence, an end frame sent, and it goes back to receiving.
+- Memory: the encoder's path measured about 6.1 KB of stack (`-fstack-usage`), the task has 7 KB; the transmit buffer and the receive half buffer are in the vocoder's overlay.
+- **Deviation**: the low 16 bits of `RF_MOD_BIAS_CTRL` are **two bytes**, each to be scaled by itself (`modem_set_mod_scale()`). 0x4343 is DMR's / P25's level (+3 = 1944 Hz); 0x2424 (`nxdn_tx_dev` 553 / 1024) measures the same as the hotspot's own NXDN48 on another radio's discriminator (`tx_level.py`). Scaled at first as one 16-bit number, 0x2452, the deviation came out **larger**: nearly all of the hotspot's ±1 symbols wrong and nothing decoded, while our own receiver got it (it fits the levels by the FSW), which hid it.
+- The polarity is the standard one (`p25_phy_tx_xor` 0). With a wrong deviation, inverting it "receives a few frames": a false trail.
+- **End frame**: MMDVMHost looks for VCALL / TX_REL only in frames with a non-superframe SACCH; ours had LICH 0x50 (superframe SACCH + two FACCH1) and was logged as "transmission lost"; with 0x40, as in the first frame: "received RF end of transmission ... BER: 0.0%".
+- Testing with a hotspot: back up `/etc/mmdvmhost`, set RXFrequency to the radio's, `[NXDN] Enable=1`, `[DMR] Enable=0`, `Duplex=0`, and to see the modem's frames also `[Modem] Debug=1`, `Trace=1` and `[Log] FileLevel=1`; restore it afterwards. Pi-Star's root file system goes back to read-only by itself (`mount -o remount,rw /` before changing); the log is in UTC, `date` in local time.
 
-## NXDN 的设置（2026-11-17）
+## NXDN settings (2026-11-17)
 
-- **RAN**（0 – 63）每个信道 / VFO 一个，存在 DMR 色码那个字节（`codeplug_nxdn_ran()`，超出范围当 1；OpenGD77 CPS 写的信道
-  就是它的色码）。接收只收相同 RAN 的（0 收全部，`nxdn_radio_stats.other_ran` 计不同 RAN 的帧），发射用这个 RAN。
-- **个呼**：联系人是个呼（ID ≤ 65535）就发 call type 4；收到发给别的 ID 的个呼不放音。超过 16 位的组号 / 联系人改发组 1。
-- **NXDN ID**（16 位，和 DMR ID 分开注册）：常规设置里设，存在码表自定义数据块 "DT" 6（0x44540006：版本 1、0、ID 小端），
-  CPS 也能改；没设时用 DMR ID（大于 65535 取低 16 位）。
-- 界面：信道详情里色码一项变成 RAN，可以选组列表和联系人，亚音不适用，带宽 6.25kHz；信道、VFO、发射界面显示发射目标和 RAN；
-  底栏 6.25K。CPS：模式 NXDN、RAN、CSV 的 RAN 列、常规页的 NXDN ID。
-- 两台电台实测：RAN 1 的信号，接收端 RAN 1、0 都收，RAN 2 不收；发给接收端 ID 的个呼收，发给别的 ID 的不收。
-- 用写频线测要注意：直接改 `nxdn_radio.c` 的 `tx_ran` 没用，界面每次刷新（比如收到信号）`tx_target_apply()` 都会改回去；
-  要改 VFO 本身（`vfos[0]` 偏移 44 是 RAN）或 `settings.override_tg`（偏移 16，个呼在最高字节放 0x03），再按个键让界面刷新。
-- 还要做：NXDN ID 到呼号的数据库；扫描时不同 RAN 的信号也会停（有信号的标记在 RAN 检查之前）；`nxdn_tx_low_power`
-  只是调试变量。
+- **RAN** (0 – 63), one per channel / VFO, in the DMR colour code's byte (`codeplug_nxdn_ran()`, out of range counts as 1; on a channel written by OpenGD77's CPS it is its colour code). Only the same RAN is received (0 receives all; `nxdn_radio_stats.other_ran` counts the others) and it is the one transmitted.
+- **Individual calls**: with an individual contact (ID ≤ 65535) call type 4 is sent; individual calls to other IDs aren't played. Groups / contacts above 16 bits go out as group 1.
+- **NXDN ID** (16 bits, registered apart from the DMR ID): set in the general settings, stored in the codeplug's custom data block "DT" 6 (0x44540006: version 1, 0, ID little-endian), the CPS can change it too; when not set, the DMR ID is used (its low 16 bits above 65535).
+- UI: in the channel details the colour code becomes RAN; group lists and contacts can be chosen, subtones don't apply, bandwidth 6.25kHz; channel, VFO and transmit screens show target and RAN; 6.25K in the bottom bar. CPS: NXDN mode, RAN, a RAN column in the CSV, NXDN ID on the General page.
+- Measured with two radios: a RAN 1 signal is received with RAN 1 and 0, not with 2; an individual call to the receiver's ID is received, to another ID not.
+- When testing over the cable: changing `tx_ran` of `nxdn_radio.c` doesn't work, as `tx_target_apply()` sets it back at each redraw (a signal received, for example); change the VFO itself (`vfos[0]` offset 44 is the RAN) or `settings.override_tg` (offset 16, individual calls with 0x03 in the high byte), then press a key to redraw.
+- To do: a database from NXDN ID to callsign; scanning also stops on signals of another RAN (the signal mark comes before the RAN check); `nxdn_tx_low_power` is only a debugging variable.
 
-## 延迟（2026-11-20）
+## Delay (2026-11-20)
 
-通话一开始就打开功放、录音每 16 ms 读一次、接收时 VCALL 帧前后的锁定和超时修正，按键到出声从 440–614 ms 降到
-约 290–300 ms。见 [docs/voice-delay.md](../docs/voice-delay.md)。
+The amplifier goes on as soon as a call starts, the recording is read every 16 ms, and locking and timeouts around the VCALL frames were fixed when receiving: from the PTT to the sound, 440–614 ms became about 290–300 ms. See [docs/voice-delay.md](../docs/voice-delay.md).
 
-## 解调改进（2026-11-21，弱信号）
+## Better demodulation of weak signals (2026-11-21)
 
-两台拔天线，COM23 50 mW 发 flash 里的 DVSI `clean.bit`（`flash_play.py write --port COM23`，`nxdn_tx_source` 1），
-COM22 用 `tap_grab.py` 抓 40 段 256 ms 录音，电脑上 `tap_ber.py`（`nxdn_core.c` 同一份代码）和发的帧比误码。
-两批录音：`w110_*`（−110 dBm，调参数）、`v110_*`（−115 dBm，验证）。
+Two radios without antennas, COM23 at 50 mW sending DVSI's `clean.bit` from flash (`flash_play.py write --port COM23`, `nxdn_tx_source` 1), COM22 capturing 40 pieces of 256 ms with `tap_grab.py`, and `tap_ber.py` on a computer (the same `nxdn_core.c`) comparing the bits with the frames sent. Two sets: `w110_*` (−110 dBm, for tuning) and `v110_*` (−115 dBm, for checking).
 
 | | −110 dBm | −115 dBm |
 |---|---|---|
-| 原来（低通 1440 Hz） | 0.67 %，80 帧有错，3 帧错 3 位以上 | 0.82 %，87 帧有错，2 帧 |
-| 每帧按判决重估电平（`fsk4_relevel`） | 0.43 % | 0.68 % |
-| **低通 2000 Hz + 重估电平（到 2026-12-26）** | **0.06 %，9 帧有错** | **0.29 %，44 帧有错，0** |
+| Before (1440 Hz low-pass) | 0.67 %, 80 frames with errors, 3 with 3 bits or more | 0.82 %, 87 frames with errors, 2 |
+| Levels of each frame estimated again from the decisions (`fsk4_relevel`) | 0.43 % | 0.68 % |
+| **2000 Hz low-pass + levels again (until 2026-12-26)** | **0.06 %, 9 frames with errors** | **0.29 %, 44 frames with errors, 0** |
 
-- 1440 Hz 的低通太窄，码间干扰比放进来的噪声更伤；2400 Hz 以上又变差。
-- DMR / M17 的三抽头均衡在这里更差（系数重新拟合后最多到 0.30 %，低通放宽后就不需要了）；根升余弦（α 0.2、0.35）
-  也更差。
-- 同步搜索：上次为了延迟改成"第一个超过门限、校验通过就锁定"，在 −115 dBm 下有一段锁在了帧内容里像同步字的地方
-  （相关 0.88，真同步字 0.99），整段解错。现在相关 ≥ 0.95 才马上试解，否则在一整帧里挑最好的（原来的做法）。
-- 实机（−114 dBm）：最近 256 个语音帧平均每帧错 0.18 位；按键到出声仍是 286–304 ms。
-- 测试参数：`NXDN_OPT`（1 重估电平）、`NXDN_LP`（低通 Hz）给 `test_core.exe` / `tap_ber.py`。
-- 复核（同日，修了 FD6818 切过 SSB 后中频为 0、AFC 关着的问题之后，`c110_*`，−113 dBm）：有信号的部分低通 1440 +
-  重估电平 36 个错比特 / 208 帧，低通 2000 + 重估电平 4 个；发射结束后的噪声里偶尔锁上一次、解出两帧乱码（1440 时没有）。
-  前两批录音是在 FD6818 被切坏的状态下录的，结论不变。
+- The 1440 Hz low-pass was too narrow: the intersymbol interference did more harm than the noise it kept out; above 2400 Hz it gets worse again.
+- DMR's / M17's three-tap equaliser is worse here (0.30 % at best with new coefficients, and not needed with the wider low-pass), and so is a root raised cosine (α 0.2, 0.35).
+- Sync search: to cut the delay it had become "lock on the first above the threshold whose checks pass", and at −115 dBm one piece locked on something like a sync word inside a frame (correlation 0.88, the real one 0.99) and was all wrong. Now only ≥ 0.95 is tried at once; otherwise the best of a whole frame is taken, as before.
+- On the radio (−114 dBm): 0.18 wrong bits per frame over the last 256 voice frames; from the PTT to the sound still 286–304 ms.
+- Test parameters: `NXDN_OPT` (1 levels again) and `NXDN_LP` (low-pass in Hz) for `test_core.exe` / `tap_ber.py`.
+- Checked again the same day (after fixing the FD6818's IF of 0 and AFC off once it had been in SSB; `c110_*`, −113 dBm): with signal, 1440 + levels 36 wrong bits / 208 frames, 2000 + levels 4; in the noise after the transmission it locked once and gave two garbage frames (not with 1440). The first two sets were recorded with the FD6818 in that bad state; the conclusion doesn't change.
 
-## NXDN48 的标准波形和匹配滤波（2026-12-26）
+## NXDN48's standard waveform and matched filter (2026-12-26)
 
-- 规范（TS 1-A 3.4、3.5）：发射是根升余弦（α 0.2）× sinc，接收是根升余弦 ÷ sinc，两边合起来符号之间没有干扰。
-- 发射：以前每个符号在调制器的 4800 符号/秒上发两次，匹配接收后的符号误差约 0.33。现在软件按标准成形
-  （`p25_phy_tx_shape()`，38.4 kHz 写进 FM 发射缓冲，`tx_pulse`），实测误差 0.46 → 0.07，99 % 带宽 4.4 → 3.5 kHz。
-- 接收：2000 Hz 低通换成标准的匹配滤波（`rx_filter`）。
-- HackRF 作信号源，COM10 接收，−121 dBm（电台自己的读数，没校准），误码率：
+- Specification (TS 1-A 3.4, 3.5): transmission is a root raised cosine (α 0.2) × sinc, reception a root raised cosine ÷ sinc; together there is no interference between symbols.
+- Transmit: each symbol used to go out twice at the modulator's 4800 symbols/s, with a symbol error of about 0.33 after matched reception. Now software shapes it by the standard (`p25_phy_tx_shape()`, written at 38.4 kHz to the FM transmit buffer, `tx_pulse`): measured error 0.46 → 0.07, 99 % bandwidth 4.4 → 3.5 kHz.
+- Receive: the standard's matched filter (`rx_filter`) instead of the 2000 Hz low-pass.
+- HackRF as the source, COM10 receiving, −121 dBm (the radio's own reading, not calibrated), bit errors:
 
-  | 发射波形 | 2000 Hz 低通 | 匹配滤波（现在） |
+  | Waveform sent | 2000 Hz low-pass | Matched filter (now) |
   |---|---|---|
-  | 以前 | 2.69 % | 1.51 % |
-  | 标准（现在） | 4.67 % | **0.67 %** |
+  | Before | 2.69 % | 1.51 % |
+  | Standard (now) | 4.67 % | **0.67 %** |
 
-- 标准波形配以前的低通比旧波形差：还没升级的 OpenDMR 收新的发射，弱信号时会差一些。
-- 原厂 NXDN 电台还没有试过。
+- The standard waveform with the old low-pass is worse than the old waveform: an OpenDMR not yet updated receives the new transmission a little worse when weak.
+- Not tried yet with a commercial NXDN radio.
 
-## 固件里的 NXDN96 接收（2026-12-10，商用中继）
+## NXDN96 reception in the firmware (2026-12-10, a commercial repeater)
 
-- 本地有一个商用 NXDN96 中继（460.500 MHz 下行，DSD+ 能解）。录音：信道切到 M17 模式，读 M17 的原始录音抽头
-  （`m17_raw_tap`，和 `p25_soft/py/capture.py` 一样：平坦的鉴频输出，8 kHz，一次 12000 个采样 1.5 s）；DMR 模式下软件
-  接收一直占着录音，`nxdn_af_capture()` 不能用了（返回 −1）。`af_demod.py --baud 4800` 加 `frames.py` 解：
-  **9600 EHR、明语、RAN 3**，组呼 119 → TG 0；SACCH 里还有厂家 0x68 的 PROP_FORM。语音帧（4 个 VCH）和两个 FACCH1 的帧
-  （VCALL）一帧隔一帧，所以语音仍是每 80 ms 4 个 AMBE 帧，和 NXDN48 一样的节奏。
-- 固件：`nxdn_core.c` 加了速率参数（`nxdn_rx_init(..., nxdn96)`）：每符号 5/3 个采样，输入滤波用 DMR / P25 同速率的
-  根升余弦（`fsk4_rrc_4800`），其余（找同步、定时、解帧）是同一份代码。NXDN48 不变：生成的 NXDN48 信号上新旧代码的输出
-  逐比特相同。信道：信道详情的“速率”一项（flag3 0x02，`codeplug_channel_nxdn96()`，#509）；
-  NXDN96 当时只收（`codeplug_channel_rx_only()`），发射还是 NXDN48 的（发射见下一节）。
-- 4 段中继录音（−103 dBm，FD6818 用数字模式的 12.5 kHz 带宽），`sym_errors.py` 量 SACCH / FACCH1 的符号误码：
+- There is a local commercial NXDN96 repeater (460.500 MHz down, DSD+ decodes it). Recording: the channel in M17 mode and M17's raw tap (`m17_raw_tap`, as `p25_soft/py/capture.py`: flat discriminator output, 8 kHz, 12000 samples at a time, 1.5 s); in DMR mode the software receiver keeps the recording and `nxdn_af_capture()` no longer works (returns −1). `af_demod.py --baud 4800` with `frames.py` gives **9600 EHR, clear, RAN 3**, group call 119 → TG 0, and in the SACCH also a PROP_FORM of manufacturer 0x68. Voice frames (4 VCH) and frames with two FACCH1 (VCALL) alternate, so the voice is still 4 AMBE frames every 80 ms, at NXDN48's pace.
+- Firmware: `nxdn_core.c` got the rate as a parameter (`nxdn_rx_init(..., nxdn96)`): 5/3 samples a symbol, the input filter being DMR's / P25's root raised cosine of the same rate (`fsk4_rrc_4800`), and the rest (sync, timing, frames) the same code. NXDN48 is unchanged: on a generated NXDN48 signal old and new code give the same bits. Channel: "Rate" in the channel details (flag3 0x02, `codeplug_channel_nxdn96()`, #509); at that time NXDN96 was receive only (`codeplug_channel_rx_only()`), transmitting came later (next section).
+- 4 recordings of the repeater (−103 dBm, FD6818 at the digital modes' 12.5 kHz bandwidth), symbol errors of SACCH / FACCH1 by `sym_errors.py`:
 
-  | 接收选项（`nxdn_rx_opt96`） | 符号误码 |
+  | Receive options (`nxdn_rx_opt96`) | Symbol errors |
   |---|---|
-  | 1 按判决重估电平（NXDN48 的） | 11.0 % |
-  | 1 + 2 三抽头均衡 | 4.4 % |
-  | 1 + 2 + 4 每帧用全部 192 个符号细调定时（±1/4 采样） | 4.7 % |
+  | 1 levels again from the decisions (NXDN48's) | 11.0 % |
+  | 1 + 2 three-tap equaliser | 4.4 % |
+  | 1 + 2 + 4 timing refined with all 192 symbols of each frame (±1/4 sample) | 4.7 % |
 
-  每段 36 帧全部锁上，LICH、SACCH、FACCH1 全对（卷积码扛得住），语音帧（只有 Golay）错得多。
-- 同样的接收代码，`tx.py --baud 4800` 生成的干净 NXDN96（鉴频到 8 kHz）：**0 个错**；12 dB 信噪比 0.7 %。所以 4 % 不是
-  解调的问题。查过的：没削波（峰值 ±9000）；最小二乘拟合均衡器，前后符号的线性码间干扰几乎是 0；撤销一阶高通更差；
-  定时偏 ±0.2 采样误码翻倍（眼图很窄），平均已经在最好处。误码和前后符号的组合有关、但不是线性的。
-- **原因是 FD6818 的中频带宽**：数字模式下寄存器 0x43 都是 0x4048（12.5 kHz 模式）。中继有信号时轮流换 0x43 录音
-  （同一段时间，−103 dBm）：
+  All 36 frames of each locked, with LICH, SACCH and FACCH1 all right (the convolutional code copes), but many errors in voice (only Golay).
+- The same receive code on clean NXDN96 from `tx.py --baud 4800` (discriminator to 8 kHz): **0 wrong**; 0.7 % at 12 dB SNR. So the 4 % didn't come from the demodulator. Checked: no clipping (peaks ±9000); fitting an equaliser by least squares, almost no linear interference from the neighbouring symbols; undoing a first order high-pass is worse; ±0.2 samples of timing doubles the errors (a narrow eye), and the mean is already at the best place. The errors depend on the combination of neighbouring symbols, but not linearly.
+- **The cause was the FD6818's IF bandwidth**: in digital modes register 0x43 is always 0x4048 (12.5 kHz mode). Recording while the repeater was on, with different values of 0x43 in turn (same period, −103 dBm):
 
-  | 0x43 | 符号误码 |
+  | 0x43 | Symbol errors |
   |---|---|
-  | 0x4048（数字模式原来的，12.5 kHz） | 3.6 – 3.9 % |
-  | 0x7048（12.5 kHz，RF 滤波位放到最宽） | 3.9 – 4.5 % |
-  | 0x3028（FM 25 kHz 的值） | 0.00 – 0.05 % |
+  | 0x4048 (the digital modes', 12.5 kHz) | 3.6 – 3.9 % |
+  | 0x7048 (12.5 kHz, RF filter bits at the widest) | 3.9 – 4.5 % |
+  | 0x3028 (FM's 25 kHz value) | 0.00 – 0.05 % |
   | 0x7028 | 0.00 % |
 
-  起作用的是带宽模式位（25 kHz），不是 RF 滤波位：NXDN96 的频偏 ±2400 Hz，比 P25（±1800 Hz，同一通路 0 误码）大，
-  12.5 kHz 模式把它弄坏了。现在 NXDN96 信道接收时用 25 kHz 的值（`radio_rx.c` `receive_on()` 传 wide，`trx.c`
-  `bandwidth()` 数字模式下 wide 就是 25 kHz；NXDN96 不发射，DMR 等其他数字模式不变）。
-- 25 kHz 带宽的 3 段录音上再比接收选项：1 是 1.09 %，1 + 2 是 0.05 %，**1 + 2 + 4 是 0.02 %**（9174 个符号错 2 个），
-  NXDN96 用 1 + 2 + 4（`nxdn_rx_opt96` 7）。
+  What matters is the bandwidth mode bit (25 kHz), not the RF filter's: NXDN96's ±2400 Hz is larger than P25's ±1800 Hz (0 errors on the same path), and the 12.5 kHz mode spoils it. NXDN96 channels now receive with the 25 kHz value (`receive_on()` in `radio_rx.c` passes wide, and in `bandwidth()` of `trx.c` wide in a digital mode is 25 kHz; other digital modes such as DMR don't change).
+- The receive options again on 3 recordings at 25 kHz: 1 gives 1.09 %, 1 + 2 0.05 %, **1 + 2 + 4 0.02 %** (2 wrong in 9174 symbols); NXDN96 uses 1 + 2 + 4 (`nxdn_rx_opt96` 7).
 
-## 固件里的 NXDN96 发射（2026-12-19，#372）
+## NXDN96 transmission in the firmware (2026-12-19, #372)
 
-- 帧格式照 TS 1-A（9600 EHR 和 4800 EHR 同一种帧：FSW、LICH、SACCH、4 个 VCH）和 sigidwiki 的 NXDN96 直通录音：
-  一帧 40 ms，所以每个语音帧（LICH 0x56）后面跟一个两半都是 VCALL 的 FACCH1 帧（LICH 0x50，超帧 SACCH），SACCH 的 4 段
-  在两种帧里连着数（3、2、1、0）；VCALL / TX_REL 的模式字段是 2（9600 EHR）。开头的 VCALL 帧和结尾的 TX_REL 帧各发两次
-  （录音里也是两次 TX_REL），时长和 NXDN48 的一帧一样，都是 80 ms。
-- 物理层：P25 的发射 FIFO 本来就是 4800 符号/秒，NXDN96 的符号直接放进去（NXDN48 每个发两次）；频偏用 M17 的
-  `nxdn_tx_dev96` 1365（±2400 Hz，同样 4800 符号/秒的 4FSK）。前导按 NXDN48 的长度发（60 ms）。
-- PC：`nxdn/c/test_tx.c ... 96` 用录音的 704 个 AMBE 帧生成一次通话，`tx.py` 的调制（20 dB 信噪比）+ `demod.py 4800` +
-  `frames.py` 解出：语音帧 176、FACCH1 帧 176、非超帧 FACCH1 4；SACCH 356/357、FACCH1 360/362 CRC 对；VCALL 9600 EHR；
-  704 个语音帧 0 纠错。NXDN48 的输出和以前逐符号相同（`check_tx.py`）。
-- 电台对电台（COM10 50 mW 发，COM23 收，433.5 MHz，−107 dBm，6 秒）：153 帧 LICH 全对，SACCH 152、FACCH1 156，
-  语音 VCH 296（发出 74 帧 × 4）全收到。
-- 接收端顺带改了一处：第二个 TX_REL 帧的 SACCH 是对的，通话已经结束，它又开始了一次新通话（喇叭打开、马上关上，
-  `calls` 多一次）。现在带 TX_REL 的帧不再开始通话（`nxdn_radio.c` `release()`）；真 NXDN96 电台也是发两次 TX_REL。
-- 还没做：和真的建伍 / 艾可慕 NXDN96 电台对通；用频谱仪量频偏。
+- The frames follow TS 1-A (9600 EHR and 4800 EHR have the same frame: FSW, LICH, SACCH, 4 VCH) and sigidwiki's direct NXDN96 recording: a frame is 40 ms, so after each voice frame (LICH 0x56) comes a FACCH1 frame with VCALL in both halves (LICH 0x50, superframe SACCH), and the 4 SACCH parts count on across both kinds (3, 2, 1, 0); the mode field of VCALL / TX_REL is 2 (9600 EHR). The VCALL frame at the start and the TX_REL one at the end go out twice (the recording has two TX_REL too), 80 ms in all, as long as one NXDN48 frame.
+- Physical layer: P25's transmit FIFO has 4800 symbols/s already, so NXDN96's symbols go in as they are (NXDN48's twice); the deviation is M17's, `nxdn_tx_dev96` 1365 (±2400 Hz, also 4FSK at 4800 symbols/s). The preamble is as long as NXDN48's (60 ms).
+- PC: `nxdn/c/test_tx.c ... 96` makes a call from the recording's 704 AMBE frames; modulated by `tx.py` (20 dB SNR) and decoded with `demod.py 4800` + `frames.py`: 176 voice frames, 176 FACCH1 frames, 4 non-superframe FACCH1; SACCH 356/357 and FACCH1 360/362 CRC right; VCALL 9600 EHR; 704 voice frames with 0 corrections. NXDN48's output is symbol for symbol as before (`check_tx.py`).
+- Radio to radio (COM10 at 50 mW, COM23 receiving, 433.5 MHz, −107 dBm, 6 s): 153 frames with every LICH right, SACCH 152, FACCH1 156, all 296 voice VCH received (74 frames × 4 sent).
+- A fix in reception on the way: the second TX_REL frame has a right SACCH, and with the call already over it started a new one (speaker on and off again, one more in `calls`). Frames with a TX_REL no longer start a call (`release()` in `nxdn_radio.c`); real NXDN96 radios send TX_REL twice too.
+- Not done yet: a contact with a real Kenwood / Icom NXDN96 radio; measuring the deviation with a spectrum analyser.
+
+## Fixes for conventional UHF repeaters, and a faster sync search (NXDN48)
+
+### 1. Flat Discriminator Reception (`AFREC_BW_FLAT`)
+
+- Previously, `nxdn_radio.c` used `AFREC_BW_NXDN` (`0x1F`, hardware de-emphasis enabled) paired with `deemph_q4 = 77` in `nxdn_core.c` to invert de-emphasis in software.
+- While that worked in clean hotspot / bench tests, on real UHF repeaters the software differentiator (`s + 4.8 * (s - x_prev)`) amplified high-frequency discriminator noise and degraded uncoded `VCH` AMBE voice symbols.
+- Switching `nxdn_radio.c` to `AFREC_BW_FLAT` (`0x0F`, matching `dmr_soft.c`, `p25_radio.c`, `m17_radio.c`, and `ysf_radio.c`) and setting `deemph_q4 = 0` in `nxdn_core.c` eliminated the noise amplification and resolved the choppy/unintelligible audio on UHF repeaters.
+
+### 2. Superframe Coasting (`COAST_FRAMES_MAX = 2`)
+
+- During active superframe voice calls (`NXDN_LICH_FUNC(last_lich) == 2`), if up to 2 consecutive frames lose their LICH or CRC in a brief fade, `frame_decode()` coasts using the previous LICH option so `VCH` voice frames continue feeding the AMBE+2 decoder.
+- `r->coasted` is reset to `0` only when a frame passes both a traffic LICH check and a real `SACCH` or `FACCH1` CRC, preventing the receiver from latching onto noise if 1-bit LICH parity passes by chance.
+
+### 3. TX Target Fallback (`tx_target.c`)
+
+- When applying an NXDN TX target whose override ID is empty or out of 16-bit range, `tx_target_apply()` now falls back to the channel's configured contact (when valid in `1..65535`) before defaulting to `TG 1`.
+
+### 4. Faster FSW Hunting (2026-12-22, #573)
+
+- Without a signal the NXDN receiver took 35 % (NXDN48) / 38 % (NXDN96) of the CPU, DMR 12 %: 0.7-1.0 ms of
+  filtering and 9-11 ms of FSW hunting per 32 ms half. `corr()` ran in full every 1/3 sample (10 cubic interpolations,
+  the mean, 64-bit energy).
+- Now the signs first (`signs_agree()`): the FSW's 10 symbols at their nearest samples, the mean removed; only when at
+  least 8 agree with the FSW (or all the other way) is `corr()` computed. The rest is unchanged.
+- PC A/B (`tx.py` clean signal + white noise 3-12 dB, offsets 0 / +500 / -1000 Hz, two noise seeds, 30 cases each for
+  NXDN48 and NXDN96): frames, LICH, SACCH and VCH identical except one 3 dB case (3 frames -> 2, chance locks); 9 of 10
+  lost frames at 7-9 dB, so 8.
+- On the radio: NXDN48 35 % -> 16 %, NXDN96 38 % -> 20 %. Radio to radio (50 mW, 433.5 MHz): NXDN48 64 frames in 5 s,
+  all LICH good, 248 VCH; NXDN96 130 frames, 248 VCH.

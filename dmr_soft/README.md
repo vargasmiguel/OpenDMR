@@ -1,71 +1,58 @@
-# DMR 软件同步试验（2026-11-20）
+# DMR software synchronisation experiments (2026-11-20)
 
-想法：DMR 也像 NXDN / M17 一样从 8 kHz 鉴频器录音软件解调。结论：弱信号下明显不如 HR_C7000 自己的 DMR 接收，不采用。
+The idea: demodulate DMR in software from the 8 kHz discriminator recording, as NXDN / M17. The first conclusion was that on weak signals it did clearly worse than the HR_C7000's own DMR receiver, so it wasn't adopted (corrected below).
 
-- `py/dmr_lab.py`：同步字最小二乘拟合（每符号 5/3 个采样点，三次插值），对热点测试文件逐符号比较。
-- `py/dmr_frames.py`：从突发取出 AMBE+2 帧，按我们解码器的规则（C0 + C1 纠错数 > 3 为坏帧）统计；`--bit` 统计
-  `tools/debug/rx_capture.py` 抓到的芯片帧；`--v2` 是全局时间轴 + 判决引导的版本。
+- `py/dmr_lab.py`: least squares fit of the sync word (5/3 samples per symbol, cubic interpolation), compared symbol by symbol with the hotspot's test file.
+- `py/dmr_frames.py`: takes the AMBE+2 frames out of the bursts and counts them by our decoder's rule (more than 3 corrections in C0 + C1 is a bad frame). `--bit` counts the chip's frames captured by `tools/debug/rx_capture.py`; `--v2` is the version with one time axis and decision direction.
 
-结果（约 −115 dBm，两台拔天线、发射机不插编程线）：
+Results (about −115 dBm, both radios without antennas, no programming cable on the transmitter):
 
-| | 芯片 | 软件 |
+| | Chip | Software |
 |---|---|---|
-| 坏帧 | 1.2% | 约 21% |
-| 漏同步 | 无 | 约 1/5 的超帧 |
+| Bad frames | 1.2% | About 21% |
+| Missed syncs | None | About 1/5 of the superframes |
 
-强信号下两者都是 0 错。试过全局时间轴、判决引导的定时 / 增益 / 直流、突发内直流漂移、匹配滤波：都只有边际改善，瓶颈
-在 8 kHz 录音（每符号 1.67 个采样点，FM 模块的固定速率）。
+On strong signals both had 0 errors. A global time axis, decision-directed timing / gain / DC, DC drift within a burst and a matched filter were tried, with only marginal gains; the bottleneck was the 8 kHz recording (1.67 samples per symbol, the FM block's fixed rate).
 
-顺带发现：我们固件 DMR 发射在同样弱的信号下每个突发的第 1 个 AMBE 帧坏 46%（第 2、3 帧 4%、1%），另一台机器没有这个
-问题，待查。
+Found along the way: in our firmware's DMR transmission, at the same weak level, 46% of the first AMBE frames of each burst were bad (4% and 1% of the second and third). The other radio didn't have the problem; to be looked into.
 
-## 更正（同日，已知内容 + 正确统计）
+## Correction (same day: known content and proper statistics)
 
-上面"软件差 10–20 倍"的结论是统计方法造成的：录音里有发射开头的语音头 / 数据突发、两次发射之间时间轴跳变，按一个
-同步往前后外推就会把整突发的垃圾算成坏帧；另外 soft_ / weak_ / dmrtone_ 都是我们自己的发射机（第 1 帧坏）。
+The conclusion above, "software 10–20 times worse", came from the way it was counted: the recordings hold the voice header / data bursts at the start of a transmission, and the time axis jumps between two transmissions, so extrapolating from one sync counted whole bursts of rubbish as bad frames. Besides, soft_ / weak_ / dmrtone_ all came from our own transmitter (whose first frame is bad).
 
-- `py/dmr_tone.py`：发射机 `vocoder_tx_test=1`（每帧都是 1031 Hz 音调帧），芯片 `.bit` 或录音都按"纠错后全对"打分。
-- `py/dmr_tune.py`：滤波 / 电平方式对比。
-- `py/dmr_eval.py`：按时间轴段（一段 = 一次发射，至少 2 个同步）只取语音超帧，按突发内位置统计坏帧。
+- `py/dmr_tone.py`: transmitter with `vocoder_tx_test=1` (every frame is a 1031 Hz tone frame); the chip's `.bit` or a recording are both scored by "all right after correction".
+- `py/dmr_tune.py`: compares filters / ways of finding the levels.
+- `py/dmr_eval.py`: by stretches of the time axis (one stretch = one transmission, at least 2 syncs), takes only voice superframes and counts bad frames by position in the burst.
 
-接收链：RRC 0.2 → 每突发判决引导四个电平（阈值取簇均值中点）→ 固定 3 抽头均衡 [-0.05, 0.95, -0.05]（8 kHz 每符号
-1.67 点，RRC 后有符号间干扰；交叉验证训练出的系数两次都是这个）→ 切片。
+The receive chain: RRC 0.2 → four decision-directed levels per burst (thresholds halfway between the cluster means) → a fixed 3-tap equaliser [-0.05, 0.95, -0.05] (8 kHz is 1.67 samples per symbol, so there is intersymbol interference after the RRC; cross-validated training gave these coefficients both times) → slicer.
 
-| 第 2、3 帧（约 −116 dBm） | 坏帧 | 0 错帧 | 纠错后全对（音调） |
+| Frames 2 and 3 (about −116 dBm) | Bad frames | Frames with 0 errors | All right after correction (tone) |
 |---|---|---|---|
-| 芯片 chip_tone.bit | 0.3 % | 33 % | 67 % |
-| 软件 原始 | 9.8 % | 22 % | 29 % |
-| 软件 RRC + 判决电平 + 均衡 | 0 % | 77 % | 约 90 % |
+| Chip, chip_tone.bit | 0.3 % | 33 % | 67 % |
+| Software, raw | 9.8 % | 22 % | 29 % |
+| Software, RRC + decision levels + equaliser | 0 % | 77 % | About 90 % |
 
-另一台发射机 other_*：原始和新接收链都是 0 坏帧（0 错帧 70 % → 83 %）。注意芯片和录音不是同一时刻录的。
+The other transmitter, other_*: no bad frames with either the raw or the new chain (frames with 0 errors 70 % → 83 %). The chip's and the recorded data weren't taken at the same moment.
 
-## 固件实现（同日）
+## In the firmware (same day)
 
-DMR 信道的接收改由软件完成（`src/services/dmr_soft.c`），当时发射仍由 HR_C7000 引擎完成：按 PTT 时停录音、交给引擎发，
-发完恢复录音。`dmr_soft_enabled = 0`（串口）切回芯片接收做对比；热点模式仍用芯片。
-（后来：发射也改由软件完成，直通和中继模式都是，包括唤醒中继（#96、#153）。2026-12-27 起去掉了 `dmr_soft_enabled`、
-`dmr_soft_tx` 这两个开关：芯片引擎不再编解码话音，只用于热点模式，它的任务栈从 8 KB 减到 1 KB。）
+DMR channels are now received in software (`src/services/dmr_soft.c`). At that time the HR_C7000 engine still transmitted: on the PTT the recording stopped, the engine sent, and the recording started again. `dmr_soft_enabled = 0` (serial) went back to the chip for comparison; the hotspot mode still uses the chip. (Later, transmitting moved to software too, in direct and repeater mode, including waking a repeater (#96, #153). Since 2026-12-27 the switches `dmr_soft_enabled` and `dmr_soft_tx` are gone: the chip's engine no longer encodes or decodes voice, it is only for the hotspot mode, and its task's stack went from 8 KB to 1 KB.)
 
-- `dmr_demod.c`：RRC → fsk4 采样环；捕获时每 1/3 采样点用"采样符号位 + 64 位掩码"先筛 4 种语音同步字（数据同步是其反相），
-  再最小二乘拟合；锁定后每 30 ms 一个突发，同步在预期位置 ±1 采样内找，突发内判决电平 + 3 抽头均衡；偏离时间轴的强同步
-  （另一次发射）直接换时间轴。设备上不能用 64 位除法（第一版每半块 113 ms）。
-- `dmr_l2.c`：按 TS 102 361-1 自己实现：同步字分类、Slot Type Golay(20,8)、EMB QR(16,7,6)、TACT Hamming(7,4)、
-  BPTC(196,96)、RS(12,9)+掩码（纠 1 字节）、嵌入式 LC（B.2.1）。
-- `dmr_soft.c`：时隙（基站：CACH 的 TC 指后一个突发；直通 TDMA：同步字；MS：信道时隙），语音头/嵌入式 LC 开始通话，
-  终止帧或超时结束；EMB 必须和本次通话色码一致（QR 随机通过率约 1/4）；没有同步的 A 突发只在 mse < 0.30 时接受。
-- 公共部分：`fsk4.c`、`afrx.c`、`afrec_*`，NXDN / M17 也用。
-- PC 测试：`c/l2_test.c`（热点测试帧文件）、`c/demod_test.c`（录音，按超帧打分）、`c/burst_look.c`（突发日志）。
+- `dmr_demod.c`: RRC → fsk4 sample ring. While acquiring, every 1/3 sample the "sample signs + 64-bit mask" screen for the 4 voice sync words (the data syncs are their inverse), then a least squares fit. Once locked, a burst every 30 ms, with the sync searched within ±1 sample of where it should be, decision levels within the burst and the 3-tap equaliser; a strong sync off the time axis (another transmission) replaces the axis. No 64-bit division on the radio (the first version took 113 ms per half block).
+- `dmr_l2.c`: our own implementation from TS 102 361-1: sync word classes, slot type Golay(20,8), EMB QR(16,7,6), TACT Hamming(7,4), BPTC(196,96), RS(12,9) + mask (corrects 1 byte), embedded LC (B.2.1).
+- `dmr_soft.c`: timeslots (base station: the CACH's TC points to the next burst; direct TDMA: the sync word; MS: the channel's timeslot). A voice header / embedded LC starts a call, a terminator or a timeout ends it. The EMB must match the call's colour code (a random QR passes about 1 time in 4); an A burst without a sync is accepted only with mse < 0.30.
+- Shared parts: `fsk4.c`, `afrx.c`, `afrec_*`, used by NXDN / M17 too.
+- PC tests: `c/l2_test.c` (hotspot test frame files), `c/demod_test.c` (recordings, scored by superframe), `c/burst_look.c` (burst log).
 
-实测：
+Measured:
 
-| | 芯片 | 软件 |
+| | Chip | Software |
 |---|---|---|
-| 对讲机直通 −116 dBm，第 2、3 帧坏帧 | 0.3 %（之前） | 0 %（纠错后全对 92 %） |
-| 热点双时隙 −122 dBm，坏帧 | 14.3 % | 约 2.6 % |
+| Radio to radio, −116 dBm, bad frames 2 and 3 | 0.3 % (before) | 0 % (92 % all right after correction) |
+| Hotspot, two timeslots, −122 dBm, bad frames | 14.3 % | About 2.6 % |
 
-发现：我们芯片引擎的直通发射不发终止帧（最后约 25 ms 是无调制载波）。
+Found: our chip engine's direct transmission sends no terminator (the last 25 ms or so are an unmodulated carrier).
 
-## 延迟（2026-11-20）
+## Delay (2026-11-20)
 
-直通发射只发一个话音头、第二帧编好再开射频；接收收到话音头就打开功放：按键到出声从 430–440 ms 降到约 225 ms。
-发射队列空了奇数块时补一块，突发不会错到另一个时隙。见 [docs/voice-delay.md](../docs/voice-delay.md)。
+A direct transmission sends only one voice header and keys RF once the second frame is encoded; the receiver switches the amplifier on at the voice header. PTT to sound went from 430–440 ms to about 225 ms. When the transmit queue misses an odd number of blocks one is added, so the bursts don't move to the other timeslot. See [docs/voice-delay.md](../docs/voice-delay.md).

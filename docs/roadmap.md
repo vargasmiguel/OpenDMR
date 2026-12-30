@@ -1,78 +1,82 @@
-# 开发计划
+# Roadmap
 
-OpenDMR 是业余时间做的项目，下面只是打算做的事和大致先后，**没有时间表**，顺序也可能变。欢迎在
-[Issues](https://github.com/va3bpf/OpenDMR/issues) 里提建议，或者直接提交 PR。
+OpenDMR is made in spare time. This is what we plan to do, roughly in order, with **no dates**; the order may change.
+Suggestions are welcome in the [issues](https://github.com/va3bpf/OpenDMR/issues), and so are pull requests.
 
-English: [roadmap.en.md](roadmap.en.md)
 
-## 已完成
+## Done
 
-- APRS：信标在 APRS 配置的发射频率上发（OpenGD77 的 "Transmit frequency"，CPS 里的「Frec TX」），DMR 信道选了
-  APRS 配置也能发信标，发完回到原来的信道（[#35](https://github.com/va3bpf/OpenDMR/pull/35)）
+- APRS: beacons go out on the APRS configuration's Tx frequency (OpenGD77's "Transmit frequency", "Frec TX" in the
+  CPS), also from a DMR channel with an APRS configuration, back to the channel afterwards
+  ([#35](https://github.com/va3bpf/OpenDMR/pull/35))
 
-## 近期
+## Next
 
-**APRS**（信标频率、APRS 走 DMR、卫星 APRS 已在 0.6.0 完成）
+**APRS** (the beacon frequency, APRS over DMR and satellite APRS are done in 0.6.0)
 
-- 在空中实测：信标用 APRS 解码器 / aprs.fi 接收，QSY 信息，经卫星转发
-- APRS 走 DMR：确认网关（BrandMeister）能解出 LRRP 报告（[#72](https://github.com/va3bpf/OpenDMR/pull/72)）
+- On-air tests: beacons received by an APRS decoder / aprs.fi, the QSY information, satellite digipeating
+- APRS over DMR: confirm that a gateway (BrandMeister) decodes the LRRP report
+  ([#72](https://github.com/va3bpf/OpenDMR/pull/72))
 
-**收音机**
+**FM radio**
 
-- 切换频率后偶尔没有声音（[#65](https://github.com/va3bpf/OpenDMR/issues/65)）
+- The audio sometimes lost after a frequency change ([#65](https://github.com/va3bpf/OpenDMR/issues/65))
 
-**写频软件（OpenDMR CPS）**
+**Codeplug software (OpenDMR CPS)**
 
-- 卫星 APRS：按卫星一键建同名的 APRS 配置（路径如 ISS 的 `RS0ISS`、SONATE-2 的 `DP0SNX`）
-- APRS 图标从列表里选，不用手输字符（[CPS #8](https://github.com/va3bpf/opendmr-cps/pull/8)）
-- 编辑 DTMF 等其他现在原样写回的部分
+- Satellite APRS: make the APRS configuration named as a satellite in one click (the path, e.g. `RS0ISS` for the ISS,
+  `DP0SNX` for SONATE-2)
+- Choose the APRS symbol from a list instead of typing its character
+  ([CPS #8](https://github.com/va3bpf/opendmr-cps/pull/8))
+- Edit DTMF and the other parts that are written back unchanged today
 
-**说明书**
+**Manual**
 
-- 其余截图按新的 S 表和主题重拍
+- The other screenshots taken again with the new S meter and themes
 
-## 以后
+## Later
 
-- 语音提示
-- 写校准（现在只读）
-- 「安全开机」「星（手动 / 自动）」这两项设置真正起作用
-- 在空中实测：热点的 CW ID、卫星过境、脱网、按距离排序、AM / SSB 静噪延时
+- Voice prompts
+- Writing the calibration (read only today)
+- "Safe Pwr-On" and "Sat (Manual / Auto)" taking effect
+- On-air tests: the hotspot's CW ID, satellite passes, talkaround, distance sort, the AM / SSB squelch hold
 
-**P25**（详见 [p25.md](p25.md) 第 6 节）
+**P25** (see [p25.md](p25.md), section 6)
 
-- 开机后第一次通话收不到 HDU
-- 个呼
-- 弱信号灵敏度测量，和商用 P25 电台、MMDVM 热点互通实测
-- 中继的上下行处理
+- No HDU on the first call after power on
+- Private calls
+- Weak signal sensitivity measured; tests with commercial P25 radios and MMDVM hotspots
+- Repeater (duplex) operation
 
-**NXDN**（NXDN48 收发已完成，见 [nxdn/README.md](../nxdn/README.md)）
+**NXDN** (NXDN48 receive and transmit done, see [nxdn/README.md](../nxdn/README.md))
 
-- NXDN ID 到呼号的数据库（来电显示呼号）
-- 解调改进（空中语音帧误码约 1.4 %：均衡）
-- 和商用 NXDN 电台互通实测
+- An NXDN ID to callsign database (callers shown by callsign)
+- A better demodulator (about 1.4 % voice frame bit errors over the air: an equaliser)
+- Tests with commercial NXDN radios
 
-**M17**（直通语音收发已在 0.7.0 完成）
+**M17** (simplex voice receive and transmit done in 0.7.0)
 
-- 语音质量：Codec 2 3200 比 AMBE+2 发闷，继续找改进办法
-- 和 MMDVM 热点互通实测；最近通话里记录 M17 呼叫
+- Voice quality: Codec 2 3200 sounds duller than AMBE+2; looking for improvements
+- Tests with an MMDVM hotspot; M17 calls in Last heard
 
-**YSF**（System Fusion 的 DN 直通语音收发已完成，见 [ysf/README.md](../ysf/README.md)）
+**YSF** (System Fusion DN simplex voice receive and transmit done, see [ysf/README.md](../ysf/README.md))
 
-- VW（全速率 IMBE）放音：IMBE 解码器在 P25 的 overlay 里，要和 AMBE 同时可用
-- CPS 支持 YSF 信道（模式、DG-ID）；最近通话里记录 YSF 呼叫
-- 和八重洲电台空中互通实测；GPS（DT1/DT2）已实现（显示和 DN 呼叫带位置），待空中实测；Wires-X
+- Playing VW (full rate IMBE): the IMBE decoder is in the P25 overlay, needed next to the AMBE one
+- YSF channels in the CPS (mode, DG-ID); YSF calls in Last heard
+- Over the air tests with Yaesu radios; GPS (DT1/DT2) done (display and DN calls carry the position), waiting for an
+  over the air test; Wires-X
 
-**D-STAR**（直通语音收发已完成，和 MMDVM 热点互通，见 [dstar/README.md](../dstar/README.md)）
+**D-STAR** (simplex voice receive and transmit done, works with an MMDVM hotspot, see [dstar/README.md](../dstar/README.md))
 
-- 多个中继（现在全局一个）
-- 最近通话里记录 D-STAR 呼叫；GPS / D-PRS；和 ICOM 电台空中互通实测
+- More than one repeater (one for all channels now)
+- D-STAR calls in Last heard; GPS / D-PRS; over the air tests with ICOM radios
 
-**DMR 软件收发**（直通模式的收发已在 0.7.0 改成软件，弱信号下误码更少）
+**DMR in software** (simplex receive and transmit moved to software in 0.7.0: fewer bit errors on weak signals)
 
-- 中继模式的软件发射，发射时的讲话人别名 / GPS，APRS 数据，热点模式
-- 最终去掉对 HR_C7000 DMR 引擎的依赖
+- Repeater mode transmit in software, talker alias / GPS when transmitting, APRS data, hotspot mode
+- In the end, no more need for the HR_C7000's DMR engine
 
-## 考虑中（需要较多时间和测试设备）
+## Being considered (needs much time and test equipment)
 
-- NXDN 集群和加密，NXDN96 的 EFR 语音
-- P25 加密（DES / AES）、集群、Phase 2（TDMA）
+- NXDN trunking and encryption, NXDN96 EFR voice
+- P25 encryption (DES / AES), trunking, Phase 2 (TDMA)

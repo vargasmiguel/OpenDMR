@@ -1,67 +1,46 @@
-# FD6818 寄存器要点
+# FD6818 registers: the essentials
 
-FD6818 和 Beken **BK4819**（泉盛 UV-K5 用的芯片）寄存器兼容（2026-11-04 核对）：本机读出的 0x71 = 0x8517、0x72 = 0x2854、
-0x44 = 0x9009、0x45 = 0x31A9、0x74 / 0x75 = 0xF50B 都是 BK4819 的复位默认值；0x30 发射 0xC1FE / 接收 0xBFF1、0x37 = 0x1D0F、
-0x10 ~ 0x14 的 AGC 表也都是 BK4819 的典型值。所以寄存器含义以 BK4819 的官方手册为准。
+The FD6818's registers are compatible with Beken's **BK4819** (the chip of the Quansheng UV-K5; checked 2026-11-04). Read on this radio, 0x71 = 0x8517, 0x72 = 0x2854, 0x44 = 0x9009, 0x45 = 0x31A9 and 0x74 / 0x75 = 0xF50B are all BK4819 reset defaults; 0x30 = 0xC1FE transmitting / 0xBFF1 receiving, 0x37 = 0x1D0F and the AGC table in 0x10 – 0x14 are typical BK4819 values too. So the BK4819's official manual says what the registers mean.
 
-资料（不放进仓库）：
+References (not kept in the repository):
 
-- Beken《BK4819 Registers V1.1》（REG-BK4819-E02）：https://github.com/egzumer/uv-k5-firmware-custom/files/13532694/BK4819.Registers_V1.1.pdf
-- RadioFoundry，Radioddity DB25-D 硬件说明（4.4 节 BK4819、4.8 节 FD6818 的发音调序列）：https://radiofoundry.org/docs/spec/hardware-db25d
-- UV-K5 开源固件（egzumer/uv-k5-firmware-custom）里的 BK4819 驱动可作写法参考。
+- Beken, "BK4819 Registers V1.1" (REG-BK4819-E02): https://github.com/egzumer/uv-k5-firmware-custom/files/13532694/BK4819.Registers_V1.1.pdf
+- RadioFoundry, Radioddity DB25-D hardware (4.4 BK4819, 4.8 the FD6818's tone sequence): https://radiofoundry.org/docs/spec/hardware-db25d
+- The BK4819 driver of the open UV-K5 firmware (egzumer/uv-k5-firmware-custom) shows how it can be written.
 
-晶振按 13/26 MHz 计（亚音系数 20.64888 与本固件 `CTCSS_SCALE` 一致）。
+The crystal counts as 13/26 MHz (the subtone factor 20.64888 matches this firmware's `CTCSS_SCALE`).
 
-## 和声音有关的寄存器
+## Registers to do with sound
 
-| 寄存器 | 位 | 含义 |
+| Register | Bits | Meaning |
 |---|---|---|
-| 0x30 | 9 | 音频 DAC 使能（发射时要本机出提示音需置 1：0xC1FE → 0xC3FE，原厂发音调用 0xC3FA） |
-| 0x47 | 11:8 | 音频输出选择：0 静音，1 正常音频，2 接收时输出 Tone1，3 发射时输出提示音（先开 Tone1，并置 0x30 bit 9），6 亚音（测试），8 FSK（测试） |
-| 0x47 | 13 | 解调后增益 +6 dB |
-| 0x48 | 11:10 / 9:4 / 3:0 | 接收音频 Gain1（0 ~ -18 dB）/ Gain2（-26 ~ +5.5 dB）/ DAC 增益（约 2 dB 一档）；本固件写 0x31E0 \| 校准音量 |
-| 0x50 | 15 | 发射话筒静音（"用于发 DTMF 等"）。0x3B20 正常，0xBB20 / 0xBB18 静音——旧工程"BB20 偏移太小"就是话筒被静音了 |
-| 0x51 / 0x52 | — | CTCSS / CDCSS 发射、尾音（120° / 180° / 240° 相移或 134.4 Hz） |
-| 0x58 ~ 0x5F | — | FSK 收发（原厂 0x3065330、0x3065b38 在用） |
-| 0x70 | 15 / 14:8 | Tone1 使能 / 增益 |
-| 0x70 | 7 / 6:0 | Tone2 使能 / 增益（也是 FSK 增益） |
-| 0x71 | 15:0 | Tone1 频率字 = Hz × 10.32444 |
-| 0x72 | 15:0 | Tone2 / FSK 频率字 = Hz × 10.32444 |
-| 0x52 | 15 / 14:13 | 尾音：bit 15 开，14:13 = 0 134.4 Hz（DCS）、1 120°、2 180°、3 240° 相移；平时 0x028F |
+| 0x30 | 9 | Audio DAC on (set it to hear a tone on this radio while transmitting: 0xC1FE → 0xC3FE; the stock firmware uses 0xC3FA for tones) |
+| 0x47 | 11:8 | Audio output: 0 mute, 1 normal audio, 2 Tone1 while receiving, 3 the tone while transmitting (switch Tone1 on first, and set 0x30 bit 9), 6 subtone (test), 8 FSK (test) |
+| 0x47 | 13 | +6 dB after the demodulator |
+| 0x48 | 11:10 / 9:4 / 3:0 | Receive audio Gain1 (0 – -18 dB) / Gain2 (-26 – +5.5 dB) / DAC gain (about 2 dB a step); this firmware writes 0x31E0 \| the calibrated volume |
+| 0x50 | 15 | Transmit microphone mute ("for sending DTMF etc."). 0x3B20 is normal, 0xBB20 / 0xBB18 muted: the old project's "BB20 deviation too small" was the muted microphone |
+| 0x51 / 0x52 | — | CTCSS / CDCSS transmit, tail (120° / 180° / 240° phase shift or 134.4 Hz) |
+| 0x58 – 0x5F | — | FSK transmit and receive (used by the stock firmware at 0x3065330, 0x3065b38) |
+| 0x70 | 15 / 14:8 | Tone1 on / gain |
+| 0x70 | 7 / 6:0 | Tone2 on / gain (the FSK gain too) |
+| 0x71 | 15:0 | Tone1 frequency word = Hz × 10.32444 |
+| 0x72 | 15:0 | Tone2 / FSK frequency word = Hz × 10.32444 |
+| 0x52 | 15 / 14:13 | Tail: bit 15 on, 14:13 = 0 134.4 Hz (DCS), 1 120°, 2 180°, 3 240° phase shift; normally 0x028F |
 
-## 原厂和别家的用法
+## How the stock firmware and others use them
 
-- 原厂发数据 / 音调（0x3065a88）：0x50 = 0xBB18（话筒静音）、0x30 = 0xC3FA 发射，结束后 0x50 = 0x3B18。
-- RadioFoundry 记录的 FD6818 发音调：写 0x71、0x70，0x30 = 0xC3FA，0x47 = 0x7840；停止 0x70 = 0、0x47 = 0x7040。
-  （那台机 0x47 的高位和本机不同，本机用 0x6042 / 0x6142，只改 bit 11:8。）
-- 原厂 FM 语音发射：0x50 = 0x3B18，FD6818 用自己的话筒通路，基带不开 FM_PTT（见 architecture.md 第 7 节）。
-- 原厂尾音（0x300E84C，和 UV-K5 固件的 BK4819_GenTail() 一样，按参数）：0x07 = 0x046F（亚音发生器改 55 Hz），或 0x52 =
-  0x828F / 0xA28F / 0xC28F / 0xE28F。发射结束时（0x300DD44）按设置用 240° 相移（0xE28F）或 55 Hz，再等 300 ms 停发射。
+- Stock, sending data / tones (0x3065a88): 0x50 = 0xBB18 (microphone muted), 0x30 = 0xC3FA to transmit, then 0x50 = 0x3B18.
+- RadioFoundry's tones on the FD6818: write 0x71 and 0x70, 0x30 = 0xC3FA, 0x47 = 0x7840; stop with 0x70 = 0, 0x47 = 0x7040. (That radio's high bits of 0x47 differ from this one's; here 0x6042 / 0x6142, changing only bits 11:8.)
+- Stock FM voice: 0x50 = 0x3B18, the FD6818's own microphone path, no FM_PTT in the baseband (see section 7 of architecture.md).
+- Stock tail (0x300E84C, the same as BK4819_GenTail() of the UV-K5 firmware, by its parameter): 0x07 = 0x046F (the subtone generator at 55 Hz), or 0x52 = 0x828F / 0xA28F / 0xC28F / 0xE28F. At the end of a transmission (0x300DD44) it uses the 240° shift (0xE28F) or 55 Hz as set, then waits 300 ms and stops transmitting.
 
-## 本固件的用法
+## How this firmware uses them
 
-- 按键音、以后的语音提示：走 HR_C7000 基带的提示音通道（OpenGD77 的做法），放音时把音频开关 0x2F 拉低。
-- FM 发射开始 / 结束的空中提示音、发射时按 SK2 的 1750 Hz、按数字键的 DTMF：Tone1（DTMF 加 Tone2），0x30 = 0xC3FA
-  （话筒 ADC 关、AF DAC 开，同原厂发音调），完了 0x70 = 0、0x30 = 0xC1FE。增益 = 空中音电平 × 12（UV-K5 固件用 66）。
-- 本机的发射开始 / 结束音、1750 / DTMF 的本机监听：走基带提示音通道，和按键音一样。
-- 尾音消除：照原厂，DCS 发 134.4 Hz（0x828F），CTCSS 按设置 240° 相移或 55 Hz，300 ms 后停发射，再写回 0x52 = 0x028F。
-  接收端检测尾音还没做。
-- MDC1200 PTT ID（`services/mdc1200` 组包，`fd6818_tx_fsk()` 发送）：照 UV-K5 固件（OneOfEleven）的 BK4819_send_MDC1200()，
-  0x58 = 0x3C03（FFSK 1200/1800），0x72 = 1200 Hz、0x70 = 0x0080 | 96，0x2B = 0x0005（关预加重和 300 Hz 高通），
-  0x40 频偏 850（窄）/ 1050（宽），0x51 暂时关亚音，0x59 前导 4 字节、同步 4 字节（同步字节 0，MDC 的同步在数据里），
-  0x5C = 0x5625（不加 CRC），数据 16 位一写进 0x5F，0x3F 开发送完中断，查 0x0C bit 0 / 0x02 bit 15 等发完。
-- MDC1200 接收（#472，`fd68xx_fsk_rx()`）：照 OneOfEleven 的 BK4819_enable_mdc1200_rx()，0x70 = 0、0x72 = 1200 Hz
-  （不写 0x72 就同步不上），0x58 = 0x3F03，0x5A / 0x5B = 同步后 4 字节，0x5C = 0x5625，0x5E = (64 << 3) | 1，
-  0x5D = 13 << 8（14 字节），0x59 = 0xC008 再 0x1008，0x3F = 0x2002（同步 + 收完）。查 0x0C bit 0，写 0x02 = 0 再读：
-  bit 13 收完，从 0x5F 连读 7 个字（低字节在前）。两极性都能同步，数据按收到的极性给出，0x0B 看不出极性：
-  `mdc_rx.c` 先按原样解，CRC 不对再取反解。FD6818 上测过（HackRF 两种极性 + 本机发射）。
-  单位 ID 用 DMR ID 的后 4 位十进制数字（1234 即 0x1234）。
-- DTMF 接收（0.13.1 用过，和 MDC 接收一起开；说话声每 3 - 8 秒误报一个码（#756），0x24 门限调到能挡住时弱码也丢，
-  改成软件解码 `services/dtmf_demod.c`）：0x21 = 0x06D8、0x24 = 0x8C7E（FD6818B 初始化表、UV-K5 的 BK4819_EnableDTMF()），
-  0x3F 再加 bit 11。写 0x02 = 0 再读，bit 11 = 收到一个码，码在 0x0B bit 11:8（"0123456789ABCD*#" 的序号），一个码报一次。
-  HackRF 发标准双音，16 个码在 40 ms 都能解。
-- DTMF 发射（`fd68xx_tx_tone()`）：双音时 0x24 = 0x8C7E（bit 5 = DTMF 模式），单音时 0x8C5E（平时的值）。bit 5 让音源
-  绕过发射预加重：不开时（0.13.0）高频音比低频音大 5 - 7 dB（HackRF 2026-12-24：'3' 697 Hz 频偏 353 Hz、1477 Hz 771 Hz），
-  超过 DTMF 的 +4 dB twist，对方解不出 '3' '5' '6'；开了两个音一样大。单音（开始 / 结束音、用户提示音）照旧经过预加重。
-  双音时芯片自己把每个音减半：增益 60 单音 1152 Hz，双音每个 576 Hz（总峰值 1.15 kHz，窄带）。增益和频偏（窄带，bit 5 开着发的单音，697 / 1477 Hz 一样）：
-  12 → 422 Hz、24 → 537、36 → 691、48 → 921、60 → 1152、72 → 1536、84 → 1997、96 → 2457、108 → 3209（开始削顶，三次谐波 4 %）。
+- Key beeps, and voice prompts later: the prompt channel of the HR_C7000 baseband (as OpenGD77), with the audio switch 0x2F low while it plays.
+- Tones on the air at the start / end of FM transmissions, 1750 Hz with SK2 while transmitting, DTMF with the digits: Tone1 (and Tone2 for DTMF), 0x30 = 0xC3FA (microphone ADC off, AF DAC on, as the stock tones), then 0x70 = 0, 0x30 = 0xC1FE. Gain = the air tone level × 12 (the UV-K5 firmware uses 66).
+- This radio's own start / end tones and its monitor of 1750 / DTMF: the baseband's prompt channel, as key beeps.
+- Tail elimination: as the stock firmware; DCS sends 134.4 Hz (0x828F), CTCSS a 240° shift or 55 Hz as set, transmission stops after 300 ms, and 0x52 = 0x028F again. Detecting a tail when receiving isn't done yet.
+- MDC1200 PTT ID (packets from `services/mdc1200`, sent by `fd6818_tx_fsk()`): as BK4819_send_MDC1200() of the UV-K5 firmware (OneOfEleven). 0x58 = 0x3C03 (FFSK 1200/1800), 0x72 = 1200 Hz, 0x70 = 0x0080 | 96, 0x2B = 0x0005 (pre-emphasis and the 300 Hz high-pass off), 0x40 deviation 850 (narrow) / 1050 (wide), subtone off in 0x51 meanwhile, 0x59 with a 4-byte preamble and 4-byte sync (sync bytes 0; MDC's sync is in the data), 0x5C = 0x5625 (no CRC), data written 16 bits at a time to 0x5F, the "sent" interrupt on in 0x3F, and 0x0C bit 0 / 0x02 bit 15 checked for the end.
+- MDC1200 receive (#472, `fd68xx_fsk_rx()`): as OneOfEleven's BK4819_enable_mdc1200_rx(). 0x70 = 0, 0x72 = 1200 Hz (it doesn't sync without 0x72), 0x58 = 0x3F03, 0x5A / 0x5B = the 4 bytes after the sync, 0x5C = 0x5625, 0x5E = (64 << 3) | 1, 0x5D = 13 << 8 (14 bytes), 0x59 = 0xC008 then 0x1008, 0x3F = 0x2002 (sync + received). Check 0x0C bit 0, write 0x02 = 0 and read it: bit 13 is "received", and 7 words are read from 0x5F (low byte first). It syncs to both polarities and gives the data with the polarity received, which 0x0B doesn't show: `mdc_rx.c` decodes them as they are first, and inverted if the CRC is wrong. Tested on the FD6818 (both polarities with a HackRF, and this radio's own transmissions). The unit ID is the DMR ID's last 4 decimal digits (1234 is 0x1234).
+- DTMF receive (used in 0.13.1, on together with MDC receive; speech gave a false digit every 3 - 8 seconds (#756), and an 0x24 threshold that stopped them lost weak digits too, so it is now decoded in software by `services/dtmf_demod.c`): 0x21 = 0x06D8, 0x24 = 0x8C7E (the FD6818B's setup table and the UV-K5's BK4819_EnableDTMF()), plus bit 11 of 0x3F. Write 0x02 = 0 and read it: bit 11 = a digit received, which is in 0x0B bits 11:8 (its index in "0123456789ABCD*#"), reported once. With standard dual tones from a HackRF all 16 digits decode at 40 ms.
+- DTMF transmit (`fd68xx_tx_tone()`): 0x24 = 0x8C7E with two tones (bit 5 = DTMF mode), 0x8C5E with one (the usual value). Bit 5 takes the tones past the transmit pre-emphasis: without it (0.13.0) the high tone was 5 - 7 dB above the low one (HackRF, 2026-12-24: '3' had 353 Hz of deviation at 697 Hz and 771 Hz at 1477 Hz), beyond DTMF's +4 dB twist, and the other end couldn't decode '3' '5' '6'; with it both are equal. Single tones (start / end, the user's tone) still go through the pre-emphasis. With two tones the chip halves each by itself: at gain 60 one tone has 1152 Hz, two have 576 Hz each (a total peak of 1.15 kHz, narrow). Gain and deviation (narrow, one tone with bit 5 on, the same at 697 / 1477 Hz): 12 → 422 Hz, 24 → 537, 36 → 691, 48 → 921, 60 → 1152, 72 → 1536, 84 → 1997, 96 → 2457, 108 → 3209 (starts to clip, third harmonic 4 %).

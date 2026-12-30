@@ -1,119 +1,93 @@
-# YSF（Yaesu System Fusion）
+# YSF (Yaesu System Fusion)
 
-OpenDMR 的 YSF 收发（分支 `feature/ysf`）。依据八重洲公开的《Amateur Radio Digital Standards》rev 1.02 自己实现；
-MMDVMHost、MMDVM、DSDcc 等开源实现只读了事实（数值、表格、帧序），没有用代码。整理出的空中接口见 [facts.md](facts.md)。
+YSF receive and transmit for OpenDMR (branch `feature/ysf`). Written by ourselves from Yaesu's public "Amateur Radio Digital Standards" rev 1.02; from open implementations such as MMDVMHost, MMDVM and DSDcc only facts were read (values, tables, frame order), no code was used. The air interface put together from them is in [facts.md](facts.md).
 
-## 目录
+## Files
 
-| 路径 | 内容 |
+| Path | Contents |
 |---|---|
-| `facts.md` | 空中接口：调制、帧、FICH、DCH、V/D 模式 1/2、VW、测试向量、各来源的出处和不确定的地方 |
-| `py/ysf.py` | Python 模型：CRC、Golay(24,12)、卷积码和 Viterbi、白化、交织、FICH / DCH / V/D 2 语音的编解码、HC / CC / TC 帧。`python ysf/py/ysf.py` 用规范的测试向量自测 |
-| `py/demod.py` | 鉴频器录音（任意采样率的 wav、DSDcc 的 .dis、电台的 8 kHz .raw）→ 8 kHz → 找同步 → 每帧按同步拟合增益和直流 → 解帧，语音写成 DMR 72 比特 AMBE 帧（`--bit`） |
-| `c/ysf_test.c`、`c/build.sh` | 电脑上编译固件的 `ysf_core.c` + `p25_demod.c`：`rx`（录音）、`dibits`、`tx`（生成一段 DN 通话） |
-| `py/rig.py` | 电台设成 VFO、YSF、单工某频率 |
-| `py/tx_check.py` | 电台对电台：一台按 PTT 若干秒，另一台读接收计数和最后的帧记录（`ysf_frame_log`） |
-| `py/capture.py`、`py/record.py` | 接收电台切到 M17 模式，用 M17 的原始录音 tap 录 1.5 秒鉴频器输出（自己发 / 热点发） |
-| `py/levels.py`、`py/ser.py` | 录音的电平分布、频偏；固件解调器的误符号率（解出来的帧重新编码对比） |
-| `py/hs_rx.py` | 热点（pistar-signal-gen，加了 YSF）发帧文件，电台收，语音帧和原始帧逐个比对 |
-| `data/` | 规范 PDF、录音、抓取，**不进仓库** |
+| `facts.md` | The air interface: modulation, frames, FICH, DCH, V/D modes 1/2, VW, test vectors, where each fact comes from and what is uncertain |
+| `py/ysf.py` | Python model: CRC, Golay(24,12), convolutional code and Viterbi, whitening, interleaving, coding and decoding of FICH / DCH / V/D 2 voice, HC / CC / TC frames. `python ysf/py/ysf.py` tests itself with the specification's vectors |
+| `py/demod.py` | Discriminator recordings (wav at any rate, DSDcc's .dis, the radio's 8 kHz .raw) → 8 kHz → sync → gain and DC fitted to the sync of each frame → frames; voice is written as 72-bit DMR AMBE frames (`--bit`) |
+| `c/ysf_test.c`, `c/build.sh` | The firmware's `ysf_core.c` + `p25_demod.c` built on a computer: `rx` (a recording), `dibits`, `tx` (makes a DN call) |
+| `py/rig.py` | Sets a radio to VFO, YSF, simplex on a frequency |
+| `py/tx_check.py` | Radio to radio: one holds the PTT for some seconds, the other's receive counters and last frames (`ysf_frame_log`) are read |
+| `py/capture.py`, `py/record.py` | With the receiving radio in M17 mode, records 1.5 s of discriminator output through M17's raw tap (our own transmission / a hotspot's) |
+| `py/levels.py`, `py/ser.py` | Level distribution and frequency offset of a recording; the firmware demodulator's symbol error rate (decoded frames encoded again and compared) |
+| `py/hs_rx.py` | A hotspot (pistar-signal-gen with YSF added) sends a frame file, the radio receives, voice frames are compared one by one with the originals |
+| `data/` | The specification PDF, recordings, captures: **not in the repository** |
 
-## 原理（简）
+## How it works, in short
 
-- C4FM：4800 符号/秒四电平 FSK，dibit 01 → +3、00 → +1、10 → −1、11 → −3（同 DMR、P25），宽带 ±900 / ±2700 Hz，
-  根升余弦 α = 0.2。
-- 一帧 100 ms = 960 比特：同步 `D471C9634D`（40）+ FICH（200）+ 负载（720）。
-- FICH：32 比特信息（FI 帧类型、FN/FT 帧号、DT 数据类型、SQ/DG-ID ……）+ CRC-16 → 4 个 Golay(24,12) → 4 个尾比特 →
-  码率 1/2 K=5 卷积码（和 M17 同一对多项式）→ 20×5 交织。
-- DCH：数据先白化（PN9），CRC 算在白化后的字节上，再卷积、交织，切成 5 段散在帧里。
-- DN（V/D 模式 2）：每帧 5 × (DCH 40 比特 + 语音 104 比特)。语音是 AMBE+2 半速率的 49 比特：前 27 比特各发三遍、
-  后 22 比特发一遍、补一个 0，白化后 26×4 交织。没有 Golay，靠三取二。49 比特和 DMR 的 72 比特帧可以互转（静音帧验证）。
-- 通话：前导（+3 −3）→ 1 个帧头 HC（CSD1：目标 + 呼号）→ CC 帧（FN 0..6 依次带目标、呼号、上下行、Rem、DT1）→ 帧尾 TC。
+- C4FM: 4800 symbols/s four-level FSK, dibit 01 → +3, 00 → +1, 10 → −1, 11 → −3 (as DMR and P25), wide ±900 / ±2700 Hz, root raised cosine α = 0.2.
+- A frame is 100 ms = 960 bits: sync `D471C9634D` (40) + FICH (200) + payload (720).
+- FICH: 32 information bits (FI frame type, FN/FT frame number, DT data type, SQ/DG-ID …) + CRC-16 → 4 Golay(24,12) → 4 tail bits → rate 1/2 K=5 convolutional code (M17's polynomials) → 20×5 interleave.
+- DCH: the data are whitened first (PN9), the CRC is over the whitened bytes, then convolutional code and interleave, cut into 5 parts spread over the frame.
+- DN (V/D mode 2): each frame has 5 × (40 bits of DCH + 104 of voice). The voice is AMBE+2 half rate, 49 bits: the first 27 are sent three times, the last 22 once, plus a 0, whitened and interleaved 26×4. No Golay; it relies on two out of three. The 49 bits convert to and from DMR's 72-bit frame (checked with the silence frame).
+- A call: preamble (+3 −3) → 1 header HC (CSD1: destination + callsign) → CC frames (FN 0..6 carry in turn destination, callsign, down/uplink, Rem, DT1) → terminator TC.
 
-## 固件里怎么做的
+## In the firmware
 
-- 接收：`afrx.c` 录下鉴频器（8 kHz，不去加重）→ `p25_demod.c`（加了可配置的同步字，P25 默认不变，回归测试 6 段录音逐字节相同；
-  YSF 用 20 符号同步、20 个符号的正负号至少 17 个对）→ `ysf_core.c`（找同步、锁定后按 480 dibit 一帧走、FICH 坏了用上一帧
-  推测、4 帧都不行算丢失）→ `ysf_radio.c`（通话、呼号、DG-ID，语音 49 比特 → 72 比特 → 我们的 AMBE+2 解码 → `voice_play.c`）。
-  状态在 AMBE overlay 后面（`ckcpu.ld .ysf_rx`，15.6 KB），和 NXDN / DMR 软件接收共用。
-- 发射：麦克风 → AMBE+2 编码，5 帧凑一个 CC；前导 240 dibit + HC 先进 FIFO 再按发射；松 PTT 时补静音、发 TC。
-  P25 物理层 FIFO（4800 符号/秒），调制电平 `ysf_tx_dev` 1536（1024 = P25 的 ±1.8 kHz → ±2.7 kHz）。
-- DG-ID：存在信道的色码字节里，`unused2` 带 0xB0 标记才算（和 P25 NAC 一样的办法），否则 0——VFO 从 DMR 色码 1 切过来
-  曾经发 DG-ID 1，热点的 DG-ID 网关会把它当成一个房间。发射带上；接收不过滤（同 M17 的 CAN），显示对方的。
-- 界面：信道 / VFO 画面频率下面显示 `全部` 和 `DG-ID n`；通话时大字呼号（`qso_panel_draw_ysf`，和 M17 共用一个绘制函数）。
+- Receive: `afrx.c` records the discriminator (8 kHz, no de-emphasis) → `p25_demod.c` (with a configurable sync word; P25's default unchanged, its 6 regression recordings byte for byte the same; YSF uses a 20-symbol sync, at least 17 of 20 signs right) → `ysf_core.c` (finds the sync, once locked goes by frames of 480 dibits, guesses a bad FICH from the last frame, lost after 4 bad frames) → `ysf_radio.c` (call, callsigns, DG-ID; voice 49 bits → 72 bits → our AMBE+2 decoder → `voice_play.c`). Its state is after the AMBE overlay (`ckcpu.ld .ysf_rx`, 15.6 KB), shared with NXDN / DMR software reception.
+- Transmit: microphone → AMBE+2 encoder, 5 frames make a CC; 240 dibits of preamble + HC go into the FIFO before keying; on releasing the PTT silence is filled in and a TC sent. P25's physical layer FIFO (4800 symbols/s), modulation level `ysf_tx_dev` 1536 (1024 = P25's ±1.8 kHz → ±2.7 kHz).
+- DG-ID: in the channel's colour code byte, valid only with the 0xB0 mark in `unused2` (as P25's NAC), otherwise 0: a VFO changed over from DMR colour code 1 used to send DG-ID 1, which a hotspot's DG-ID gateway takes for a room. It is sent; reception doesn't filter by it (as M17's CAN) and shows the other's.
+- UI: under the frequency on the channel / VFO screens, `All` and `DG-ID n`; during a call a large callsign (`qso_panel_draw_ysf`, one drawing function shared with M17).
 
-## 测试结果（2026-11-26）
+## Test results (2026-11-26)
 
-| 测试 | 结果 |
+| Test | Result |
 |---|---|
-| Python 模型 vs 规范测试向量 | FICH 5 组、DCH 2 组、整帧 HC、静音帧全对 |
-| 真实 FTM-400D 直通录音（DN，22 s） | 203/203 帧，0 误码；语音用我们的 AMBE+2 解码正常（`data/rec/dn_decoded.wav`） |
-| F5ZOO 中继录音 | 326 帧 FICH 全对，呼号 F6FCE、中继 F5ZOO-R1 |
-| C（固件代码）vs Python | 语音帧逐字节相同；发射输出逐 dibit 相同；收发回环 0 误码 |
-| 电台对电台（强信号） | 32 帧 0 错 |
-| **MMDVMHost 收我们的发射** | `YSF, received RF header from GD77 to DG-ID 0` … `end of transmission, 4.2 seconds, BER: 0.2%`（另一次 0.1 %） |
-| 热点重放 FTM-400D 原始帧（−123 dBm） | 203 帧收到 200，呼号正常；重复码误码 6.9 %（信号太弱） |
-| 弱信号（COM23 去天线，−114 dBm） | 误符号率 2.2 – 2.9 %；同一批次 P25 2.70 % —— 和 P25 同等水平 |
-| 中途加入 | 切到 YSF 后 0.2 – 0.5 s 开始放音，约 0.5 s 显示呼号 |
-| 我们的发射频偏 | 用热点 P25（±1.8 kHz）做标尺：外侧 ±2.58 kHz（标准 2.7，−4.5 %） |
+| Python model against the specification's vectors | 5 FICH, 2 DCH, the whole HC frame and the silence frame all right |
+| A real FTM-400D direct recording (DN, 22 s) | 203/203 frames, 0 bit errors; the voice decodes normally with our AMBE+2 (`data/rec/dn_decoded.wav`) |
+| Recording of repeater F5ZOO | FICH right in all 326 frames, callsign F6FCE, repeater F5ZOO-R1 |
+| C (firmware code) against Python | Voice frames byte for byte the same; transmit output dibit for dibit the same; 0 errors in a loop |
+| Radio to radio (strong signal) | 32 frames, 0 wrong |
+| **MMDVMHost receiving us** | `YSF, received RF header from GD77 to DG-ID 0` … `end of transmission, 4.2 seconds, BER: 0.2%` (0.1 % another time) |
+| A hotspot replaying the FTM-400D's frames (−123 dBm) | 200 of 203 frames received, callsign right; 6.9 % errors in the repetition code (signal too weak) |
+| Weak signal (COM23 without antenna, −114 dBm) | 2.2 – 2.9 % wrong symbols; P25 in the same batch 2.70 %: on a par with P25 |
+| Joining midway | Sound 0.2 – 0.5 s after changing to YSF, the callsign at about 0.5 s |
+| Our transmit deviation | With a hotspot's P25 (±1.8 kHz) as the ruler: outer ±2.58 kHz (standard 2.7, −4.5 %) |
 
-## 语音延迟（2026-11-26）
+## Voice delay (2026-11-26)
 
-`make DELAY_LOG=1`（只开 64 条的延迟日志；`make DEBUG=p25` 也有，另加 P25 监听），`tools/debug/voice_delay.py --tx COM23 --rx COM22`。
+`make DELAY_LOG=1` (just the 64-entry delay log; `make DEBUG=p25` has it too, plus the P25 monitor), `tools/debug/voice_delay.py --tx COM23 --rx COM22`.
 
-| | PTT → 对方出声 |
+| | PTT → sound at the other end |
 |---|---|
-| 第一版 | 312 – 328 ms，而且每 ~0.8 s 断一次音 |
-| 边收边解 + 前导 40 ms + 起播 1 段后 40 ms | **274 – 285 ms**，不断音 |
+| First version | 312 – 328 ms, and a break every ~0.8 s |
+| Decoding while receiving + 40 ms preamble + playing 40 ms after the first part | **274 – 285 ms**, no breaks |
 
-- 时间线（改后）：35 ms 开始发射（射频建立 30 ms，各模式一样）→ 127 ms 第一个语音帧编好进 FIFO（攒 5 个 20 ms）→
-  接收端 125 ms 收到帧头的 FICH 就开功放 → 222 ms 第一个语音帧的 FICH → 第一段语音约 15 ms 后 → 等 40 ms → 出声。
-- 接收：`ysf_core.c` 不再等整帧（100 ms）才解，FICH 一到（第 120 个 dibit）、每个语音段一到（第 192 + 72 j 个）就解，
-  最后一段和 DCH 在帧尾。接收任务每个半缓冲最长耗时 30 → 6 ms。
-- 起播：原来整帧 5 段到了再等 10 ms，下一帧晚到超过 10 ms 就断（录音按 32 ms 一块读）。模拟各段到达时刻（帧内相隔 15 ms，
-  帧间 40 ms，32 ms 一块）：第一段到后等 40 ms 留约 12 ms 余量；30 ms 只剩 2 ms。
-- 前导：20 ms 时第一个语音帧赶不上（物理层提前 30 ms 取块），FIFO 欠载，后面的帧整体错位、开头丢 3 帧；40 ms 正常。
-  热点（DMR + YSF 都开）从空闲切到 YSF 的那次常漏帧头（late entry），前导 40 ms 3 次里 2 次收到帧头，50 ms 0 次：
-  是 MMDVM 多模式切换本身，和前导长短无关。
+- Timeline (now): transmission starts at 35 ms (30 ms to set up RF, as in every mode) → at 127 ms the first voice frame is in the FIFO (5 × 20 ms gathered) → the receiver turns the amplifier on at 125 ms with the header's FICH → at 222 ms the first voice frame's FICH → the first voice part about 15 ms later → 40 ms wait → sound.
+- Receive: `ysf_core.c` no longer waits for the whole frame (100 ms): it decodes the FICH when it is in (dibit 120) and each voice part as it comes (dibit 192 + 72 j); the last part and the DCH at the end of the frame. The longest time per half buffer in the receive task went from 30 to 6 ms.
+- Start of play: it used to wait 10 ms after all 5 parts, and broke when the next frame was more than 10 ms late (the recording is read in 32 ms blocks). Simulating when each part arrives (15 ms apart in a frame, 40 ms between frames, 32 ms blocks): 40 ms after the first part leaves about 12 ms of margin; 30 ms leaves 2.
+- Preamble: with 20 ms the first voice frame isn't ready in time (the physical layer takes blocks 30 ms ahead), the FIFO runs dry, everything after shifts and 3 frames are lost at the start; 40 ms works. A hotspot with DMR + YSF on often misses the header the time it changes from idle to YSF (late entry): the header came through 2 times of 3 with a 40 ms preamble, 0 with 50 ms. That is MMDVM changing modes, whatever the preamble.
 
-## 踩过的坑
+## Pitfalls
 
-- **刷机命令不能接过滤**：`fw_update.py ... | grep` 的模式写错时管道断开，刷机中途停住，电台停在 updater 里（看起来没反应）；
-  不要关机，直接再跑一次 `fw_update.py`（它会接上）。以后输出只写文件。
-- COM23 有一次刷机重启后 1 ms 定时器中断从开机就停了（旋钮、关机失灵，键盘正常；耗时统计读成 0xFFFFFFFF）。
-  软重启 8 次没复现。每次刷机后检查两台的 `systime_ms` 在走。
-- 热点的 YSF 发射：MMDVMHost YSFTXLevel=50 时外侧只有 ±2.0 kHz；pistar-signal-gen `--level 173` 时热点自己的调制坏掉
-  （录音里一个同步都找不到），不是我们的接收。热点信号到电台只有 −123 dBm，只能做互通，不能比灵敏度。
-- **截图会饿死接收**：`fshot.py` 读帧缓冲时接收任务漏读 186 个半缓冲、通话断了 8 次，画面在 VFO 和通话之间来回跳（看起来像
-  界面 bug）。不截图时 0 漏读。看界面用眼睛，或只在通话后截。
-- 发射结束后的 60 ms 收尾等待里 FIFO 计 2 次欠载（NXDN / M17 一样），不影响帧。
-- 发射队列满了 `p25_phy_tx_put()` 不检查，帧会绕回覆盖还没发出去的数据；现在每次放帧之前先等队列有位置
-  （一帧 + 一块的余量），和 DMR 发射一样。
+- **Don't pipe the flashing command into a filter**: with a wrong pattern in `fw_update.py ... | grep` the pipe closes, flashing stops halfway and the radio stays in the updater (it looks dead). Don't switch it off: just run `fw_update.py` again (it carries on). Send its output only to a file.
+- Once after flashing and restarting, COM23's 1 ms timer interrupt was stopped from power on (knob and power off dead, keys fine; times read 0xFFFFFFFF). 8 soft restarts didn't repeat it. After each flashing check that `systime_ms` runs on both.
+- A hotspot's YSF transmission: with MMDVMHost YSFTXLevel=50 the outer deviation is only ±2.0 kHz; with pistar-signal-gen `--level 173` the hotspot's own modulation breaks (no sync at all in the recording), it isn't our receiver. The hotspot reaches the radio at only −123 dBm: good for interworking, not for comparing sensitivity.
+- **Screenshots starve the receiver**: while `fshot.py` reads the frame buffer, the receive task missed 186 half buffers and the call broke 8 times, the screen jumping between VFO and call (it looks like a UI bug). Without screenshots none are missed. Look at the screen, or capture only after the call.
+- In the 60 ms wait after a transmission the FIFO counts 2 underruns (NXDN / M17 too); no frame is affected.
+- `p25_phy_tx_put()` doesn't check for a full queue: frames would wrap around over data not yet sent. Now each frame waits for room first (a frame plus a block of margin), as DMR does.
 
-## GPS（DT1/DT2）
+## GPS (DT1/DT2)
 
-- **接收**：DN 的 FN6/FN7（DT1+DT2，各 10 字节）和 V/D 模式 1 的 DT1..DT5（FN3..FT，各 20 字节），解成经纬度（0.01 分 ≈ 18 m），显示在通话画面中间（呼号下面）和最近通话里。`0,0` 当作无定位。
-- **发射（呼叫）**：APRS 选项里的 `YSF` 打开、APRS 信标开着（SK1+1），并且信道有 APRS 配置时，DN 呼叫带我们的位置：`FT=7`，FN6/FN7 放 DT1/DT2；没有位置、信道没有配置或选项关着时仍是 `FT=6` 和原来的 DT1 填充。VW 不带 GPS（没有数据通道）。
-- **发射（信标）**：APRS 的「发送方式」选 `YSF` 或 `全部` 时，SK1+3 / 自动 / PTT 在 YSF 信道上发一段不带语音的位置（DN，FT=7，两个周期），由 MMDVM/YSFGateway 按它的 APRS 设置上传；发送中按 PTT 会立即停下，改发话音。和呼叫里的 `YSF` 开关独立。`全部` = AFSK + 信道自己的数字方式（YSF 信道就是 YSF，DMR 信道就是 LRRP），一个信道不能同时发 DMR 和 YSF。
-- 格式见 [facts.md](facts.md) 第 4.3 节；来源是 YSFGateway `GPS.cpp`（g4klx）和 urfd-ng `YSFGps.cpp`，用真实捕获测了解码。**还没有和真八重洲电台空中互通**。
+- **Receive**: FN6/FN7 of DN (DT1+DT2, 10 bytes each) and DT1..DT5 of V/D mode 1 (FN3..FT, 20 bytes each) are decoded to a position (0.01 minute ≈ 18 m), shown in the middle of the call screen (under the callsign) and in the recent calls. `0,0` counts as no fix.
+- **Transmit (calls)**: with `YSF` on in the APRS options, the APRS beacon on (SK1+1) and an APRS configuration in the channel, DN calls carry our position: `FT=7`, FN6/FN7 with DT1/DT2. Without a position, a configuration or the option it is still `FT=6` with the usual DT1 filling. VW carries no GPS (it has no data channel).
+- **Transmit (beacons)**: with APRS "Send by" set to `YSF` or `All`, SK1+3 / automatic / PTT on a YSF channel send a position without voice (DN, FT=7, two rounds), which MMDVM/YSFGateway uploads by its own APRS settings; pressing the PTT meanwhile stops it at once and sends voice. It is independent of the `YSF` switch for calls. `All` = AFSK + the channel's own digital way (YSF on a YSF channel, LRRP on a DMR one); one channel can't send both DMR and YSF.
+- The format is in section 4.3 of [facts.md](facts.md); it comes from YSFGateway `GPS.cpp` (g4klx) and urfd-ng `YSFGps.cpp`, and decoding was tested with real captures. **It hasn't been tried on the air with a real Yaesu radio**.
 
-## VW（全速率语音，IMBE，#310）
+## VW (full rate voice, IMBE, #310)
 
-- 每帧 5 个 144 位的 IMBE 帧，纠错、加扰、交织和 P25 一样（[facts.md](facts.md) 4.5）：`ysf_core.c` 按交织表取出，交给
-  p25-core 的 `imbe_decode_frame` / IMBE 解码器；子帧头（FN 0、FT 1）只有第 3、4 个，前面是 CSD3（20 字节长 DCH）。
-- 内存：IMBE 在 P25 overlay 里，和 AMBE 的 overlay 不能同时在。收到 DT=3 的 FICH 时换成 `OVERLAY_YSF_VW`（P25 的代码，
-  只清 IMBE 自己的变量，`ckcpu.ld` `__p25_codec_bss_end`），YSF 接收的状态在上面保留；VW 的解码器 / 编码器在
-  `.ysf_vw_bss`。DN 的 FICH 换回 AMBE。
-- 发射：信道详情 Rate = VW（flag3 0x04）。帧头 DT=3 FT=0；子帧头（CSD3 = 15 个空格 + `*****`，2 个 IMBE 帧）、FN 1 FT 1、
-  之后 FN 0 FT 0，和 FTM-400D 的录音一样；结束帧 FT=0。不带 GPS。
-- 放音：从子帧头开始的通话先放 20 ms 静音（子帧头两帧之后要等 40 ms 才有下一帧，不加时每次通话断一次）。
-- 测试（2026-12-19，COM23 + 热点）：热点发 FTM-400D 的 VW 录音 240 帧、1187 个 IMBE 帧全收全放；我们组的 VW 1182 帧；
-  DN 不变。COM23 发 VW，MMDVMHost 收到帧头，BER 0.1–0.2 %（和 DN 一样）。热点从空闲开始时常丢第一帧：DN 能中途加入，
-  VW 在 MMDVMHost 里没有中途加入（`YSFControl.cpp` processVWData 只在帧头后接收），那时整段收不到；热点已在 YSF
-  模式（比如刚收过 DN）时正常。
-- 电脑上：`ysf/c/ysf_test.exe rx 录音.raw out.pcm` 解 VW 出 8 kHz PCM；`txvw in.pcm out.dibits 呼号` 按固件的顺序组 VW。
+- Each frame has 5 IMBE frames of 144 bits, with P25's error correction, scrambling and interleaving ([facts.md](facts.md) 4.5): `ysf_core.c` takes them out by the interleave table and hands them to p25-core's `imbe_decode_frame` / IMBE decoder. The subheader (FN 0, FT 1) has only the 3rd and 4th, with the CSD3 before them (a 20-byte DCH).
+- Memory: IMBE is in P25's overlay, which can't be there at the same time as AMBE's. On a FICH with DT=3 it changes to `OVERLAY_YSF_VW` (P25's code, clearing only IMBE's own variables, `ckcpu.ld` `__p25_codec_bss_end`), with the YSF receive state kept above; VW's decoder / encoder are in `.ysf_vw_bss`. A DN FICH changes back to AMBE.
+- Transmit: Rate = VW in the channel details (flag3 0x04). Header DT=3 FT=0; subheader (CSD3 = 15 spaces + `*****`, 2 IMBE frames), FN 1 FT 1, then FN 0 FT 0, as in the FTM-400D's recording; terminator FT=0. No GPS.
+- Play: calls that start at the subheader first play 20 ms of silence (after its two frames the next comes 40 ms later; without it every call broke once).
+- Tests (2026-12-19, COM23 + hotspot): the hotspot sent the FTM-400D's VW recording, 240 frames, 1187 IMBE frames, all received and played; 1182 of the VW we built; DN unchanged. COM23 sending VW: MMDVMHost got the header, BER 0.1–0.2 % (as DN). Starting from idle the hotspot often loses the first frame: DN can be joined midway, but MMDVMHost has no late entry for VW (`YSFControl.cpp` processVWData receives only after a header), so then the whole call is lost; it works when the hotspot is already in YSF (after a DN call, for example).
+- On a computer: `ysf/c/ysf_test.exe rx recording.raw out.pcm` decodes VW to 8 kHz PCM; `txvw in.pcm out.dibits callsign` builds VW in the firmware's order.
 
-## 还没做
+## Not done yet
 
-- CPS 里 YSF 信道的 DN / VW；最近通话记录 YSF 呼叫；Wires-X、数据 FR。
-- 和真八重洲电台空中互通（手头没有八重洲电台）；GPS 的发射还没有实测。
+- DN / VW of YSF channels in the CPS; YSF calls in the recent calls; Wires-X, data FR.
+- On the air with a real Yaesu radio (none at hand); transmitting GPS hasn't been measured either.

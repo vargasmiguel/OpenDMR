@@ -1,6 +1,8 @@
-# OpenDMR user manual
+# User manual of the firmware
 
-For the **Baofeng DM-32 / DM-32UV** running the OpenDMR firmware. Español: [manual.es.md](https://github.com/va3bpf/opendmr-languages/blob/main/docs/manual.es.md) · 中文版：[manual.md](manual.md).
+<img src="pascal/portada.png" alt="Pascal, a Boston terrier with an olive green harness, next to a Baofeng DM-32">
+
+For the **Baofeng DM-32 / DM-32UV** running the OpenDMR firmware. Español: [manual.es.md](manual.es.md).
 
 Every picture is a real screenshot from the radio (`tools/debug/fshot.py`, 240×320). The location on the GPS and
 radio info screens is blurred.
@@ -8,6 +10,17 @@ radio info screens is blurred.
 > This manual matches firmware 25340747 (2026-11-07). Installing, upgrading and going back to the stock firmware:
 > the [installation guide](installation.en.md).
 > **Back up both flash chips before flashing anything**: the backup holds this radio's own calibration.
+
+## In Pascal
+
+Pascal is built on this firmware, and what this manual explains is valid for it. What it adds has a [manual of its own](manual-complementos/README.en.md): installing from the CPS, add-ons, messages and themes. Three things look different from the older screenshots below: the colours, which are now the Pascal themes; the start screen; and satellites, SSTV, ACARS, TETRA, the hotspot, Freq copy and the games, which are now in **Tools → Add-ons** once installed.
+
+<p align="center">
+  <img src="manual-complementos/img-en/boot.png" width="200" alt="Start screen">
+  <img src="manual-complementos/img-en/main.png" width="200" alt="Main screen, Pascal Noche">
+  <img src="manual-complementos/img-en/main-dia.png" width="200" alt="Main screen, Pascal Día">
+  <img src="manual-complementos/img-en/tools.png" width="200" alt="Tools menu">
+</p>
 
 ## Contents
 
@@ -279,7 +292,7 @@ comes the talk group, with the NAC on the right of its line (e.g. `NAC 293`).
 - The **talk group** is chosen as in DMR (▶ ◀, typed, contacts); only group calls are sent.
 - An encrypted call only shows a lock and is not played. The CPS sees a P25 channel as DMR: **editing that channel in
   the CPS may change its NAC**.
-- Known issues and the technical details: [docs/p25.md](p25.md) (in Chinese).
+- Known issues and the technical details: [docs/p25.md](p25.md).
 
 <a id="p25-trunk-following"></a>**P25 trunk following** (Phase 1, receive only): set a P25 channel's
 **Trunking** (channel details) on: it is then a control channel and never transmits. Set its frequency to the
@@ -920,8 +933,8 @@ with CPS".
 
 ### SSTV
 
-<img src="manual/en/sstv.png" alt="SSTV receive"> <img src="manual/en/sstv-zoom.png" alt="SSTV zoom">
-<img src="manual/en/sstv-menu.png" alt="SSTV menu"> <img src="manual/en/sstv-send.png" alt="SSTV send">
+<img src="manual-complementos/img-en/sstv-rx.png" width="240" alt="SSTV receive"> <img src="manual-complementos/img-en/sstv-wait.png" width="240" alt="SSTV, waiting for a picture">
+<img src="manual-complementos/img-en/sstv-send.png" width="240" alt="SSTV send"> <img src="manual-complementos/img-en/sstv-sending.png" width="240" alt="SSTV, sending a picture">
 
 Main menu → Tools → **SSTV**: slow-scan TV pictures, received and sent on the channel or VFO of the main
 screen, which must be **FM** (else: "Needs an FM channel"). The radio keeps **the received pictures** and **one

@@ -1,24 +1,21 @@
-# M17 收发
+# M17 receive and transmit
 
-固件里的 M17：
+M17 in the firmware:
 
-- 接收：HR_C7000 以 38.4 kHz 录下鉴频器输出，取成 19.2 kHz，`m17_demod_fast.c` 软件解调、帧处理、Codec 2 3200 解码，经提示音 FIFO
-  播放。
-- 发射：麦克风 20 ms 一帧经 Codec 2 3200 编码，两帧一个流帧（前导码、LSF、流帧、末帧带结束位、EoT），dibit 经
-  P25 物理层的发射 FIFO（4800 符号/秒，与 M17 相同）发出，调制器的 4FSK 电平按 M17 的 ±2.4 kHz 缩放
-  （`m17_tx_dev`，以 P25 的 ±1.8 kHz 为 1024）。源呼号取写频里的呼号（Radio name / callsign），目的为广播 ALL。
+- Receive: the HR_C7000 records the discriminator output at 38.4 kHz, taken to 19.2 kHz; `m17_demod_fast.c` demodulates in software, then frames, Codec 2 3200 decoding, and play through the prompt FIFO.
+- Transmit: every 20 ms of microphone is encoded with Codec 2 3200, two make a stream frame (preamble, LSF, stream frames, the last with the end bit, EoT). The dibits go out through P25's physical layer transmit FIFO (4800 symbols/s, the same as M17), with the modulator's 4FSK level scaled to M17's ±2.4 kHz (`m17_tx_dev`, where P25's ±1.8 kHz is 1024). The source is the codeplug's callsign (Radio name / callsign), the destination the ALL broadcast.
 
-全部是依据 M17 规范和 Codec 2 参考实现的算法自行实现的整数代码（编码器另有每帧几十次 float），没有第三方代码。
+It is all integer code of our own (the encoder also has a few dozen float operations a frame), written from the M17 specification and the algorithms of the Codec 2 reference implementation, with no third party code.
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `src/services/m17_demod_fast.c` | 接收用的 4FSK 解调，19.2 kHz（每符号 4 点） |
-| `src/services/m17_core.c` | 帧：同步、去扰码、QPP 解交织、软判决 Viterbi（P1/P2 打孔）、CRC、LICH（Golay 24,12）拼 LSF、呼号；发射方向的卷积编码、打孔、交织、加扰、LICH、LSF |
-| `src/services/c2dec.c` | Codec 2 3200 定点解码，算法见 [codec2-3200.md](codec2-3200.md) 第 1–8 节 |
-| `src/services/c2enc.c` | Codec 2 3200 定点编码，同上第 9 节 |
-| `src/services/m17_radio.c` | 录音 → 解调 → 帧 → 解码 → 播放；按 PTT 时麦克风 → 编码 → 帧 → 发射；状态、编解码器（发射时编码器与解码器、播放队列共用 RAM）、任务栈都在 M17 覆盖区 RAM |
+| `src/services/m17_demod_fast.c` | The 4FSK demodulator for receiving, 19.2 kHz (4 samples a symbol) |
+| `src/services/m17_core.c` | Frames: sync, descrambling, QPP deinterleaving, soft decision Viterbi (P1/P2 puncturing), CRC, LSF put together from LICH (Golay 24,12), callsigns; for transmitting, convolutional code, puncturing, interleaving, scrambling, LICH, LSF |
+| `src/services/c2dec.c` | Codec 2 3200 fixed point decoder, the algorithm in sections 1–8 of [codec2-3200.md](codec2-3200.md) |
+| `src/services/c2enc.c` | Codec 2 3200 fixed point encoder, section 9 of the same |
+| `src/services/m17_radio.c` | Recording → demodulation → frames → decoding → play; with the PTT, microphone → encoding → frames → transmission. The state, codecs (when transmitting, the encoder shares RAM with the decoder and play queue) and task stack are all in M17's overlay RAM |
 
-## PC 上的测试（`C:/msys64/ucrt64/bin/gcc`）
+## Tests on a PC (`C:/msys64/ucrt64/bin/gcc`)
 
 ```sh
 gcc -O2 -Isrc/services -o m17/out/m17_demod_test.exe m17/c/m17_demod_test.c src/services/m17_demod_fast.c src/services/m17_core.c src/services/crc.c
@@ -28,57 +25,39 @@ gcc -O2 -Isrc/services -o m17/out/c2enc_run.exe m17/c/c2enc_run.c src/services/c
 gcc -O2 -Isrc/services -o m17/out/m17_tx_test.exe m17/c/m17_tx_test.c src/services/m17_core.c src/services/crc.c
 ```
 
-- `m17_demod_test in.raw [out.c2]`：19.2 kHz 16 位录音 → 解调 → 帧。`data/real_stream.raw`（收音机录的流，中途开始）、
-  `data/call_start.raw`（一次发射的开头，前后共 1.5 s）；两份原是 8 kHz 录音，已插值到 19.2 kHz。
-- `py/m17_sim.py frames.txt out.raw [--snr --dc --ppm]`：按帧文件仿真 19.2 kHz 鉴频器录音（40 ms 标准前导码、RRC α=0.5、
-  噪声、直流、时钟偏差）。
-- `m17_core_test in.dibits [out.c2] [--preamble] [--gap FROM N] [--flip K]`：直接喂 dibit，可模拟擦除和误码。
-- `c2dec_run in.c2 out.raw`；`py/c2_3200_model.py`：Codec 2 3200 的浮点模型（与参考解码器核对过）；
-  `py/c2_check.py ref.raw ours.raw`：比较两份解码输出。
-- `c2enc_run in.raw out.c2`：定点编码器；`py/c2_3200_enc_model.py in.raw out.c2 [ref.c2]`：编码器的浮点模型，
-  `--cmp ours.c2 ref.c2` 逐字段比较两份位流（参考位流由热点上的 libcodec2 编出，`out/speech/*.c2`）。
-- `m17_tx_test in.c2 out.txt [SRC]`：发射方向组帧，输出与 `py/m17_frames.py` 同格式（逐字节相同），并送回接收器
-  检查全部帧、LSF、EoT。
+- `m17_demod_test in.raw [out.c2]`: a 19.2 kHz 16-bit recording → demodulation → frames. `data/real_stream.raw` (a stream recorded by the radio, from midway), `data/call_start.raw` (the start of a transmission, 1.5 s in all); both were 8 kHz recordings, interpolated to 19.2 kHz.
+- `py/m17_sim.py frames.txt out.raw [--snr --dc --ppm]`: simulates a 19.2 kHz discriminator recording from a frame file (40 ms standard preamble, RRC α=0.5, noise, DC, clock error).
+- `m17_core_test in.dibits [out.c2] [--preamble] [--gap FROM N] [--flip K]`: feeds dibits directly, with erasures and errors if wanted.
+- `c2dec_run in.c2 out.raw`; `py/c2_3200_model.py`: floating point model of Codec 2 3200 (checked against the reference decoder); `py/c2_check.py ref.raw ours.raw`: compares two decoder outputs.
+- `c2enc_run in.raw out.c2`: the fixed point encoder; `py/c2_3200_enc_model.py in.raw out.c2 [ref.c2]`: the encoder's floating point model, `--cmp ours.c2 ref.c2` compares two bit streams field by field (the reference ones made with libcodec2 on the hotspot, `out/speech/*.c2`).
+- `m17_tx_test in.c2 out.txt [SRC]`: builds frames for transmitting, with the output format of `py/m17_frames.py` (byte for byte the same), and gives them back to the receiver to check every frame, the LSF and the EoT.
 
-## 测试信号（热点）
+## Test signals (hotspot)
 
-- `data/m17_tone1k.txt`：纯单音（约 1 kHz，33 dB），由 `py/c2_tone.py` 搜索出的 Codec 2 帧 `data/tone1k.c2`
-  经 `py/m17_frames.py` 打包；`data/m17_zh.txt`：thchs30 中文语音 10 段（96.6 s），参考库编码后打包。
-- 热点上用 MMDVM 的 M17 模式逐帧发送（pistar-signal-gen 的发射器加了 M17 帧类型），见 ai repo 的
-  `OpenDM32/notes/dm32-m17-2026-11-19.md`。热点开始发射时会丢掉文件开头的 LSF，所以测试里呼号来自 LICH。
-- `py/m17_trials.py FILE N`：连发 N 次，每次后读收音机的计数；`py/m17_monitor.py --port COM22 [--tap] [--raw]`：
-  读计数、最后的 dibit、通话开头前后的录音；`py/af_fit.py`：录音与已知符号对齐，求增益、频偏。
-- 收音机上的编解码耗时：接收时 `m17_radio_stats.decode_us_max`，发射时 `m17_tx_stats`；`make DEBUG=vocoder` 另有分步计时
-  `c2dec_prof`、`c2enc_prof`（`py/m17_tx_check.py` 打印后者）。
+- `data/m17_tone1k.txt`: a pure tone (about 1 kHz, 33 dB), from the Codec 2 frames `data/tone1k.c2` found by `py/c2_tone.py` and packed by `py/m17_frames.py`; `data/m17_zh.txt`: 10 pieces of Mandarin speech from thchs30 (96.6 s), encoded with the reference library and packed.
+- The hotspot sends them frame by frame in MMDVM's M17 mode (pistar-signal-gen's transmitter got M17 frame types); see `OpenDM32/notes/dm32-m17-2026-11-19.md` in the ai repo. When it starts transmitting, the hotspot drops the LSF at the start of the file, so in the tests the callsign comes from the LICH.
+- `py/m17_trials.py FILE N`: sends it N times, reading the radio's counters after each; `py/m17_monitor.py --port COM22 [--tap] [--raw]`: reads the counters, the last dibits, the recording around the start of the call; `py/af_fit.py`: aligns a recording with known symbols for gain and frequency offset.
+- Codec times on the radio: `m17_radio_stats.decode_us_max` receiving, `m17_tx_stats` transmitting; `make DEBUG=vocoder` also has times by step, `c2dec_prof` and `c2enc_prof` (`py/m17_tx_check.py` prints the latter).
 
-## 发射测试（两台收音机，发射机用 `make DEBUG=vocoder` 的调试版）
+## Transmit tests (two radios, the transmitter with a `make DEBUG=vocoder` build)
 
-`py/m17_tx_check.py --tx COM22 --rx COM23 [--seconds 3] [--power low|high] [--dev N]`：两台都在同一单工频率的
-M17 模式。发射机用测试信号（`m17_tx_source` = 1：300 Hz → 3 kHz 扫频，2 s 一轮，1/4 满幅，按麦克风的节拍），
-按 PTT 若干秒；发射期间不读发射机。之后读接收机的计数和 dibit 抓取（最后 4096 个），在 PC 上解出 Codec 2 帧，
-与 PC 编码器对同一扫频的输出逐帧比较；也打印发射机的编码耗时（分步）和接收机解调器拟合的增益（偏移量）。
+`py/m17_tx_check.py --tx COM22 --rx COM23 [--seconds 3] [--power low|high] [--dev N]`: both in M17 mode on the same simplex frequency. The transmitter uses a test signal (`m17_tx_source` = 1: a 300 Hz → 3 kHz sweep every 2 s, 1/4 of full scale, at the microphone's pace) with the PTT held for some seconds; it isn't read meanwhile. Then the receiver's counters and captured dibits (the last 4096) are read, Codec 2 frames are taken out on the PC and compared one by one with the PC encoder's output for the same sweep; the transmitter's encoding time (by step) and the gain fitted by the receiver's demodulator (the deviation) are printed too.
 
-2026-11-20：COM22 → COM23、COM23 → COM22 都是 LSF、75 个流帧、EoT 全收到，Viterbi 误码 0，抓取里的 26–40 个
-Codec 2 帧与 PC 编码器逐位相同；编码每 20 ms 帧 8.2 ms（最长 8.9 ms）；COM22 收 COM23 的增益 1154/符号电平，
-热点 M17 在 COM22 上为约 1100（偏移量差约 5%）。发射机的 2 个欠载是 EoT 之后 60 ms 的尾巴（与 NXDN 相同）。
+2026-11-20: COM22 → COM23 and COM23 → COM22 both received the LSF, 75 stream frames and the EoT, with 0 Viterbi errors, and the 26–40 Codec 2 frames in the capture match the PC encoder's bit for bit; encoding takes 8.2 ms per 20 ms frame (8.9 at most); COM22 receives COM23 with a gain of 1154 per symbol level, and a hotspot's M17 with about 1100 (deviation about 5% apart). The transmitter's 2 underruns are the 60 ms tail after the EoT (as NXDN).
 
-## 弱信号与软判决（2026-11-20）
+## Weak signals and soft decisions (2026-11-20)
 
-约 −115 dBm（两台拔天线、发射机最低功率），发射机发测试扫频，`py/m17_rx_check.py --tx COM23 --rx COM22` 实时读接收机
-最近 64 个解出的流帧（`m17_stream_log`），每个 Codec 2 帧在 PC 编码器的同一扫频里查对：
+At about −115 dBm (both without antennas, the transmitter at lowest power) the transmitter sends the test sweep and `py/m17_rx_check.py --tx COM23 --rx COM22` reads the receiver's last 64 decoded stream frames live (`m17_stream_log`), looking up each Codec 2 frame in the PC encoder's same sweep:
 
-| | 收到的流帧 | 静音 | 正确的 Codec 2 帧 |
+| | Stream frames received | Muted | Right Codec 2 frames |
 |---|---|---|---|
-| 硬判决（以前） | 96.6% | 13 帧 | 85.3% |
-| 软判决 | 96.8% | 0 | 94.8% |
+| Hard decisions (before) | 96.6% | 13 frames | 85.3% |
+| Soft decisions | 96.8% | 0 | 94.8% |
 
-- 软判决：解调器给每个符号的软值（归一化电平 ×16）；编码比特的可信度：高位看正负号离 0 多远，低位（内点 / 外点）看
-  |z| 离 2 多远；Viterbi 按可信度计代价。`metric` 仍是硬判决下的错比特数（解出的数据重新编码后比较）。
-- 静音门限从 24 提到 64：软判决后 25–48 个错比特的帧 71–75% 是对的；语音流帧没有 CRC，错帧挑不出来，只静音像噪声的帧
-  （约 130）。离线对比（同一录音，`m17_demod_test` 加 `-DM17_HARD_VITERBI` 是硬判决版）：86.8% → 97.8%。
-- 同步不是瓶颈：实时连续接收时锁定很稳。（旧注：当时以为录音只能 8 kHz；后来发现 0x1100001C 的分频可改，现在录 38.4 kHz。）
+- Soft decisions: the demodulator gives a soft value per symbol (normalised level ×16); how sure each coded bit is: for the high bit, how far from 0; for the low bit (inner / outer), how far \|z\| is from 2; the Viterbi's cost weighs them. `metric` is still the number of wrong bits by hard decisions (the decoded data encoded again and compared).
+- The mute threshold went from 24 to 64: with soft decisions 71–75% of the frames with 25–48 wrong bits are right. Stream frames of voice have no CRC, so wrong ones can't be picked out; only those that look like noise (about 130) are muted. Offline, on the same recording (`m17_demod_test` with `-DM17_HARD_VITERBI` is the hard version): 86.8% → 97.8%.
+- The sync isn't the limit: when receiving continuously it stays locked. (Old note: it was thought then that only 8 kHz could be recorded; the divider at 0x1100001C turned out to be adjustable, and now it records 38.4 kHz.)
 
-## 延迟（2026-11-20）
+## Delay (2026-11-20)
 
-收到 LSF 就打开功放，收到第一个流帧再等 25 ms 就放：按键到出声从 314–338 ms 降到约 225 ms。见
-[docs/voice-delay.md](../docs/voice-delay.md)。
+The amplifier goes on with the LSF, and play starts 25 ms after the first stream frame: from the PTT to the sound, 314–338 ms became about 225 ms. See [docs/voice-delay.md](../docs/voice-delay.md).

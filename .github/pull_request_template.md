@@ -28,5 +28,5 @@ If something is saved: what you checked after switching the radio off and on.
 - [ ] Flashed and tested on a radio, as described above
 - [ ] Code style: `docs/coding-style.md`, `clang-format`
 - [ ] New screen texts in `tools/text/languages/en.json` (`gen_text.py` run), none written in the C code
-- [ ] Manuals updated (`docs/manual.en.md` and `docs/manual.md`) if users can see the change
+- [ ] Manuals updated (`docs/manual.en.md` and `docs/manual.es.md`) if users can see the change
 - [ ] No code or data I may not share under this repository's licence

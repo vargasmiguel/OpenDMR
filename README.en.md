@@ -1,44 +1,50 @@
-# Peperina — open firmware for the Baofeng DM-32UV (an OpenDMR fork)
+<img src="docs/pascal/portada.png" alt="Pascal, a Boston terrier with an olive green harness, next to a Baofeng DM-32">
 
-[中文](README.md) · **[Installation guide](docs/installation.en.md)** · **[User manual](docs/manual.en.md)** · [Support OpenDMR](#support-opendmr)
+# Pascal, firmware for the Baofeng DM-32
 
-Open firmware for the **Baofeng DM-32 / DM-32UV** (SoC **HR_C7000** = CK803S CPU + DMR modem + audio codec).
-The source is open: free to use, change and share for non-commercial purposes; commercial use needs the author's
-permission (see "Licences").
+[Español](README.md) · **[Manual with pictures](docs/manual-complementos/README.en.md)** · **[Download](https://github.com/vargasmiguel/OpenDMR/releases/latest/download/OpenDMR-Complementos.zip)** · [CPS](https://github.com/vargasmiguel/opendmr-cps/tree/complementos)
 
-- Rewritten on FreeRTOS. The features come from RA4FHE's (Alexey's) OpenDM32 (the DM-32 port of OpenGD77, on
-  uC/OS-III);
-- A new user interface: true colour cards at the native 240×320, six themes; English / Chinese / Spanish / Turkish;
-- DMR uses our own AMBE+2 compatible vocoder (the `vocoder/` submodule), P25 our own IMBE vocoder and air interface
-  (the `p25/` submodule): **no stock firmware code at all**.
+Open firmware for the **Baofeng DM-32 / DM-32UV** whose functions are added and removed over the cable, with nothing to compile. Each separate function is an **add-on**: it is stored in the radio's data memory and takes RAM only while it is open. You install the ones you use.
 
-Features: DMR / FM / **P25** (Phase 1 simplex group calls) / **NXDN** (NXDN48 simplex group and individual calls) / **M17** / **YSF** (System Fusion DN/VW simplex) / **D-STAR**
-receive and transmit, channels and VFO, scan, dual watch, contacts, last heard, FM broadcast
-radio, GPS, APRS beacons, amateur satellite passes, SSTV pictures
-(receive and send, 14 modes, also from a satellite pass), ACARS receive (the aircraft's text messages), DMR hotspot (MMDVM), VOX, user-defined keys, ... See the
-[user manual](docs/manual.en.md).
+Pascal is HJ6MVV's version of [OpenDMR](https://github.com/va3bpf/OpenDMR), by VA3BPF, and starts from its Peperina version, by Pablo, LU8HPA. It is named after a Boston terrier.
 
 <p align="center">
-  <img src="docs/manual/en/channel-idle.png" width="240" alt="Channel">
-  <img src="docs/manual/en/vfo-idle.png" width="240" alt="VFO">
-  <img src="docs/manual/en/main-menu.png" width="240" alt="Main menu">
+  <img src="docs/manual-complementos/img-en/boot.png" width="200" alt="Start screen: Pascal, HJ6MVV, VA3BPF, LU8HPA">
+  <img src="docs/manual-complementos/img-en/main.png" width="200" alt="Main screen with the Pascal Noche theme">
+  <img src="docs/manual-complementos/img-en/addons1.png" width="200" alt="The add-ons menu">
+  <img src="docs/manual-complementos/img-en/sat-pass.png" width="200" alt="A satellite pass">
 </p>
 <p align="center">
-  <img src="docs/manual/en/dual-watch.png" width="240" alt="Dual watch">
-  <img src="docs/manual/en/gps.png" width="240" alt="GPS">
-  <img src="docs/manual/en/sstv.png" width="240" alt="SSTV">
+  <img src="docs/manual-complementos/img-en/main-dia.png" width="200" alt="Main screen with the Pascal Día theme">
+  <img src="docs/manual-complementos/img-en/sstv-rx.png" width="200" alt="Receiving an SSTV picture">
+  <img src="docs/manual-complementos/img-en/aprs-qr.png" width="200" alt="An APRS station as a QR code">
+  <img src="docs/manual-complementos/img-en/tetris.png" width="200" alt="Tetris">
 </p>
 
-> ⚠️ **Flashing can brick the radio; you do it at your own risk. Before flashing anything, back up both SPI flash
-> chips** (section 2 of the [installation guide](docs/installation.en.md)). The backup holds **this radio's own
-> transmit and receive calibration**, which can't be recovered from another radio.
+| Always in the firmware | Add-ons |
+|---|---|
+| FM, DMR, P25, NXDN, M17, YSF with WIRES-X and D-STAR; channels, VFO, scan, dual watch, contacts, FM broadcast radio, GPS, APRS, messages (SMS), VOX, themes | Satellites, SSTV, ACARS, TETRA, hotspot over the cable, Freq copy, APRS QR, Tetris, Snake and Pac-Man |
 
----
+The radio, the CPS and the documents are in **Spanish and English**. The developer documents are in English only.
+
+> ⚠️ **Installing a firmware can brick the radio; you do it at your own risk. Before installing anything, back up both memories** (the CPS does it, page Flasher). The backup holds **this radio's own transmit and receive calibration**, which can't be recovered from another radio.
+>
+> The first two versions were installed and worked on a real radio, without testing function by function. The later ones, among them the first with the name Pascal, have not been on one yet.
 
 ## Installing
 
-Users: download the package from [Releases](../../releases) and follow the
-[installation guide](docs/installation.en.md) (backup → firmware and Chinese font → codeplug with the OpenGD77 CPS).
+1. Download [OpenDMR-Complementos.zip](https://github.com/vargasmiguel/OpenDMR/releases/latest/download/OpenDMR-Complementos.zip) and unzip it.
+2. Open `opendmr-cps.html` with Chrome or Edge, connect the radio with its cable and press **Open** on the DM-32.
+3. Make the backup in **Flasher**.
+4. In **Add-ons**, choose the folder, tick what you want and press the install button.
+
+Every step, with pictures: [manual](docs/manual-complementos/README.en.md), also [as PDF](docs/manual-complementos/OpenDMR-Complementos-manual.en.pdf).
+
+<p align="center">
+  <img src="docs/manual-complementos/img-en/cps-inicio.png" width="760" alt="The start screen of Pascal CPS">
+</p>
+
+---
 
 ## Layout
 
@@ -46,11 +52,12 @@ Users: download the package from [Releases](../../releases) and follow the
 |---|---|
 | `src/` | The firmware source (`make`, see below) |
 | `vocoder/` | Submodule, repository [va3bpf/dmr-vocoder](https://github.com/va3bpf/dmr-vocoder): our DMR vocoder (AMBE+2 compatible): algorithm, Python verification, fixed-point C (`c/ambe/`, used by the firmware), tests, documents |
-| `p25/` | Submodule, repository [va3bpf/p25-core](https://github.com/va3bpf/p25-core): the P25 Phase 1 IMBE vocoder and air interface (frames, error correction), C code and tests on the PC; the radio side is in [docs/p25.md](docs/p25.md) (Chinese) |
-| `ysf/` | YSF (System Fusion) research and test tools: [README.md](ysf/README.md) (Chinese) the work and its results, [facts.md](ysf/facts.md) the air interface from Yaesu's public specification, `py/` model, demodulation, radio and hotspot tests, `c/` the firmware's YSF code built on the PC |
-| `dstar/` | D-STAR research and test tools: [README.md](dstar/README.md) (Chinese) the work and its results, [facts.md](dstar/facts.md) the air interface from JARL's public standard, `py/` model, demodulation, hotspot tests, `c/` the firmware's D-STAR code built on the PC |
-| `nxdn/` | NXDN48 research and test tools (our own, from the public NXDN TS 1-A): [README.md](nxdn/README.md) (Chinese) the work and its results, `py/` scripts for demodulation, frames, transmit and hotspot tests, `c/` the firmware's NXDN code built on the PC to compare |
-| `docs/` | [Installation guide](docs/installation.en.md), [user manual](docs/manual.en.md) (screenshots in `docs/manual/`); developer documents: [architecture.md](docs/architecture.md) (architecture, Chinese), [ui-design.en.md](docs/ui-design.en.md) (user interface), [coding-style.md](docs/coding-style.md), [fd6818-registers.md](docs/fd6818-registers.md) (RF chip registers), [i18n.en.md](docs/i18n.en.md) (languages: the design, read it to add one) |
+| `p25/` | Submodule, repository [va3bpf/p25-core](https://github.com/va3bpf/p25-core): the P25 Phase 1 IMBE vocoder and air interface (frames, error correction), C code and tests on the PC; the radio side is in [docs/p25.md](docs/p25.md) |
+| `ysf/` | YSF (System Fusion) research and test tools: [README.md](ysf/README.md) the work and its results, [facts.md](ysf/facts.md) the air interface from Yaesu's public specification, `py/` model, demodulation, radio and hotspot tests, `c/` the firmware's YSF code built on the PC |
+| `dstar/` | D-STAR research and test tools: [README.md](dstar/README.md) the work and its results, [facts.md](dstar/facts.md) the air interface from JARL's public standard, `py/` model, demodulation, hotspot tests, `c/` the firmware's D-STAR code built on the PC |
+| `nxdn/` | NXDN48 research and test tools (our own, from the public NXDN TS 1-A): [README.md](nxdn/README.md) the work and its results, `py/` scripts for demodulation, frames, transmit and hotspot tests, `c/` the firmware's NXDN code built on the PC to compare |
+| `addons/` | The add-ons: one folder each, built into `.mod` files; how they work: [docs/addons.en.md](docs/addons.en.md) |
+| `docs/` | [Manual of Pascal](docs/manual-complementos/README.en.md), [user manual of the firmware](docs/manual.en.md) (screenshots in `docs/manual/`), [installation with commands](docs/installation.en.md); developer documents (in English): [architecture.md](docs/architecture.md) (architecture), [ui-design.md](docs/ui-design.md) (user interface), [coding-style.md](docs/coding-style.md), [fd6818-registers.md](docs/fd6818-registers.md) (RF chip registers), [i18n.md](docs/i18n.md) (languages: the design, read it to add one) |
 | `tools/backup/` | `dm32_dump.py`: backup / write tool through the chip's bootloader (and `dumper/`, which it uploads to the radio) |
 | `tools/debug/` | Cable update `fw_update.py` (and `updater/`), debug commands `dm32dbg.py`, screenshots `fshot.py`, simulated keys `fkey.py`, mic level `miclevel.py`, ... |
 | `tools/fonts/` | Font conversion (`mkfont.py`), the font files (`mkfont_pack.py` → `build/cjk.bin`, written by the CPS; published in [opendmr-languages](https://github.com/va3bpf/opendmr-languages) with the languages) |
@@ -58,7 +65,7 @@ Users: download the package from [Releases](../../releases) and follow the
 | `tools/satellite/` | Writes the satellite keps (`write_keps.py`) |
 | `tools/sstv/` | SSTV test tools: test picture signals (`sstv_gen.py`), sent with a HackRF (`sstv_hackrf.py`), the radio's pictures over the cable (`sstv_slot.py`), the decoder checked on the computer (`sstv_c_check.py`) |
 | `tools/ids/` | The DMR ID database with places (`id_db.py`: build it from RadioID's list, write it over the cable; the countries built into the firmware) |
-| `tools/release/` | The release script `make_release.py` |
+| `tools/release/` | `paquete.py` packs Pascal; `make_release.py` is OpenDMR's release script |
 
 ---
 
@@ -67,11 +74,10 @@ Users: download the package from [Releases](../../releases) and follow the
 1. Get the source (the vocoder and P25 are submodules):
 
    ```powershell
-   git clone --recursive https://github.com/va3bpf/OpenDMR.git
+   git clone --recursive -b complementos https://github.com/vargasmiguel/OpenDMR.git
    ```
 
-   The default branch is `develop`, where development goes on; for the source of the releases add `-b main` (or
-   `-b v<version>`). In a clone made without `--recursive`: `git submodule update --init` in the root.
+   Pascal is in the branch `complementos`. In a clone made without `--recursive`: `git submodule update --init` in the root.
 
 2. The toolchain (not in the repository): **GNU GCC 13.3.0 + binutils 2.42 + newlib 4.2.0 (csky-elfabiv2)**, built
    from the GNU sources by [tools/toolchain/build.sh](tools/toolchain/build.sh) (the source archives are checked
@@ -102,9 +108,9 @@ Users: download the package from [Releases](../../releases) and follow the
    Linux / WSL: `cd src && make CROSS=~/csky-gnu/bin/csky-elfabiv2-`.
 
 The output is `src/build/opendmr.bin` (and `.elf`, `.map`, and `opendmr_BFUV32.bin` with the header of the stock
-update mode). The vocoder is built straight from `vocoder/c/ambe/` by `src/Makefile`. The Chinese font file:
-`py tools/fonts/mkfont_pack.py` → `tools/fonts/build/cjk.bin`; languages and fonts are written by the CPS
-(or `tools/lang/lang_tool.py`), see [docs/i18n.en.md](docs/i18n.en.md).
+update mode). The vocoder is built straight from `vocoder/c/ambe/` by `src/Makefile`. The add-ons: `make -C addons all`,
+after the firmware, because each add-on works only with the firmware it was built with. Languages are written by the CPS
+(or `tools/lang/lang_tool.py`), see [docs/i18n.md](docs/i18n.md).
 
 ## Testing
 
@@ -146,20 +152,8 @@ Ports (COM & LPT).
 
 ## Branches and releases
 
-- **`develop`**: the development branch, where changes are merged (send pull requests to `develop`, after reading
-  [CONTRIBUTING.md](CONTRIBUTING.md): built with this toolchain and tested on a radio);
-- **`main`**: releases only. `develop` is merged into it once tested, and each release is tagged `v<version>` on
-  `main`.
-
-```powershell
-git switch main; git merge develop; git push      # before a release: develop into main
-py tools\release\make_release.py              # builds, packs dist\OpenDMR-<version>.zip and SHA256SUMS.txt
-py tools\release\make_release.py --publish    # also the GitHub release (tag v<version>; gh auth login, HEAD pushed)
-```
-
-The package holds what the table in section 1 of the [installation guide](docs/installation.en.md) lists. The script
-refuses a working tree with uncommitted changes (the firmware shows the commit it was built from); `--publish` works
-only on `main`, once `main` is pushed.
+- **`complementos`** is Pascal. Each push is built by [Actions](https://github.com/vargasmiguel/OpenDMR/actions/workflows/paquete.yml), which publishes a new [release](https://github.com/vargasmiguel/OpenDMR/releases) with firmware, add-ons, CPS and languages; commits with `[skip ci]` don't publish one.
+- `develop` and `main` are those of OpenDMR. To contribute to OpenDMR, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -201,6 +195,8 @@ hotspot, and the AMBE+2 patents checked.
 
 ## Support OpenDMR
 
+Pascal exists because of OpenDMR, by VA3BPF. These donations go to its author, not to this version.
+
 OpenDMR is free and made in spare time; developing and testing it takes a lot of time and AI tool fees. If it is useful
 to you, a donation helps keep it maintained and growing.
 
@@ -208,11 +204,7 @@ to you, a donation helps keep it maintained and growing.
 
 - **Ko-fi** (cards and more): <https://ko-fi.com/opendmr>
 - **PayPal** (PayPal balance, no card needed): <https://paypal.me/va3bpf>
-- **WeChat** (appreciation code below)
-
-<p align="center">
-  <img src="docs/donate/wechat.jpg" width="240" alt="WeChat appreciation code">
-</p>
+- **WeChat**: [appreciation code](https://github.com/va3bpf/OpenDMR/blob/develop/docs/donate/wechat.jpg), in the OpenDMR repository
 
 ## Thanks
 

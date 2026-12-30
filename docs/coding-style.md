@@ -1,57 +1,57 @@
-# 固件（src/）编码风格
+# Firmware (src/) coding style
 
-本工程有自己的命名和代码风格，**不照搬原工程（`firmware/dh4570_IAP`）的文件名、函数名和格式**。原工程是参考：从那里搬代码时，要按本文改名、改格式，只保留行为。
+This project has its own names and code style. It does **not copy the file names, function names or formatting of the original project** (`firmware/dh4570_IAP`). The original is a reference: code brought over from it is renamed and reformatted to this document, keeping only its behaviour.
 
-格式由工具保证：`clang-format -i <文件>`（配置在 `.clang-format`，clang-format 19）。命名和其余规则由人来遵守，代码评审时检查。
+The format is guaranteed by the tool: `clang-format -i <file>` (configured in `.clang-format`, clang-format 19). Names and the other rules are up to people, and are checked in the review.
 
-## 1. 文件和目录
+## 1. Files and directories
 
-- 文件名全小写，多个单词用下划线：`cable_link.c`、`list_view.c`、`roboto17_bold.c`。
-- 名字说明用途，不用芯片代号或历史名字：屏幕驱动叫 `panel.c`，不叫 `HX8353E.c`（实际芯片是 ST7789 命令集）。
-- 每个 `.c` 配一个同名 `.h`，头文件只放对外的接口。
-- 目录按分层放（见 [architecture.md](architecture.md) 第 2 节），文件放在它所属的层。
-- `#include` 只写文件名：`#include "panel.h"`，目录由 Makefile 的 `INCDIRS` 给出，所以文件名在整个工程里必须唯一。
+- File names are lower case, words joined with underscores: `cable_link.c`, `list_view.c`, `roboto17_bold.c`.
+- The name says what the file is for, not a chip code or a historical name: the display driver is `panel.c`, not `HX8353E.c` (the actual chip takes the ST7789 command set).
+- Every `.c` has a `.h` of the same name; the header holds only the public interface.
+- Directories follow the layers (see section 2 of [architecture.md](architecture.md)); a file goes in the layer it belongs to.
+- `#include` gives only the file name: `#include "panel.h"`. The directories come from `INCDIRS` in the Makefile, so file names must be unique in the whole project.
 
-## 2. 命名
+## 2. Names
 
-全部小写加下划线（snake_case），对外的名字都带**模块前缀**，前缀就是文件名（或它的简写，见下表）。
+All lower case with underscores (snake_case). Every public name has the **module prefix**, which is the file name (or its short form, table below).
 
-| 种类 | 规则 | 例子 |
+| Kind | Rule | Examples |
 |---|---|---|
-| 对外函数 | `前缀_动作[_对象]` | `panel_init()`、`fb_fill()`、`keys_read_keypad()` |
-| 模块内函数 | `static`，可以不带前缀 | `static void settle(void)` |
-| 中断处理函数 | `前缀_isr` / `前缀_动作_isr` | `uart0_isr()`、`systime_isr()` |
-| 任务函数 | `前缀_task` | `cable_link_task()`、`app_ui_task()` |
-| 全局变量 | 尽量不用；要用就带前缀 | `systime_ms` |
-| 模块内变量 | `static`，不带前缀 | `static uint32_t request_length;` |
-| 类型 | `前缀_名字_t` | `font_glyph_t`、`fb_colour_t` |
-| 枚举值、宏、常量 | 全大写，带前缀 | `FB_WIDTH`、`KEYS_GREEN`、`BUTTONS_PTT` |
-| 寄存器和引脚（`hw.h`） | 全大写，按外设分组 | `UART0_LSR`、`PIN_PTT` |
-| 头文件保护 | `DM32_文件名_H` | `DM32_PANEL_H` |
+| Public function | `prefix_action[_object]` | `panel_init()`, `fb_fill()`, `keys_read_keypad()` |
+| Function inside a module | `static`, the prefix is optional | `static void settle(void)` |
+| Interrupt handler | `prefix_isr` / `prefix_action_isr` | `uart0_isr()`, `systime_isr()` |
+| Task function | `prefix_task` | `cable_link_task()`, `app_ui_task()` |
+| Global variable | Avoid; if needed, with the prefix | `systime_ms` |
+| Variable inside a module | `static`, no prefix | `static uint32_t request_length;` |
+| Type | `prefix_name_t` | `font_glyph_t`, `fb_colour_t` |
+| Enum values, macros, constants | Upper case, with the prefix | `FB_WIDTH`, `KEYS_GREEN`, `BUTTONS_PTT` |
+| Registers and pins (`hw.h`) | Upper case, grouped by peripheral | `UART0_LSR`, `PIN_PTT` |
+| Header guard | `DM32_FILENAME_H` | `DM32_PANEL_H` |
 
-模块前缀：
+Module prefixes:
 
-| 层 | 模块 → 前缀 |
+| Layer | Module → prefix |
 |---|---|
-| hal | clock → `clock_`，gpio → `gpio_`，delay → `delay_`，irq → `irq_`，systick → `systick_`，引脚初始化 → `pins_` |
-| drivers | panel → `panel_`，framebuffer → `fb_`，keys → `keys_`，rotary → `rotary_`，leds → `leds_`，backlight → `backlight_`，uart → `uart0_` |
-| graphics | font → `font_`，font_cjk → `font_cjk_`，icons → `icons_`，draw → `draw_`，theme → `theme_`，字体数据 → `font_roboto17` 等 |
-| ui | 控件 → 控件名，如 `status_bar_draw()`、`list_view_draw_row()` |
-| services | systime → `systime_`，power → `power_`，cable_link → `cable_link_`，debug → `debug_` |
+| hal | clock → `clock_`, gpio → `gpio_`, delay → `delay_`, irq → `irq_`, systick → `systick_`, pin setup → `pins_` |
+| drivers | panel → `panel_`, framebuffer → `fb_`, keys → `keys_`, rotary → `rotary_`, leds → `leds_`, backlight → `backlight_`, uart → `uart0_` |
+| graphics | font → `font_`, font_cjk → `font_cjk_`, icons → `icons_`, draw → `draw_`, theme → `theme_`, font data → `font_roboto17` and so on |
+| ui | Widgets → the widget's name, such as `status_bar_draw()`, `list_view_draw_row()` |
+| services | systime → `systime_`, power → `power_`, cable_link → `cable_link_`, debug → `debug_` |
 | app | `app_` |
 
-单位写进名字里：`_ms`、`_us`、`_hz`、`_percent`：`delay_ms()`、`backlight_set_percent()`。
+Units go in the name: `_ms`, `_us`, `_hz`, `_percent`: `delay_ms()`, `backlight_set_percent()`.
 
-布尔量用问句或形容词：`is_busy`、`down`、`cable_link_is_busy()`。
+Booleans are a question or an adjective: `is_busy`, `down`, `cable_link_is_busy()`.
 
-## 3. 格式（`.clang-format`）
+## 3. Format (`.clang-format`)
 
-- 缩进 4 个空格，不用 Tab。
-- 大括号：函数的 `{` 另起一行，`if` / `for` / `while` / `switch` / `struct` 的 `{` 跟在同一行（K&R / Linux 风格）。
-- `if`、`for`、`while` 的语句体**总是加大括号**，哪怕只有一行。
-- 行宽 120。
-- 指针的 `*` 靠变量名：`uint8_t *data`。
-- `switch` 的 `case` 缩进一级。
+- Indent with 4 spaces, no tabs.
+- Braces: a function's `{` goes on its own line; the `{` of `if` / `for` / `while` / `switch` / `struct` stays on the same line (K&R / Linux style).
+- The body of `if`, `for` and `while` **always has braces**, even for one line.
+- 120 columns.
+- The pointer `*` goes with the variable name: `uint8_t *data`.
+- `case` is indented one level inside `switch`.
 
 ```c
 void keys_init(void)
@@ -62,32 +62,30 @@ void keys_init(void)
 }
 ```
 
-## 4. 注释
+## 4. Comments
 
-- 注释用**英文**。文档（`docs/`）用中文。
-- 每个文件开头一段注释：这个文件是什么、参照了原工程哪里、有什么要注意的硬件事实。
-  - **本固件重写的文件**写 `After OpenDM32 <文件>（<函数>）`：代码是新写的，行为、寄存器顺序参照了 OpenDM32 的那个文件
-    （OpenDM32 = RA4FHE 公开的 OpenDM32 ucos 版源码（`firmware/dh4570_IAP`，2025-12-28 版））。
-  - **从原工程搬来的代码**（和原工程逐行相同的比例高，如 `dmr/hr_c7000.c`、`services/hotspot.c`）保留原来的
-    来源说明和版权声明（OpenGD77 的 BSD 式许可，第 4 条禁止商用）。
-- 注释写**为什么**和硬件事实（引脚共用、时序、实测结论），不复述代码在做什么。
-- 实测换来的约束要写在用到它的地方，并说明出处：例如“LCD_DB6/DB7 sit next to the codec microphone inputs (HR_C7000 A12/B12)”。
+- Comments are in **English**. The documents (`docs/`) are in English, and those for users in Spanish too.
+- Each file starts with a comment: what the file is, which part of the original project it follows, and the hardware facts to watch.
+  - **Files rewritten for this firmware** say `After OpenDM32 <file> (<function>)`: the code is new; the behaviour and the order of the registers follow that file of OpenDM32 (OpenDM32 = the public uC/OS source of RA4FHE's OpenDM32, `firmware/dh4570_IAP`, version of 2025-12-28).
+  - **Code brought from the original project** (a high share of identical lines, such as `dmr/hr_c7000.c`, `services/hotspot.c`) keeps its source note and copyright notice (OpenGD77's BSD-style licence, whose clause 4 forbids commercial use).
+- Comments say **why**, and the hardware facts (shared pins, timing, what was measured). They don't repeat what the code does.
+- A constraint learned by measuring is written where it is used, with its origin, for example "LCD_DB6/DB7 sit next to the codec microphone inputs (HR_C7000 A12/B12)".
 
-## 5. 代码规则
+## 5. Code rules
 
-- 整数用 `<stdint.h>` 的定宽类型，布尔用 `<stdbool.h>`。
-- 不对外的函数和变量一律 `static`。
-- 寄存器只通过 `hw.h` 里的宏访问（`REG()`），不在代码里写裸地址；新外设的寄存器先加进 `hw.h`。
-- 不用魔数：引脚、寄存器位、时间常数都定义成有名字的宏，并注明单位。
-- 放进 RAM 的代码用 `RAM_CODE`，放在 Flash 的大常量（字体）用 `FLASH_CONST`（`hw.h`）。哪些代码必须在 RAM 里，见 architecture.md 第 7 节。
-- 中断处理函数：不阻塞、不等节拍、不打开中断；唤醒任务只用 FreeRTOS 的 `...FromISR()` 接口，再 `portYIELD_FROM_ISR()`。
-- 任务之间优先用**任务通知**传递事件，少用轮询。
-- 不用动态内存：FreeRTOS 对象都用 `...Static()` 创建。
-- 给调试工具读的状态变量（`dm32dbg.py mr`）可以是全局 `volatile`，要带模块前缀，并在定义处注释说明它的含义。
+- Integers use the fixed-width types of `<stdint.h>`, booleans `<stdbool.h>`.
+- Every function and variable that isn't public is `static`.
+- Registers are accessed only through the macros of `hw.h` (`REG()`), never by bare addresses in the code; a new peripheral's registers go into `hw.h` first.
+- No magic numbers: pins, register bits and time constants are named macros, with their unit.
+- Code that runs from RAM uses `RAM_CODE`; large constants kept in flash (fonts) use `FLASH_CONST` (`hw.h`). Section 7 of architecture.md says which code has to be in RAM.
+- Interrupt handlers don't block, don't wait for the tick and don't enable interrupts. They wake tasks only with FreeRTOS's `...FromISR()` functions, followed by `portYIELD_FROM_ISR()`.
+- Between tasks, prefer **task notifications** for events; poll as little as possible.
+- No dynamic memory: every FreeRTOS object is created with `...Static()`.
+- State variables read by the debugging tools (`dm32dbg.py mr`) may be global `volatile`, with the module prefix and a comment on what they mean where they are defined.
 
-## 6. 例外
+## 6. Exceptions
 
-- **FreeRTOS 内核**（`freertos/*.c`、`freertos/include/`）是第三方代码，原样保留，不改名、不改格式（`freertos/.clang-format` 禁止格式化）。
-- **移植层**（`freertos/portable/CK803/`）的函数名由内核规定（`pxPortInitialiseStack`、`vPortYield`、`xPortSysTickHandler`…），沿用 FreeRTOS 的命名和格式。
-- **启动代码**（`startup/crt0.S`）是汇编，汇编里的标号保持现状。
-- 链接器和启动代码要求的符号（`main`、`__start`、`g_irqvector`、`g_top_irqstack`…）保持原名。
+- **The FreeRTOS kernel** (`freertos/*.c`, `freertos/include/`) is third-party code, kept as it is: no renaming, no reformatting (`freertos/.clang-format` turns formatting off).
+- **The port** (`freertos/portable/CK803/`): the kernel fixes the function names (`pxPortInitialiseStack`, `vPortYield`, `xPortSysTickHandler`…); it follows FreeRTOS's names and format.
+- **The startup code** (`startup/crt0.S`) is assembly; its labels stay as they are.
+- Symbols the linker and startup code need (`main`, `__start`, `g_irqvector`, `g_top_irqstack`…) keep their names.

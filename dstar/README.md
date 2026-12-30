@@ -1,114 +1,85 @@
 # D-STAR
 
-OpenDMR 的 D-STAR 收发（分支 `feature/dstar`）。依据 JARL 公开的 D-STAR 标准 STD 7.0 自己实现；
-整理出的空中接口见 [facts.md](facts.md)。DSD 的 `dstar_header.c` 是 GPL（来自 ON1ARF），没有用；MMDVM、MMDVMHost 只用了
-串口协议的事实（热点测试工具），没有看代码。
+D-STAR receive and transmit for OpenDMR (branch `feature/dstar`). Written by ourselves from JARL's public D-STAR standard STD 7.0; the air interface put together from it is in [facts.md](facts.md). DSD's `dstar_header.c` is GPL (from ON1ARF) and wasn't used; of MMDVM and MMDVMHost only facts of the serial protocol were used (for the hotspot test tool), without looking at the code.
 
-## 目录
+## Files
 
-| 路径 | 内容 |
+| Path | Contents |
 |---|---|
-| `facts.md` | 空中接口：调制、帧、帧头的 CRC / 卷积码 / 交织 / 扰码、语音帧、慢速数据，每条注明在规范里的页码和怎么验证的 |
-| `py/dstar.py` | Python 模型：扰码、P_FCS、卷积码和 Viterbi、交织、帧头编解码、整段发射的比特。`python dstar/py/dstar.py` 自测 |
-| `py/gmsk8k.py` | 以前 8 kHz 版固件解调器的模型（8 kHz → 比特）；固件现在是 19.2 kHz，不再逐比特一致 |
-| `py/demod.py` | 分析用：48 kHz 解调、眼图（`--plot`）、帧头和帧，和发出的帧文件对比 |
-| `py/make_tx.py` | 生成热点发射用的帧文件：帧头 + ircDDBGateway 的 AMBE 播报 + 慢速数据里的 20 字短消息 |
-| `py/capture.py` | 热点循环发射，电台（M17 模式的原始录音 tap）在两遍之间开始录 1.5 秒鉴频器，录到帧头 |
-| `py/hs_rx.py`、`py/weak.py` | 热点发帧文件，电台在 D-STAR 模式收，发射前后读 `dstar_radio_stats` 和最近 64 帧（和文件逐比特比）；`weak.py` 按热点功率扫弱信号 |
-| `py/synth.py`、`py/frame_map.py` | 帧文件合成成鉴频器信号（可加噪声）；录音里的帧对回文件的帧号（看重复、丢帧） |
-| `py/notes_html.py` | ai repo 的图文说明（`OpenDM32/notes/dstar.html`） |
-| `c/dstar_test.c`、`c/build.sh` | 电脑上编译固件的 `dstar_demod.c` + `dstar_core.c` + 声码器：录音 → 帧头、帧、短消息、语音（PCM）、比特 |
-| `data/` | 规范 PDF、ircDDBGateway 的 `.ambe`、录音，**不进仓库** |
+| `facts.md` | The air interface: modulation, frames, the header's CRC / convolutional code / interleave / scrambling, voice frames, slow data, each with its page in the standard and how it was checked |
+| `py/dstar.py` | Python model: scrambler, P_FCS, convolutional code and Viterbi, interleave, header coding and decoding, the bits of a whole transmission. `python dstar/py/dstar.py` tests itself |
+| `py/gmsk8k.py` | Model of the earlier 8 kHz firmware demodulator (8 kHz → bits); the firmware is now at 19.2 kHz and no longer matches bit for bit |
+| `py/demod.py` | For analysis: 48 kHz demodulation, eye diagram (`--plot`), header and frames, compared with the frame file sent |
+| `py/make_tx.py` | Makes the frame files a hotspot sends: header + ircDDBGateway's AMBE announcements + a 20-character message in the slow data |
+| `py/capture.py` | The hotspot sends in a loop, the radio (M17 mode's raw tap) starts between two rounds and records 1.5 s of discriminator, with the header |
+| `py/hs_rx.py`, `py/weak.py` | The hotspot sends a frame file and the radio receives in D-STAR mode; `dstar_radio_stats` and the last 64 frames are read before and after (compared bit by bit with the file); `weak.py` sweeps weak signals by the hotspot's power |
+| `py/synth.py`, `py/frame_map.py` | Makes a discriminator signal from a frame file (noise can be added); maps the frames of a recording back to the file's numbers (repeated or lost frames) |
+| `c/dstar_test.c`, `c/build.sh` | The firmware's `dstar_demod.c` + `dstar_core.c` + vocoder built on a computer: recording → header, frames, message, voice (PCM), bits |
+| `data/` | The standard's PDF, ircDDBGateway's `.ambe`, recordings: **not in the repository** |
 
-热点（pistar-signal-gen）加了 D-STAR：帧文件每行 `DSTARH 41 <帧头>` 或 `DSTARD 12 <9 字节 AMBE + 3 字节慢速数据>`，
-MMDVM 命令 0x10 / 0x11 / 0x13，模式 1；帧头由调制器自己做 FEC，所以它也是检验我们帧头解码的标准答案。
+The hotspot (pistar-signal-gen) got D-STAR: each line of a frame file is `DSTARH 41 <header>` or `DSTARD 12 <9 bytes of AMBE + 3 of slow data>`, MMDVM commands 0x10 / 0x11 / 0x13, mode 1; the modem does the header's FEC itself, so it is also the reference for our header decoding.
 
-## 原理（简）
+## How it works, in short
 
-- GMSK 4800 bit/s，每字节低位先发。前导 `1010…` + 帧同步 15 比特 + 帧头 660 比特，之后每 20 ms 一帧：72 比特 AMBE +
-  24 比特慢速数据；每 21 帧的第一帧，慢速数据换成数据同步 `55 2D 16`；结束是 32 比特前导 + 15 比特结束码。
-- 帧头：41 字节（标志、RPT2、RPT1、YOUR、MY1、MY2、P_FCS）→ 卷积码（1/2，K=3）→ 24 行交织 → 扰码（x⁷+x⁴+1）。
-- 语音：AMBE 3600x2400（不是 DMR 的 AMBE+2），用我们声码器里新加的 D-STAR 解码（`vocoder/`，参数解码和码表不同，
-  纠错和合成共用）。
-- 慢速数据：除同步帧外与 `70 4F 93` 异或；两帧凑 6 字节，第一字节是迷你头：`4x` 短消息、`5x` 重发的帧头 ……
+- GMSK 4800 bit/s, each byte low bit first. Preamble `1010…` + 15-bit frame sync + 660-bit header, then a frame every 20 ms: 72 bits of AMBE + 24 of slow data; in the first of every 21 frames the slow data is the data sync `55 2D 16`; the end is a 32-bit preamble + a 15-bit end pattern.
+- Header: 41 bytes (flags, RPT2, RPT1, YOUR, MY1, MY2, P_FCS) → convolutional code (1/2, K=3) → 24-row interleave → scrambler (x⁷+x⁴+1).
+- Voice: AMBE 3600x2400 (not DMR's AMBE+2), with the D-STAR decoding added to our vocoder (`vocoder/`; parameter decoding and tables differ, error correction and synthesis are shared).
+- Slow data: except in sync frames, XOR with `70 4F 93`; two frames make 6 bytes, the first a mini header: `4x` message, `5x` header sent again …
 
-## 固件里怎么做的
+## In the firmware
 
-- 解调（`dstar_demod.c`）：19.2 kHz 录音（每比特正好 4 个采样）先过 21 抽头 3 kHz 低通；每个采样的正负号进 4 个相位的移位寄存器之一；
-  某个相位上出现同步（帧同步前 9 比特前导 + 15 比特，或数据同步，错 ≤ 2）后，用这 24 比特最小二乘拟合出时间（1/8 采样）、
-  增益和直流；之后每个比特插值读出，增益、直流、时间逐比特跟踪。跟着一个好信号时，不在预期位置的同步要一位不错才算
-  （语音数据里约每秒有一处和同步只差两位）。
-  2026-12-26 以前只取匹配采样的中间、门限用滑动平均，同一台 COM10 收 HackRF 的误码（−118 / −121 / −124 dBm）：
-  0.14 / 0.57 / 2.38 %，现在 0.00 / 0.10 / 0.88 %。
-- 协议（`dstar_core.c`）：搜索时帧同步（只有 24 比特，P_FCS 不对就丢掉）开始帧头，数据同步（错 ≤ 1）从中途开始；帧头
-  Viterbi + P_FCS；语音帧每 96 比特一个，第 0 帧要有数据同步，连续 3 次没有算丢失；任何一帧末尾出现数据同步就从那里重新数
-  （网络上丢了帧）；语音帧之间出现 25 比特前导 + 帧同步是新帧头；结束码结束。慢速数据：短消息（4 段齐了、和上次不同才报）、
-  重发的帧头（P_FCS 对了才用）。
-- 接收（`dstar_radio.c`）：同 YSF，在 `afrx.c` 上，状态放在 AMBE overlay 后面（`ckcpu.ld .dstar_rx`，5.8 KB）。通话从 P_FCS
-  正确的帧头开始；中途加入要等第二个数据同步确认（只凭一个同步，噪声里每十几秒会误认一次）。结束码或 300 ms 没有帧结束。
-  通话画面：MY1/MY2 大字，YOUR（CQCQCQ 显示为全部呼叫），RPT1 不是 DIRECT 时在右边；短消息显示在信道名的位置。
-- 模式 D-STAR 在 YSF 后面（存为数字信道 + `opendmr_mode` 0xA8）；`codeplug_mode_can_transmit()` 含 D-STAR：按 PTT 发射（见下面的发射）。
+- Demodulation (`dstar_demod.c`): the 19.2 kHz recording (exactly 4 samples a bit) goes through a 21-tap 3 kHz low-pass; each sample's sign goes into the shift register of one of 4 phases; when a sync appears in a phase (9 bits of preamble + 15 of frame sync, or the data sync, ≤ 2 wrong) the timing (1/8 sample), gain and DC are least squares fitted to those 24 bits; after that each bit is read by interpolation, with gain, DC and timing tracked bit by bit. While following a good signal, a sync in an unexpected place counts only without any wrong bit (in voice data about one place a second is just two bits from a sync). Before 2026-12-26 only the middle matching sample was taken, with a running mean as threshold. Bit errors of the same COM10 receiving a HackRF (−118 / −121 / −124 dBm): 0.14 / 0.57 / 2.38 % then, 0.00 / 0.10 / 0.88 % now.
+- Protocol (`dstar_core.c`): while searching, a frame sync (only 24 bits; dropped if the P_FCS is wrong) starts a header and a data sync (≤ 1 wrong) starts midway; header Viterbi + P_FCS; a voice frame every 96 bits, frame 0 must have the data sync, lost after 3 without it; a data sync at the end of any frame restarts the count there (frames lost in the network); a 25-bit preamble + frame sync between voice frames is a new header; the end pattern ends it. Slow data: messages (reported once all 4 parts are in and differ from the last), headers sent again (used only with a right P_FCS).
+- Receive (`dstar_radio.c`): as YSF, on `afrx.c`, with the state after the AMBE overlay (`ckcpu.ld .dstar_rx`, 5.8 KB). A call starts from a header with a right P_FCS; joining midway waits for a second data sync (with just one, noise is taken for a call every ten or so seconds). It ends with the end pattern or 300 ms without frames. Call screen: MY1/MY2 large, YOUR (CQCQCQ shown as all call), RPT1 on the right unless it is DIRECT; the message goes where the channel name is.
+- The D-STAR mode comes after YSF (stored as a digital channel + `opendmr_mode` 0xA8); `codeplug_mode_can_transmit()` includes D-STAR: the PTT transmits (see "Transmit").
 
-## 测试结果（2026-12-03）
+## Test results (2026-12-03)
 
-| 测试 | 结果 |
+| Test | Result |
 |---|---|
-| 模型自测 | 扰码前 24 比特 = `70 4F 93`；帧头编码、解码，18 处各错 1 比特都纠正 |
-| 热点发、电台录鉴频器（−87 dBm） | 帧同步对；帧头 Viterbi 0 错、P_FCS 对；56 帧 + 慢速数据 0 比特错 |
-| 固件代码在电脑上（`c/dstar_test`）vs `py/gmsk8k.py` | 两段录音的比特逐个相同；帧头、短消息、语音都解出 |
-| 声码器 vs mbelib（en_GB 2444 帧） | 0 纠错；每帧能量相关 0.987 |
-| 电台接收，热点发 3 遍 × 150 帧 | 450/450 帧放音，3 次通话都由结束码结束，0 次漏同步 |
-| 电台接收，热点发 49 秒（2444 帧） | 2444/2444 帧放音，无欠载；用户听过：声音、呼号、短消息都可以 |
-| 中途加入（无帧头，从第 10 帧开始，`--late`） | 第一个同步 0 错、下一帧 AMBE 纠错 ≤ 1：马上放（278 帧）；带帧头重发（`--resend`）时有呼号；最后 64 帧 0 错 |
-| 合成 30 分钟噪声（`py/synth.py` 的做法，`c/dstar_test`） | 协议层误入语音 55 次，开始通话 0 次 |
-| 弱信号（COM22 拔天线，热点调功率，`py/weak.py`，15 秒 750 帧） | −120 dBm 707/750（没收到帧头、中途加入），纠错 0.04 %；−124 dBm 750/750，0.76 %；−126 dBm 685/750，4.8 %，断成 3 段；−128 dBm 189/750，11 %；−130 dBm 收不到 |
+| Model's own test | The scrambler's first 24 bits = `70 4F 93`; header coded and decoded, 18 single wrong bits all corrected |
+| Hotspot sending, radio recording the discriminator (−87 dBm) | Frame sync right; header Viterbi 0 errors, P_FCS right; 56 frames + slow data with 0 bit errors |
+| Firmware code on a computer (`c/dstar_test`) against `py/gmsk8k.py` | The same bits in two recordings; header, message and voice decoded |
+| Vocoder against mbelib (en_GB, 2444 frames) | 0 corrections; energy per frame correlates at 0.987 |
+| Radio receiving, hotspot sending 3 × 150 frames | 450/450 frames played, all 3 calls ended by the end pattern, 0 syncs missed |
+| Radio receiving, hotspot sending 49 s (2444 frames) | 2444/2444 played, no underruns; heard by the user: sound, callsign and message all good |
+| Joining midway (no header, from frame 10, `--late`) | First sync 0 wrong and ≤ 1 AMBE correction in the next frame: plays at once (278 frames); with the header sent again (`--resend`) there is a callsign; the last 64 frames 0 wrong |
+| 30 minutes of synthetic noise (as `py/synth.py`, `c/dstar_test`) | The protocol layer entered voice by mistake 55 times, calls started 0 |
+| Weak signal (COM22 without antenna, by the hotspot's power, `py/weak.py`, 15 s, 750 frames) | −120 dBm 707/750 (header missed, joined midway), 0.04 % corrected; −124 dBm 750/750, 0.76 %; −126 dBm 685/750, 4.8 %, in 3 pieces; −128 dBm 189/750, 11 %; −130 dBm nothing |
 
-热点自己丢过帧：pistar-signal-gen 按缓冲区空间送满时，帧头（调制器加前导）占的更多，2 帧被拒（NAK 5）；改成留 12 个单位。
+The hotspot itself lost frames: pistar-signal-gen filled the buffer by its free space, but the header (the modem adds the preamble) takes more, and 2 frames were refused (NAK 5); it now leaves 12 units free.
 
-## 发射（2026-12-03）
+## Transmit (2026-12-03)
 
-- `dstar_radio.c` 的 `transmit()`：前导 `dstar_tx_lead` 160 比特（33 ms）、帧同步、帧头、每 20 ms 一帧（我们的 D-STAR 编码器）
-  加慢速数据（每 21 帧第 0 帧同步；其余重发帧头，有短消息时双数超帧放短消息）、松 PTT 发结束码。比特 1 → +3、0 → −3 进 P25
-  物理层 FIFO，`dstar_tx_dev` 470（原来 683）。芯片做的是根升余弦成形，不是高斯：0/1 交替时频偏是连续相同比特的 1.4 倍，683 时到
-  1.72 kHz，IC-705 完全收不到（#760）；470 时是 0.85 / 1.18 kHz，IC-705 能收，热点误码 0.0 %。
-- 帧头：MY1 = 电台呼号（CPS「常规」）。**配置**在写频数据的自定义数据块 `0x4454000A`（`dstar_settings_t`，48 字节：版本、模块、
-  中继呼号 8、MY2 4、YOUR 8、短消息 20），CPS「常规」页的 D-STAR 写；信道的“经中继”是色码字节的 bit 0，`unused2` 标记 0xB1
-  （和 YSF 的 0xB0 分开：YSF 留下的 DG-ID 不会被当成经中继）。经中继：RPT1 = 中继呼号 + 模块，RPT2 = 中继呼号 + G，置“经中继”
-  标志位；否则 DIRECT。电台上信道详情的 RPT 行左右键切换。实际发出的路由留在 `dstar_tx_route`；测试时 `dstar_tx_route_fixed`
-  非 0 就按它发（`py/tx_check.py --route`）。
-- 编码一帧最长约 23 ms（D-STAR 码表在 flash；AMBE+2 的在 RAM），长时间发射 FIFO 不欠载（收尾的 2 个空块是正常的）。
+- `transmit()` in `dstar_radio.c`: preamble `dstar_tx_lead` 160 bits (33 ms), frame sync, header, a frame every 20 ms (our D-STAR encoder) with slow data (sync in frame 0 of every 21; the rest repeat the header, and with a message set, even superframes carry it), the end pattern on releasing the PTT. Bit 1 → +3, 0 → −3 into P25's physical layer FIFO, `dstar_tx_dev` 470 (it was 683). The chip shapes with a raised cosine, not a Gaussian: with 0/1 alternating the deviation is 1.4 times that of equal bits, 1.72 kHz at 683, and an IC-705 received nothing (#760); at 470 it is 0.85 / 1.18 kHz, an IC-705 receives it, and a hotspot has 0.0 % errors.
+- Header: MY1 = the radio's callsign (CPS "General"). The **configuration** is in the codeplug's custom data block `0x4454000A` (`dstar_settings_t`, 48 bytes: version, module, repeater callsign 8, MY2 4, YOUR 8, message 20), written by D-STAR on the CPS's "General" page; the channel's "through a repeater" is bit 0 of the colour code byte, with 0xB1 as the mark in `unused2` (apart from YSF's 0xB0, so that a DG-ID left by YSF isn't taken for it). Through a repeater: RPT1 = repeater callsign + module, RPT2 = repeater callsign + G, with the repeater flag set; otherwise DIRECT. On the radio, left / right on the RPT row of the channel details changes it. The route really sent stays in `dstar_tx_route`; for tests, a `dstar_tx_route_fixed` other than 0 is sent as it is (`py/tx_check.py --route`).
+- Encoding a frame takes up to about 23 ms (D-STAR's tables are in flash, AMBE+2's in RAM), and in long transmissions the FIFO doesn't run dry (the 2 empty blocks at the end are normal).
 
-| 测试 | 结果 |
+| Test | Result |
 |---|---|
-| 电脑上：固件的发射函数做一段 12 秒 zh6 → 合成 → 固件接收 | 帧头、599 帧、短消息、14 次帧头重发、结束码都对 |
-| 电台对电台（433.5，50 mW，`py/tx_check.py`） | COM23 → COM22 247/247、497/497；COM22 → COM23 248 发 247 收；0 纠错 |
-| **MMDVMHost（热点）收我们发的** | `received RF header from GD77 to CQCQCQ` … `end of transmission, 5.0 seconds, BER: 0.0%`（3 次；RPT1 VA3BPF B、RPT2 VA3BPF G） |
-| 热点收：前导 32 / 64 / 96 / 160 / 240 / 320 比特 | 都收到帧头（每组第一次偶尔是“中途加入”：热点同时开 DMR，从空闲切模式） |
+| On a computer: 12 s made by the firmware's transmit functions → synthesised → received by the firmware | Header, 599 frames, message, 14 repeated headers and end pattern all right |
+| Radio to radio (433.5, 50 mW, `py/tx_check.py`) | COM23 → COM22 247/247, 497/497; COM22 → COM23 248 sent, 247 received; 0 corrections |
+| **MMDVMHost (hotspot) receiving us** | `received RF header from GD77 to CQCQCQ` … `end of transmission, 5.0 seconds, BER: 0.0%` (3 times; RPT1 VA3BPF B, RPT2 VA3BPF G) |
+| Hotspot receiving: preamble of 32 / 64 / 96 / 160 / 240 / 320 bits | The header always received (the first of each set sometimes a "late entry": the hotspot has DMR on too and changes mode from idle) |
 
-热点的坑：第一次热点什么也没收到，是 COM23 没接天线（50 mW，挨着的 COM22 收得到，热点收不到）；一度怀疑前导太短、极性反了，
-都不是。之后 BER 稳定 1 %，不随频偏、发射频率（±400 Hz）、时长变化，过零点也没有 30 ms 的跳变；MMDVMHost 的调试输出每帧只有
-0 或 1 个错 → C1 的校验位（见 `vocoder/README.md`），改后 0.0 %。
+Hotspot pitfalls: the first time it received nothing because COM23 had no antenna (50 mW: COM22 next to it heard it, the hotspot didn't); a short preamble and an inverted polarity were suspected, neither was it. Then the BER was a steady 1 %, whatever the deviation, frequency (±400 Hz) or length, with no 30 ms jumps in the zero crossings; MMDVMHost's debug output had just 0 or 1 errors a frame → C1's parity bit (see `vocoder/README.md`), 0.0 % after the fix.
 
-配置的端到端测试（CPS 用串口桥接在 COM22 上读、写）：只写了 1 个 4 KB 扇区；电台信道详情 RPT 显示 `VA3BPF B`；按配置发射，
-MMDVMHost：`received RF header from GD77 /DM32 to CQCQCQ` … `BER: 0.0%`，实际路由 CQCQCQ / VA3BPF B / VA3BPF G / DM32。
+End to end test of the configuration (the CPS reading and writing COM22 through a serial bridge): only one 4 KB sector written; the radio's channel details show RPT `VA3BPF B`; transmitting by the configuration, MMDVMHost: `received RF header from GD77 /DM32 to CQCQCQ` … `BER: 0.0%`, the route sent CQCQCQ / VA3BPF B / VA3BPF G / DM32.
 
-## 语音延时（2026-12-03）
+## Voice delay (2026-12-03)
 
-`make DELAY_LOG=1`，`tools/debug/voice_delay.py --tx COM23 --rx COM22`（事件 70 – 74：发射开始、帧头进 FIFO 开射频、语音帧进
-FIFO、收到帧头、收到语音帧；放音的 50 – 53 共用）。
+`make DELAY_LOG=1`, `tools/debug/voice_delay.py --tx COM23 --rx COM22` (events 70 – 74: transmission starts, header in the FIFO and RF on, voice frame in the FIFO, header received, voice frame received; the play events 50 – 53 are shared).
 
-| | 按 PTT → 对方出声 |
+| | PTT → sound at the other end |
 |---|---|
-| 前导 160 比特 | 310 – 326 ms（两个方向各 3 次） |
-| **前导 64 比特（规范值）** | **289 – 302 ms**（16 次；一次 342，一次 1164：两台刚切完模式后的第一次，没收到帧头，之后没复现） |
-| 对照 | DMR / M17 约 225，P25 约 228，YSF 274 – 285，NXDN 约 295 |
+| Preamble of 160 bits | 310 – 326 ms (3 times each way) |
+| **Preamble of 64 bits (the standard's)** | **289 – 302 ms** (16 times; once 342 and once 1164: the first after both changed mode, header missed, not seen again) |
+| Compare | DMR / M17 about 225, P25 about 228, YSF 274 – 285, NXDN about 295 |
 
-- 时间线：37 ms 开射频 → 帧头 660 比特在空中 137.5 ms（协议决定，省不掉）→ 约 210 ms 对方收到帧头、开功放 → 第一帧语音 →
-  攒 2 帧、第一帧后 40 ms 开始放。
-- 前导：录 COM23 的发射开头，帧同步前收到 68 个 1010 比特（64 个都在）：芯片在射频打开后才从 FIFO 取数据，射频建立不吃前导。
-- 放音起点不改：接收每 32 ms 处理一块录音，帧成批到。模拟所有相位：现在 (2 帧, 40 ms) 最坏余量 12 ms；(2, 20) 只省 12 ms，余量
-  降到 4 ms；(1, 20) 会断音。
+- Timeline: RF on at 37 ms → the header's 660 bits take 137.5 ms on the air (the protocol's, no way around it) → at about 210 ms the other end has the header and turns the amplifier on → first voice frame → play starts with 2 frames, 40 ms after the first.
+- Preamble: recording the start of COM23's transmission, 68 alternating bits come before the frame sync (all 64 are there): the chip takes data from the FIFO only after RF is on, so setting it up doesn't eat the preamble.
+- The start of play stays: reception handles a block of recording every 32 ms and frames arrive in groups. Simulating every phase: now (2 frames, 40 ms) the worst margin is 12 ms; (2, 20) would save only 12 ms with a 4 ms margin; (1, 20) breaks up.
 
-## 还没做
+## Not done yet
 
-多个中继（现在全局一个）、最近通话、GPS / D-PRS、快速数据、单音帧（现在当静音）、和 ICOM 电台空中互通。
+More than one repeater (one for the whole radio now), recent calls, GPS / D-PRS, fast data, tone frames (silence for now), and trying it on the air with ICOM radios.

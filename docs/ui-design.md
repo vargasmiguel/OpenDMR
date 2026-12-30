@@ -1,378 +1,417 @@
-# DM-32UV 界面设计
+# DM-32UV user interface
 
-状态：**已实现，本文档和固件一致**（2026-11-15，固件提交 9aff18c）。
-English version: [ui-design.en.md](ui-design.en.md)。
+Status: **implemented; this document matches the firmware** (2026-11-15, firmware commit 9aff18c).
 
-> 1～5 节的设计最早在 ucos 版固件（RA4FHE 的 OpenDM32，`firmware/dh4570_IAP`）上实现，现在的固件（`src/`）沿用。第 6 节是 `src/` 的实现。
+> Sections 1 - 5 were first built in the ucos firmware (RA4FHE's OpenDM32, `firmware/dh4570_IAP`) and carried over to the current firmware (`src/`). Section 6 describes how `src/` builds its UI.
 
-截图和 [使用说明书](manual.md) 是同一套（`docs/manual/zh/`、`docs/manual/en/`，`tools/debug/fshot.py` 截的本固件真实画面），都是深海主题。
+The pictures are the screenshots of the [user manual](manual.en.md) (`docs/manual/en/`), real
+screens of this firmware taken with `tools/debug/fshot.py`, all in the Deep sea theme.
 
-## 1. 为什么改
+## 1. Why
 
-原来的界面来自 OpenGD77，是给 160×128 小屏设计的，在 DM-32UV 的 240×320 竖屏上被拉伸（横 ×1.5、纵 ×2.5），
-字又高又瘦；字体只有几套固定宽度的点阵；没有中文。现在按 240×320 原生分辨率重画，界面参考 Motorola（XPR / SL 系列）的风格。
+The interface came from OpenGD77, designed for a 160x128 screen, and was stretched on the DM-32UV's 240x320
+portrait screen (x1.5 across, x2.5 down): tall thin characters, a few fixed-width bitmap fonts, no Chinese.
+It is now drawn at the native 240x320 resolution, in the style of Motorola radios (XPR / SL series).
 
-## 2. 原则
+## 2. Principles
 
-- **快**：开机直接进信道界面，关机写完就断电，不加固定等待和装饰动画；
-- **额外的东西做成选项，默认关**（开机画面、开机音乐等）；
-- **信息分层**：信道名 > 频率 > 状态；状态用图标和颜色，不用一串英文缩写；
-- **颜色有含义**：颜色只表示状态（强调色 = 选中/当前，绿 = 接收，红 = 发射，琥珀 = 警告）；具体色值由主题决定（4.1）；
-- **值只用左右键和旋钮改**：菜单键打开、确认，不改设置项的值；
-- **中文和英文**界面，去掉俄文；信道名、通讯录支持中文；
-- **少写屏**：每次往屏幕写数据都会在 FM 音频里留下一点干扰（见 6.1），界面只发变化的部分。
+- **Fast**: boot straight into the channel screen, power off as soon as the data is saved, no fixed waits or animations;
+- **Extras are options, off by default** (boot screen, boot melody, ...);
+- **Information hierarchy**: channel name > frequency > state; state shown with icons and colour, not abbreviations;
+- **Colour means something**: colour only for state (accent = selected/current, green = receive, red = transmit,
+  amber = warning); the colours themselves come from the theme (4.1);
+- **Values change only with the arrows and the knob**: the menu key opens and confirms, it never changes a value;
+- **Chinese and English** interface (Russian removed); Chinese channel and contact names;
+- **Write little to the screen**: every LCD transfer leaves a little interference in the FM audio (see 6.1),
+  only what changed is sent.
 
-## 3. 按键
+## 3. Keys
 
-DM-32UV 没有橙色键。
+The DM-32UV has no orange key.
 
-| 按键 | 作用 |
+| Key | Action |
 |---|---|
-| 左键 | 菜单 / OK（进入、确认、选择）；主界面上**短按 = 主菜单，长按 = 信道或 VFO 的编辑界面**；不改值 |
-| 右键 | 返回 / Home（返回上一级、删除一位；在主界面回主页） |
-| 上下键、旋钮 | 切信道、在列表里移动；VFO 里改频率 |
-| SK1 单按 | FM 收音机 |
-| SK1 + * | 切换模式：FM → AM → USB → LSB → DMR → P25 → NXDN → M17 → YSF → D-STAR |
-| SK2 + 左 / 右 | 功率降 / 升（按住 SK2 长按右键直接到最高档） |
-| SK2 + 上 / 下 | VFO 里选择改接收（上）还是发射（下）频率 |
-| SK1 + SK2（VFO） | 按住时交换收发频率 |
-| PTT | 发射 |
+| Left key | Menu / OK (open, confirm, select); on the main screens **short press = main menu, long press = the editing screen of the channel or VFO**; never changes a value |
+| Right key | Back / Home (up one level, delete a digit; home on the main screen) |
+| Up / down, knob | Channel, move in lists; frequency in the VFO |
+| SK1 alone | FM broadcast radio |
+| SK1 + * | FM / DMR in the VFO |
+| SK2 + left / right | Power down / up (SK2 + long right: highest level) |
+| SK2 + up / down | Choose the receive (up) or the transmit (down) frequency to change in the VFO |
+| SK1 + SK2 (VFO) | Swap Rx and Tx while held |
+| PTT | Transmit |
 
-底栏左右两个标签对应左键、右键，写的是这个界面下按键的具体作用（选择、确定、保存、修改、返回……）。
-左键没事可做时不写标签：设置列表的当前行是一个值（开关、选项、数字）时，左键没有标签。
-待机主界面不显示按键标签，底栏放模式、功率、带宽或色码。
+The two labels of the bottom bar belong to the left and right keys and say what they do on that screen
+(Select, OK, Save, Edit, Back, ...). The idle main screens show no key labels: the bottom bar shows the mode,
+power and bandwidth or colour code. The left key has no label when it has nothing to do: on a settings row that is a
+value (on/off, a choice, a number).
 
-## 4. 视觉规范
+## 4. Visual rules
 
-尺寸都是屏幕实际像素（240×320），截图也是 1:1。
+Sizes are real screen pixels (240x320), and so are the screenshots.
 
-### 4.1 颜色
+### 4.1 Colours
 
-| 角色（`THEME_COLOUR_`） | 用途 | 深海 | 阳光 |
+| Role (`THEME_COLOUR_`) | Use | Deep sea | Sunlight |
 |---|---|---|---|
-| `BACKGROUND` | 全屏底色 | #07131F | #FFFFFF |
-| `LINE` | 主区的分隔线，进度条的空格 | #1C3448 | #7A8696 |
-| `OFF` | 未点亮：信号格、S 表空格、还没输入的数字位 | #24425A | #C2CAD3 |
-| `TEXT_DIM` | 双守时另一路；未点亮的信号格（阳光主题用分隔线色） | #8FB0C9 | #2E3A48 |
-| `TEXT_LABEL` | 区域名、标签、单位、地址 | #CFE3F1 | #101820 |
-| `TEXT_SECOND` | 频率、通话组 | #F4FAFF | #000000 |
-| `TEXT` | 信道名、呼号、重要数值 | #F4FAFF | #000000 |
-| `ACCENT` | 选中 / 当前：列表当前行、模式标签、PTT 标签 | #00B4D8 | #B0420A |
-| `RX` | 接收：接收时整条状态栏、S 表、RX 标签 | #9BE15D | #009E4A |
-| `TX` | 发射：发射时的状态栏、TX 标签 | #FF5D5D | #E0102E |
-| `WARNING` | 警告：低电、扫描、快超时 | #FFC145 | #8A5600 |
-| `WHITE` | 接收、发射、警告色块上的字 | #FFFFFF | #FFFFFF |
-| `ON_ACCENT` | 强调色块上的字 | #04111C | #FFFFFF |
-| `PANEL` | 色带：状态栏、列表标题栏 | #0E2A44 | #0B3D91 |
-| `PANEL_TEXT` | 色带上的字 | #F4FAFF | #FFFFFF |
-| `PANEL_LABEL` | 色带上的标签 | #C2DEF2 | #D4E2F8 |
+| `BACKGROUND` | Screen | #07131F | #FFFFFF |
+| `LINE` | The main area's separators, the empty part of bars | #1C3448 | #7A8696 |
+| `OFF` | Unlit: signal and S meter segments, digits not entered yet | #24425A | #C2CAD3 |
+| `TEXT_DIM` | The other path of the dual watch; unlit signal bars (Sunlight: the line colour) | #8FB0C9 | #2E3A48 |
+| `TEXT_LABEL` | Zone, labels, units, place | #CFE3F1 | #101820 |
+| `TEXT_SECOND` | Frequency, talk group | #F4FAFF | #000000 |
+| `TEXT` | Channel name, callsign, main values | #F4FAFF | #000000 |
+| `ACCENT` | Selected / current: the list row, mode chip, PTT chip | #00B4D8 | #B0420A |
+| `RX` | Receive: the whole status bar while receiving, the S meter, RX chip | #9BE15D | #009E4A |
+| `TX` | Transmit: the status bar while transmitting, TX chip | #FF5D5D | #E0102E |
+| `WARNING` | Warning: low battery, scan, timeout near | #FFC145 | #8A5600 |
+| `WHITE` | Text on the receive, transmit and warning colours | #FFFFFF | #FFFFFF |
+| `ON_ACCENT` | Text on the accent | #04111C | #FFFFFF |
+| `PANEL` | The band: status bar, list title | #0E2A44 | #0B3D91 |
+| `PANEL_TEXT` | Text on the band | #F4FAFF | #FFFFFF |
+| `PANEL_LABEL` | Labels on the band | #C2DEF2 | #D4E2F8 |
 
-屏幕按真彩（RGB565）显示，颜色不受数量限制；主题定义的是这些用途各自的颜色，抗锯齿按前景和背景的真实颜色混合。
-换主题就是换这组颜色（`graphics/theme.c`）。一个主题一个文件（`graphics/themes/`，在 `themes.c` 的列表里登记、编译进去），
-在电台上只在显示设置里选整套主题，不单独改颜色。下面六个是自带的；CPS 的主题页还能改自带主题的颜色、隐藏它们，
-或加用户自己的主题（码表自定义数据块 7，`graphics/theme.c` 开头的说明），这些也出现在显示设置的列表里：
+The screen shows true colour (RGB565): a theme sets the colour of each of these uses, and anti-aliasing blends the real
+foreground and background colours. A theme is this set of colours
+(`graphics/theme.c`), one file a theme (`graphics/themes/`, listed in `themes.c` and compiled in). Users choose a whole
+theme in Display options, not single colours:
 
-![六个主题](manual/themes.png)
+![The six themes](manual/themes.png)
 
-| 主题 | 深/浅 | |
+| Theme | Dark/light | |
 |---|---|---|
-| 深海 | 深 | 藏青底、海蓝色带、亮青强调色；缺省的夜间主题 |
-| 阳光 | 浅 | 户外用：纯白底、黑字，各层颜色都加深，强光下看得清；缺省的白天主题 |
-| 晴空 | 浅 | 白底、宝蓝色带、橙色强调色 |
-| 石墨橙 | 深 | 石墨灰配橙色 |
-| 夜视琥珀 | 深 | 黑底琥珀色，保护暗适应 |
-| 高对比 | 浅 | 白底黑字、黑色色带、亮黄强调色 |
+| Deep sea | Dark | Navy, a sea blue band, cyan accent; the default at night |
+| Sunlight | Light | For outdoors: pure white, black text, every layer darker, readable in bright light; the default by day |
+| Clear sky | Light | White, a royal blue band, orange accent |
+| Graphite | Dark | Graphite and orange |
+| Night amber | Dark | Amber on black, keeps the eyes dark adapted |
+| High contrast | Light | Black on white, a black band, yellow accent |
 
-- **自动**（缺省）：日出到日落用列表里第一个浅色主题，夜间用第一个深色主题。优先用 GPS 定位，其次用已保存的位置。没有位置时按本地时间 07:00–19:00 切换，没有有效时钟时用深色主题；
-- **少用灰色**：这块屏小、分辨率低、亮度不高，灰色的字看不清。次要文字（频率、通话组）和主文字同色，标签只比主文字淡一档；
-  行高小于 30 的字体不做抗锯齿（`font.c` `SOLID_BELOW_LINE_HEIGHT`，`fb_set_solid_levels()`：覆盖一半以上就是字的颜色，否则不画；
-  Atkinson 15 和汉字除外），更大的字保留抗锯齿；
-  强调、接收、发射、警告色块上的字也是实心（`fb_set_solid_backgrounds()`）；
-- 浅色主题按户外设计：透射式屏在阳光下深色背景基本看不见（户外实测），文字对比度要尽量高；
-- 色带上的图标和字用色带自己的颜色（`PANEL_TEXT`、`PANEL_LABEL`），不会灰底上灰字看不清。
+- **Auto** (the default): the first light theme from sunrise to sunset and the first dark theme overnight. Uses
+  a GPS fix or the saved location, falls back to 07:00–19:00 local time without a location and uses the dark theme
+  without a valid clock;
+- **Little grey**: the screen is small, low resolution and not bright, grey text is hard to read. Second text
+  (frequency, talk group) is in the text colour, labels one step lighter; text of 22 px and less is not anti-aliased
+  (`fb_set_solid_levels()`: half coverage or more is the colour, less nothing), the large fonts (32 px and up) keep
+  it; text on the accent, receive, transmit and warning colours is solid too (`fb_set_solid_backgrounds()`);
+- The light themes are made for outdoors: on this transmissive LCD a dark background can't be seen in sunlight (tried
+  outdoors), so the text contrast is as high as it goes;
+- Icons and text on the band use the band's own colours (`PANEL_TEXT`, `PANEL_LABEL`): no grey on grey.
 
-### 4.2 字体
+### 4.2 Fonts
 
-- 数字和英文：Roboto Condensed（正文 12~22 px 用 Medium，大字用 Bold；Regular 在屏上太淡），`tools/fonts/regen_fonts.py` 生成，16 级灰度，放在程序 flash；画的时候行高小于 30 的不用灰度（见 4.1）；
-- 中文：思源黑体（Noto Sans SC，裁到 GB2312），`tools/fonts/mkfont_pack.py` 生成 17 px Medium（全部 GB2312）和
-  24、32 px 粗体（3755 个常用字），4 位抗锯齿，是一个字库文件（3.8 MB），由 CPS 写进数据 flash（docs/i18n.md）；
-- 常用字号：13（状态栏、底栏、单位）、17（列表、标签）、20（频率、通话组）、32~44 粗体（信道名、呼号、计时、大字频率）。
+- Digits and Latin: Roboto Condensed (Medium for the text sizes, 12 - 22 px, Bold for the large ones; Regular looked
+  faint on the screen), made by `tools/fonts/regen_fonts.py`, 16 grey levels, in the program flash; drawn
+  without them up to 22 px (see 4.1);
+- Chinese: Noto Sans SC cut down to GB2312, made by `tools/fonts/mkfont_pack.py`: 17 px Medium (all of GB2312) and 24 and
+  32 px bold (3755 common characters), 4 bit anti-aliased, a font file (3.8 MB) in the data flash, written by
+  the CPS (docs/i18n.md);
+- Sizes: 13 (status bar, bottom bar, units), 17 (lists, labels), 20 (frequency, talk group), 32~44 bold
+  (channel name, caller, timer, large frequency).
 
-### 4.3 布局骨架
+### 4.3 Layout
 
 ```
 y=0   ┌──────────────────────────────┐
-      │ 状态栏（色带）                  │ 信号格 · 时隙 · 色码 …… 扫描 · GPS · 时间 · 电池
-      │                              │ 接收时整条绿底；发射时整条红底，信号格换成发射图标
-      │ 主区，左右各留 12px             │ 主区里的分隔线保留
+      │ status bar (band)              │ signal · slot · colour code …… scan · GPS · time · battery
+      │                              │ all green when receiving; all red when transmitting, the TX icon for the bars
+      │ main area, 12 px margins        │ the separators in the main area stay
       │                              │
-      │ 底栏（立体，卡片色）            │ 模式标签 · 功率 · 带宽/色码，或左右按键标签
+      │ bottom bar (raised, card colour)│ mode chip · power · bandwidth/CC, or key labels
 y=320 └──────────────────────────────┘
 ```
 
-状态栏、列表标题栏是主题的色带，靠颜色和主区分开，不画分隔线。底栏是立体的：卡片色，上亮下暗，顶行高光，上方 4 行淡阴影，像浮在主区上；字用正文色；上面的模式框也是立体的（强调色上亮下暗，顶行高光，下方一行阴影）。状态栏和标题栏任何时候都是 32 行高，
-变绿、变红时也不多占下面的行；发射时只把信号格换成发射图标，其他内容位置不变。列表界面（菜单、设置）没有信号状态栏，
-顶上是标题和位置（`4/9`）。主界面（信道、VFO、DMR 接收、双守）的 S 表都是同一个紧凑规格：一行，S 值和格子。
+The status bar and list titles are the theme's band, set apart from the main area by colour, with no lines. The
+bottom bar is raised: the card colour, lighter at the top to darker at the foot, its top row lit, a soft shadow over
+the 4 rows above it, its text in the text colours; the mode box on it is raised too (the accent lighter at the top
+to darker at the foot, its top row lit, a shadow row under it). The status bar and list titles are 32 rows in every state (green or red fill no taller); transmitting, only
+the signal bars change to the transmit icon, nothing else moves. List screens (menus, settings) have a title and position (`4/9`) at the top instead of the signal status bar.
+The main screens (channel, VFO, DMR receive, dual watch) all have the same compact S meter: one line, S value and
+segments.
 
-### 4.4 卡片、色条和提示气泡
+### 4.4 Cards, colour edges and notices
 
-- 卡片只用在频率和信道（名称、频率、通话对象这些主内容）上，菜单、设置等其他地方不用卡片；
-- **色条（卡片左边的接收绿 / 发射红竖条）只用在频率卡片上**：VFO、信道、热点、卫星的频率卡，信道详情里输入频率的卡。
-  呼号卡、发射界面的卡、双守的路径卡、输入 DMR ID 的卡都没有色条；
-- 所有的角都是 3 px 的小切角（`WIDGET_CORNER`）：卡片、细卡、芯片、标签、模式框、图标底块、提示气泡；只有胶囊（圆角为高度一半）是圆的；
-- 提示气泡（`ui_notify()`）：每个主题都是白色方块，居中，最小 180 px 宽、文字左右各留 20 px，小切角；上面是类型的
-  圆形徽标（完成绿、出错和发射红、其他蓝，里面白色图标），下面深色文字居中；浅色主题下有淡阴影。
+- Cards only for the frequencies and the channel (name, frequency, who is called: the main content); no cards in the
+  menus, settings and elsewhere;
+- **The colour edge (a receive green / transmit red bar on a card's left) only on frequency cards**: the VFO, channel,
+  hotspot and satellite frequency cards, the channel details' frequency entry. The caller's card, the transmit
+  screen's card, the dual watch's path cards and the DMR ID entry have none;
+- Every corner is a small 3 px cut (`WIDGET_CORNER`): cards, slim cards, chips, tags, the mode box, the icon tiles and
+  the notice; only pills (radius half the height) are round;
+- Notices (`ui_notify()`): a white box on every theme, centred, at least 180 px wide, 20 px each side of the text,
+  small corner cuts; the kind's round badge on top (done green, failed or transmit red, the rest blue, the icon white
+  in it), the dark text centred under it; a faint shadow on a light theme.
 
-## 5. 各界面
+## 5. Screens
 
-### 5.1 信道（DMR 待机）
+### 5.1 Channel (DMR idle)
 
-![信道](manual/zh/channel-idle.png)
+![Channel](manual/en/channel-idle.png)
 
-- 状态栏：信号格、`TS1`、`CC1`、时间、电池；
-- 主区：区域名和序号（`Zone1 1/1`）→ 大字信道名 → 频率 → 分隔线 → 通话组 → DMR / P25 信道显示「最近通话」里同制式的最近两个主叫（呼号和名字、组号或 `PC`、多久以前；显示设置可关）→ 紧凑 S 表（接收时一直显示，静噪打开时数值变绿）；
-- 底栏：`DMR` 标签（强调色）、功率、带宽。
+- Status bar: signal bars, `TS1`, `CC1`, time, battery;
+- Main area: zone and position (`Zone1 1/1`) → channel name (large) → frequency → line → talk group → on DMR / P25
+  channels the last two callers of Last heard of that protocol (callsign and name, their TG or `PC`, how long ago;
+  Display options can hide them) → compact S meter (always shown in receive, the value turns green when the squelch
+  opens);
+- Bottom bar: `DMR` chip (accent), power, bandwidth.
 
 ### 5.2 VFO
 
-![VFO](manual/zh/vfo-idle.png)
+![VFO](manual/en/vfo-idle.png)
 
-- 第一行：`VFO A`（17 px 粗体）、步进；
-- 接收、发射两个频率一样大（Saira 中粗 40 px，小数点后 5 位，最后两位用 22 px 小字），各自右边是 `RX`（绿底）/ `TX`（红底）标签，下面是 `MHz`；
-- 正在改的频率用主文字色，另一个用次文字色；步进改动的那一位下面有下划线，颜色跟着 RX / TX，所以下划线同时说明
-  改哪个频率、步进多大；**SK2 + 上 / 下** 选择改接收还是发射，上下键和旋钮按步进改，数字键直接输入；
-- 分隔线下：DMR 是通话组，FM 是亚音（CTCSS / DCS）；紧凑 S 表；
-- 底栏：模式、功率、带宽。
+- Top line: `VFO A` (17 px bold), step;
+- Receive and transmit frequency equally large (Saira SemiBold 40 px, 5 decimals, the last two digits small at 22 px), each with an `RX` (green) / `TX` (red) chip
+  on the right and `MHz` under it;
+- The frequency being changed in the text colour, the other in the second text colour; the digit the step changes
+  is underlined in the RX / TX colour, so the line shows both which frequency and what step; **SK2 + up / down**
+  chooses receive or transmit, up/down and the knob change it by the step, the digits enter it;
+- Under the line: the talk group (DMR) or the tones (CTCSS / DCS, FM); compact S meter;
+- Bottom bar: mode, power, bandwidth.
 
-### 5.3 DMR 接收
+### 5.3 DMR receive
 
-![DMR 接收](manual/zh/vfo.png)
+![DMR receive](manual/en/receive-vfo.png)
 
-- 状态栏整条绿底（上面的字、信号格、图标在深色主题里用深色，在浅色主题里用白色，按对比度选）；
-- 第一行：信道名或 VFO 名（17 px 粗体，和 VFO 界面的 `VFO A` 同样大小、同样位置），右边是对方的 DMR ID；
-- 呼号卡（没有色条）：大字呼号（44 px 粗体；ID 库和通讯录里都没有时是 DMR ID）→ 名字（24 粗体）→
-  城市、州/省（20）→ 国家（20；呼叫带 GPS 信息时右边是定位图标和距离、方向）→ 细分隔线 → 本机的接收和发射频率
-  （和双守一样：Saira 17，接收用正文色、发射用发射色，没有 RX / TX 字样；只收的信道发射显示 `--`；信道设了隐藏频率时不显示）；
-- 每一行位置固定，不知道的就空着：通话中途收到位置时其他行不跳动；
-- 卡片下：通话组、通话时间等芯片 → 紧凑 S 表；底栏和待机时一样：DMR 的时隙和色码留在底栏右边，不跳到状态栏；
-- 只有呼号的制式（M17、YSF、D-STAR）卡片矮一些：呼号、细分隔线、收发频率；
-- 名字和地址来自本机的 ID 库（`tools/ids/id_db.py` 写入，OpenGD77 格式的库作后备）；城市和州可以在显示设置里关掉
-  （对方地址），国家总是显示（没有 ID 库时按 ID 的前三位判断）。
+- The whole status bar green (its text, bars and icons dark on a dark theme's light green, white on a light theme's,
+  by contrast);
+- Top line: the channel or VFO name (17 px bold, the size and place of the VFO screen's `VFO A`), the caller's DMR
+  ID on the right;
+- The caller's card (no colour edge): callsign (44 px bold; the DMR ID when neither the ID database nor the contacts
+  know it) → name (24 bold) → city, state (20) → country (20; the pin, distance and direction on its right when the
+  call carries GPS data) → a hairline → the radio's receive and transmit frequencies (as the dual watch's: Saira 17,
+  receive in the text colour, transmit in its colour, no RX / TX; `--` on a receive-only channel; none when the
+  channel's frequencies are hidden);
+- Every line has a fixed place, empty when not known: nothing moves when the position comes mid-call;
+- Under the card: the chips (talk group, the call's time ...) → compact S meter; bottom bar as when idle, DMR's slot
+  and colour code staying on its right (not moved to the status bar);
+- The callsign-only modes (M17, YSF, D-STAR): a shorter card, the callsign, the hairline and the frequencies;
+- Names and places come from the radio's ID database (written by `tools/ids/id_db.py`, an OpenGD77 database as
+  fallback); city and state can be switched off in Display options (Caller's place), the country always shows
+  (from the ID's first three digits when there is no database).
 
-### 5.4 发射
+### 5.4 Transmit
 
-（发射界面没有截图）
+(No screenshot of the transmit screen.)
 
-- 状态栏整条红底，信号格换成发射图标，其他位置不变（DMR 照常显示时隙、色码）；
-- 主区：呼叫对象（`组呼` + 通话组，或区域 + 信道/VFO）→ 信道和频率 → 大字计时（有发射超时时显示剩余时间
-  和"剩余 m:ss"、下面一条超时条，进入超时提示后变黄；没有超时时显示已发射时间）→ 话筒电平 8 格；
-- 底栏：模式、功率、DMR 显示色码 / FM 显示带宽；
-- 中继：唤醒时显示"正在唤醒中继"，中继没应答显示"无中继"；超出频段、只收、超时、无中继的提示保持到松开 PTT。
+- Red status bar, the transmit icon in place of the signal bars, nothing else moves (slot / colour code in DMR);
+- Main area: what is called (`Group Call` + talk group, or zone + channel/VFO) → channel and frequency →
+  large timer (with a timeout: time left, "Time left of m:ss" and a bar, amber from the timeout warning on;
+  without: elapsed time) → 8 segment mic level;
+- Bottom bar: mode, power, colour code (DMR) or bandwidth (FM);
+- Repeater: "Waking repeater" while waking it, "No repeater" when it doesn't answer; out of band, Rx only,
+  timeout and no repeater stay on the screen until the PTT is released; while waking the repeater the timer and
+  timeout do not count (they start once the repeater answers and the voice is on the air).
 
-### 5.5 双守
+### 5.5 Dual watch
 
-![双守](manual/zh/dual-watch.png)
+![Dual watch](manual/en/dual-watch.png)
 
-- 两路，每一路可以是**任意信道或 VFO**，两路可以选成一样；**不分主副，不叫 A/B**；
-- 在编辑界面的「双守」格里开关；关机保存；
-- 上下两栏，每栏：名称（信道或 VFO）、模式和功率，接收和发射频率（灰色小字 `RX` / `TX`，两个频率都是正常颜色）；
-- 发射的一路右上角有 `PTT` 标签（强调色底），不另加底色；
-- 选中的一路有强调色边框；收到信号的一路边框换成接收色、卡片淡淡染上接收色（没有色条），另一路变淡；最后一行是 S 表；
-- 收到 DMR 呼叫：大字名称换成对方的呼号，信道/VFO 名移到这一栏的标题，ID 在右上角；没有呼号时大字是 ID；
-- 发射：自动跟随最近收到的一路，上下键可以选发射的那一路；返回键回到单守；软键 菜单 / 返回。
+- Two paths, each **any channel or VFO**, both may be the same; **no main/sub, no A/B naming**;
+- Switched on with the Dual watch tile of the editing screen; kept over power off;
+- Two panels, each: name (channel or VFO), mode and power, receive and transmit frequency (small grey `RX` / `TX`,
+  both frequencies in the normal colour);
+- The transmit path has a `PTT` chip (accent) top right, no background tint;
+- The selected path framed in the accent colour; the path being received framed in the receive colour, its card
+  faintly tinted (no colour edge), the other faded; the S meter on the last line;
+- A DMR call: the caller's callsign replaces the large name, the channel/VFO name moves to the panel's header, the
+  ID top right; without a callsign the ID is large;
+- Transmit follows the path last heard, or the one chosen with up/down; Back returns to the single watch;
+  soft keys Menu / Back.
 
-### 5.6 菜单和设置
+### 5.6 Menus and settings
 
-![主菜单](manual/zh/main-menu.png) ![选项](manual/zh/options.png) ![通用设置](manual/zh/general-options.png)
+![Main menu](manual/en/main-menu.png) ![Options](manual/en/options.png) ![General options](manual/en/general-options.png)
 
-- 标题栏（色带）：名称和位置（`1/9`）；
-- 每一项都是打开别的界面的菜单，用一页图标（`ui_list_t.large_icons`，`icon_grid.c`）：3 x 3，最多 9 个，不翻页；名称在图标
-  下面，长的分两行；选中的整格填强调色；数字 1 - 9 按位置直接打开。下一级如果还不是直接改值，也用图标；
-- 图标由 `tools/image/mkicons.py` 画出（40 x 40，4 位）；
-- 直接改值的页是列表（`settings_view.c`）：左边名称，右边淡色的值，开关用开关控件；按组分开，组名用强调色，后面一条线
-  （`ui_item_t.section`，写在每组第一项上）；
-- 选中的一项在强调色框里展开：数字是带最小、最大值的滑条；选项类把全部选项并排列出，当前的填色（放得下时）；其他值用大字
-  放在两个箭头中间。滚动时选中项保持在中间附近，只画完整的行；
-- 值（开关、选项、数字）只用左右键和旋钮改，菜单键不改；
-- 名字和值放不下时：值先缩小一号（基线不变），再截断；选中的那一项总是显示完整的值，放在第二行；按键设置的组合键一律小
-  一号（`small_value`），整页一致；
-- 底栏左键：打开子菜单或界面的行是 `选择`，当前行是一个值时没有标签；值的行是旋钮图标加 `改值`；
-  右键 `返回`。
+- Title bar (band): name and position (`1/9`);
+- A menu whose items open something is a page of icons (`ui_list_t.large_icons`, `icon_grid.c`): 3 x 3, 9 at most, no
+  second page; the name under the icon, on two lines when long; the selected one filled with the accent; the digits
+  1 - 9 open one by its place. A menu under it is icons again, until its items are values;
+- The icons are drawn by `tools/image/mkicons.py` (40 x 40, 4 bit);
+- A page of values is a list (`settings_view.c`): name left, value right and dim, a switch for on/off; groups with a
+  heading in the accent and a line after it (`ui_item_t.section`, on the first item of a group);
+- The selected item is opened in an accent frame: a number on a slider with its smallest and largest value, a choice
+  with all its options side by side and the current one filled (when they fit), any other value large between two
+  arrows; the page scrolls to keep it about the middle, only whole rows are drawn;
+- Values (on/off, choices, numbers) change with left/right and the knob only, not with the menu key;
+- When name and value don't fit: the value a size smaller (same baseline), then cut; the selected item shows its value
+  whole, on a second line; the key combinations of Key settings are always a size smaller (`small_value`), the same on
+  the whole page;
+- Bottom bar left key: `Select` on rows that open a submenu or screen, no label on a value row; the knob mark with `Change` on a
+  value row; right key `Back`.
 
-同样样式的还有：区域、联系人、通讯录、DTMF 联系人、电台设置、显示设置、声音设置、APRS 设置、信道详情、
-编辑联系人（截图见 [使用说明书](manual.md)）。语言从列表里选，主题是显示设置里的一项。
+Same style: zones, contacts, contact lists, DTMF contacts, radio / display / sound / APRS options, channel details,
+edit contact (see the [user manual](manual.en.md)). Language is a list to pick from, theme a value of
+Display options.
 
-### 5.7 编辑界面（主界面按住菜单键）
+### 5.7 Editing screen (the menu key held on a main screen)
 
-主界面的编辑状态：状态栏，名称 + 模式 + `修改` 标签；收、发频率各占一整行；下面是宫格，一行 3 格，大小相同，每格有框；
-下面还有时，宫格下方显示 ▲▼。每次修改马上生效。
+The home screen in edit mode: status bar, name + mode + an `Edit` tag; RX and TX each a full-width card; then tiles,
+3 a row, all the same size, each framed; ▲▼ marks under the grid when there is more. Every change applies at once.
 
-- 频率卡：收频率上转旋钮按信道步进改，发频率跟着走；发频率上转旋钮按差频档位改；数字键或菜单键输入频率；
-- 宫格：信道自己的设置（功率、模式、静噪……），然后过滤、双守、扫描屏蔽……，最后是带 `›` 的操作（信道 ↔ VFO、
-  加入区域、信道详情……）：按菜单键执行，会覆盖数据的要确认；
-- 提示栏：`≡ 修改`、方向键 `移动`、旋钮 `改值`。
+- Frequency cards: the knob on RX steps by the channel step and TX follows; on TX it steps the repeater shifts;
+  digits or the menu key type a frequency;
+- Tiles: the channel's settings (power, mode, squelch ...), then filters, dual watch, scan lockout ..., then the
+  actions marked `›` (channel ↔ VFO, add to zone, channel details ...): the menu key runs them, overwriting ones ask
+  to confirm;
+- Hint bar: `≡ Edit`, arrows `Move`, knob `Change`.
 
-### 5.8 其他界面
+### 5.8 Other screens
 
-| 界面 | 截图 | 说明 |
+| Screen | Screenshot | Notes |
 |---|---|---|
-| 电台信息 | ![](manual/zh/radio-info.png) | 电池、时间、日期、位置、电池曲线；时间/日期/位置用数字输入控件 |
-| 信号强度 | ![](manual/zh/rssi.png) | dBm 大字、S 表、频率和模式 |
-| 最近通话 | ![](manual/zh/last-heard.png) | 两行一项：ID/呼号、通话组和时隙、多久以前 |
-| 数字输入 | ![](manual/zh/number-entry.png) | `#` 在 TG / PC / 全呼 / 联系人之间切换 |
-| 固件信息 | ![](manual/zh/firmware-info.png) | 版本、编译时间、芯片、机型、致谢 |
-| GPS | ![](manual/zh/gps.png) | 天空图（GPS 蓝、北斗黄，收到的实心）、经纬度、卫星数、海拔、UTC 和本地时间，左上角梅登黑德网格；OK 开关 GPS，◀ / ▶ 十进制度 / 度分秒 |
-| 业余卫星 | ![](manual/zh/satellite.png) | 没设位置时先输入位置；之后是过境列表、过境详情（极坐标轨迹、多普勒修正频率） |
-| FM 收音机 | ![](manual/zh/fm-radio.png) | 大字频率、RDS 台名、87~108 MHz 刻度、RDS 文字；旋钮 100 kHz，# / * 搜台 |
+| Radio info | ![](manual/en/radio-info.png) | Battery, time, date, location, battery graph; time/date/location with the digit entry widget |
+| RSSI | ![](manual/en/rssi.png) | dBm (large), S meter, frequency and mode |
+| Last heard | ![](manual/en/last-heard.png) | Two lines per call: ID/callsign, talk group and slot, how long ago |
+| Number entry | ![](manual/en/number-entry.png) | `#` cycles TG / PC / All Call / contact |
+| Firmware info | ![](manual/en/firmware-info.png) | Version, build time, chip, model, credits |
+| GPS | ![](manual/en/gps.png) | Sky plot (GPS blue, BeiDou amber, filled when received), position, satellites, height, UTC and local time, Maidenhead locator top left; OK switches the GPS, ◀ / ▶ decimal degrees / DMS |
+| Satellites | ![](manual/en/satellite.png) | Asks for the location first when none is set; then the passes list and the pass (polar track, Doppler corrected frequencies) |
+| FM radio | ![](manual/en/fm-radio.png) | Large frequency, RDS name, 87~108 MHz dial, RDS text; knob 100 kHz, # / * seek |
 
-## 6. 实现（`src/` 的界面框架）
+## 6. Implementation (the UI framework in `src/`)
 
-外观就是上面 1～5 节的设计；代码结构没有照搬 OpenGD77 的 `menuSystem.c` 和各个菜单文件（3.8 万行），而是写了一个精简的、
-事件驱动的框架（`src/ui/`），各界面（`src/app/`）在它上面重写，原工程只作为功能和文字的参考。
+The look is the design of sections 1 – 5. The code doesn't carry over OpenGD77's `menuSystem.c` and its menu files (38,000 lines): it is a small, event-driven framework (`src/ui/`) with the screens (`src/app/`) written anew on top of it; the original project was only a reference for functions and wording.
 
-### 6.1 目标
+### 6.1 Goals
 
-1. **事件驱动**：没有按键、没有数据变化时，界面代码一行都不运行。
-2. **界面只描述“现在应该是什么样”**：每次重画都整屏重画，由帧缓冲自己找出变化的部分（编码风格和架构文档里的规则）。界面不记录“哪里要重画”。
-   做法（`drivers/framebuffer.c`）：每帧先“空画”一遍，什么都不写，每个绘图调用只把自己的参数混进它覆盖到的 32 × 8 像素格子的哈希（文字按字符码，不解码字形、不读 SPI flash 字库）；和上一帧哈希不同的格子才是变了的，只在这些格子周围的窗口里真正重画、送屏。内存放不下一整屏真彩（150 KB），窗口最多 64 整行（30 KB），窄的窗口可以更高。
-   为什么不整屏重画：每秒整屏重画、整屏送出，会在 FM 发射里留下每秒一个脉冲（发射计时，接收端实测约高出底噪 8 dB，2026-12-05）；只画计时的格子测不出来，和 v0.11.0 一样。重画的汉字从一个小缓存里取（`font_cjk.c`），因为发射时读 SPI flash 也听得到。
-   所以 `draw()` 只能画，不能改状态；画面要用的实时数据（信号、通话）每帧读一次（`app/frame_values.c`），否则几个窗口会对不上。
-3. **菜单和设置用表描述**：大多数设置菜单只是一张表（名字、图标、取值、怎么改），不需要每个菜单写一个文件。
-4. **小**：框架本身目标 1000 行以内。
+1. **Event driven**: with no key and no data change, not one line of UI code runs.
+2. **A screen only describes what it should look like now**: each redraw draws the whole screen, and the frame buffer finds what changed by itself (the rule in the coding style and architecture documents). Screens don't keep track of "what to redraw".
+   How (`drivers/framebuffer.c`): each frame is first drawn with nothing written, each drawing call only going into a hash of the 32 × 8 pixel tiles it touches (text by its character codes, without decoding glyphs or reading fonts from the SPI flash). Only the tiles whose hash differs from the last frame's have changed, and only windows around them are really drawn and sent. A whole true colour screen (150 KB) doesn't fit in memory: a window has at most 64 full rows (30 KB), more when it is narrower.
+   Why not redraw everything: drawing and sending the whole screen every second left a pulse each second in FM transmissions (the transmit timer; about 8 dB over the noise at the receiver, 2026-12-05); with only the timer's tiles nothing can be measured, as in v0.11.0. Han glyphs drawn again come from a small cache (`font_cjk.c`), because reading the SPI flash while transmitting is heard too.
+   So `draw()` may only draw, never change state, and the live data it shows (signal, calls) are read once per frame (`app/frame_values.c`), or the windows could disagree.
+3. **Menus and settings are described by tables**: most settings menus are just a table (name, icon, values, how to change them), with no file for each.
+4. **Small**: the framework itself aims at under 1000 lines.
 
-### 6.2 组成
+### 6.2 Parts
 
 ```
-输入服务 services/input        键盘矩阵、侧键、PTT 每 10 ms 扫描（行线和 LCD 共用，不能用中断）；
-                                去抖、长按、连按、组合键；旋钮由 1 ms 中断计数，有变化才发事件
-        │ ui_event_t（FreeRTOS 队列）
+Input service services/input    scans the key matrix, side keys and PTT every 10 ms (the rows are shared with the LCD,
+                                so no interrupts); debouncing, long press, repeat, key combinations; the knob is counted
+                                by the 1 ms interrupt, with an event only when it moves
+        │ ui_event_t (FreeRTOS queue)
         ▼
-UI 任务 ui/ui.c                 阻塞在事件队列上；把事件交给界面栈顶的界面；需要时整屏重画、fb_flush()
+UI task ui/ui.c                 waits on the event queue; gives events to the screen on top of the stack; redraws the
+                                whole screen when needed, fb_flush()
         │
-        ├── 界面栈               ui_push() / ui_pop() / ui_replace() / ui_home()，最深 8 层
-        ├── 列表界面 ui/list.c   菜单和设置：由 ui_list_t 表描述
-        ├── 提示气泡 ui/notice.c ui_notify()：任何任务都能发，画在栈顶界面之上，到时或按任意键关闭
-        ├── 消息框 ui/message_box.c 要回答的问题、操作结果：作为一个界面压栈
-        └── 文字 ui/text.c       字符串 ID → 当前语言的文字（中文、英文）
+        ├── screen stack        ui_push() / ui_pop() / ui_replace() / ui_home(), up to 8 deep
+        ├── lists ui/list.c     menus and settings: described by an ui_list_t table
+        ├── notices ui/notice.c ui_notify(): from any task, drawn over the top screen, closed by time or any key
+        ├── message box ui/message_box.c   questions to answer, results: pushed as a screen
+        └── text ui/text.c      string ID → text in the current language (English, or a language file)
 
-数据变化（电量、时间的分钟、信号……）由各服务发 UI_EVENT_DATA 事件，界面据此决定要不要重画。
+Data changes (battery, the clock's minute, signal …) are sent by the services as UI_EVENT_DATA, and the screen decides
+whether to redraw.
 ```
 
-### 6.3 事件
+### 6.3 Events
 
 ```c
 typedef enum {
-    UI_EVENT_KEY_PRESS,   // key: 按下
-    UI_EVENT_KEY_LONG,    // 按住超过长按时间（设置 keypad_timer_long）
-    UI_EVENT_KEY_REPEAT,  // 长按之后按连按间隔重复（设置 keypad_timer_repeat）
-    UI_EVENT_KEY_RELEASE, // 松开；long_pressed: 之前是否已经发过 LONG
-    UI_EVENT_ROTARY,      // steps: 正数顺时针
-    UI_EVENT_DATA,        // what: 哪类数据变了（电量、时间、信号、接收状态……）
-    UI_EVENT_TIMER,       // 界面自己申请的定时器到了
-    UI_EVENT_NOTICE,      // ui_notify() 的提示气泡：UI 任务自己处理，界面收不到
+    UI_EVENT_KEY_PRESS,   // key: pressed
+    UI_EVENT_KEY_LONG,    // held longer than the long press time (setting keypad_timer_long)
+    UI_EVENT_KEY_REPEAT,  // after the long press, repeated at the repeat interval (setting keypad_timer_repeat)
+    UI_EVENT_KEY_RELEASE, // released; long_pressed: whether LONG was sent before
+    UI_EVENT_ROTARY,      // steps: positive clockwise
+    UI_EVENT_DATA,        // what: which data changed (battery, time, signal, receive state ...)
+    UI_EVENT_TIMER,       // the timer the screen asked for is up
+    UI_EVENT_NOTICE,      // an ui_notify() bubble: handled by the UI task itself, screens don't get it
 } ui_event_type_t;
 
 typedef struct {
     ui_event_type_t type;
-    uint8_t key;          // UI_KEY_x：键盘 18 个键、SK1、SK2、PTT
-    uint8_t modifiers;    // 按下时按住的 SK1 / SK2（组合键：SK2 + 左 / 右 = 功率）
+    uint8_t key;          // UI_KEY_x: the keypad's 18 keys, SK1, SK2, PTT
+    uint8_t modifiers;    // SK1 / SK2 held when it was pressed (combinations: SK2 + left / right = power)
     int16_t steps;
     uint16_t what;
 } ui_event_t;
 ```
 
-### 6.4 界面
+### 6.4 Screens
 
 ```c
 typedef struct ui_screen {
-    void (*enter)(void *arg);              // 进入（压栈或回到栈顶时）
-    void (*leave)(void);                   // 离开
-    bool (*handle)(const ui_event_t *ev);  // 处理事件；返回 true：要重画
-    void (*draw)(void);                    // 画整屏（状态栏、内容、底栏）；每帧调用 5 次，每次一条，只画不改状态
-    const codeplug_channel_t *(*channel)(void); // 收信机该在的频道，由界面现在的数据算出；NULL：用下面界面的
+    void (*enter)(void *arg);              // entering (pushed, or back on top)
+    void (*leave)(void);                   // leaving
+    bool (*handle)(const ui_event_t *ev);  // handles an event; returns true to redraw
+    void (*draw)(void);                    // draws the whole screen; called several times a frame, only draws
+    const codeplug_channel_t *(*channel)(void); // the channel the receiver should be on, from the screen's present
+                                                // data; NULL: the one of the screen below
 } ui_screen_t;
 ```
 
-- 进入界面、回到栈顶、`handle()` 返回 true，都会触发一次重画：先空画一遍算格子哈希，再对每个窗口依次 清窗口 → `draw()` → 覆盖层 → `fb_flush()`。
-- `draw()` 每帧调用多次（空画一次，每个窗口一次），所以不在当前窗口的部分要整块跳过，连格式化、量宽度都不做：共享控件（状态栏、底栏、芯片、
-  标签、模式框、标题线、S 表、`layout_text()`）自己判断，界面里按行用 `layout_row_drawn()`、按块用 `fb_window_rows()`；
-  要从 SPI flash 读的数据（最近通话的呼号）每帧读一次（`ui_frame()`）。
-- 数据事件（`UI_EVENT_DATA`）在队列里合并成一个，`what` 按位累加：信号变化再密，按键也不会因为队列满被丢掉；
-  按键和旋钮立即重画，其他原因的重画两帧之间至少 50 ms（`UI_FRAME_MIN_MS`）；界面的定时器和队列轮流处理。
-- 界面不直接读按键、不自己延时；要定时就向框架申请定时器（`ui_timer_start(ms)`），到时收到 `UI_EVENT_TIMER`。
-- 主界面（信道、VFO）在栈底；`ui_home()` 回到它。
-- 收信机的频道和显示一样由框架负责：界面只改自己的数据，不调用 `radio_set_channel()`。每个事件处理完（包括
-  `handle()` 里的压栈、出栈、替换都做完以后），框架从栈顶往下找第一个有 `channel()` 的界面，把它算出的频道交给
-  收信机（`ui_tune()`）；频道没变时收信机什么都不做。菜单这类界面没有 `channel()`，用的是下面主界面按最新数据
-  算出的频道，所以在菜单里改的东西马上生效。有 `channel()` 的界面：信道、VFO、双守、卫星（打开某次过境以后）；
-  热点返回 `UI_CHANNEL_KEPT`，由热点服务自己调谐；`UI_CHANNEL_UNDER` 表示这时用下面界面的。发射前
-  `tx_screen_open()` 先调用一次 `ui_tune()`。
+- Entering a screen, coming back to the top and `handle()` returning true each cause a redraw: a first empty pass for the tiles' hashes, then for each window clear it → `draw()` → overlay → `fb_flush()`.
+- `draw()` runs several times a frame (the empty pass and once per window), so what is outside the current window is skipped whole, formatting and text widths included: the shared controls (status bar, bottom bar, chips, tags, mode box, header line, S meter, `layout_text()`) check it themselves; screens use `layout_row_drawn()` by row and `fb_window_rows()` by block; what has to be read from the SPI flash (the recent calls' callsigns) is read once per frame (`ui_frame()`).
+- Data events (`UI_EVENT_DATA`) are merged into one in the queue, `what` adding up bit by bit, so that however often the signal changes no key is lost to a full queue; keys and the knob redraw at once, other redraws are at least 50 ms apart (`UI_FRAME_MIN_MS`); the screen's timer and the queue are taken in turns.
+- Screens don't read keys or wait by themselves; for a delay they ask the framework for a timer (`ui_timer_start(ms)`) and get `UI_EVENT_TIMER`.
+- The main screen (channel, VFO) is at the bottom of the stack; `ui_home()` goes back to it.
+- The receiver's channel is the framework's job, like the display: a screen only changes its own data and doesn't call `radio_set_channel()`. After each event (with every push, pop and replace of `handle()` done), the framework looks from the top down for the first screen with a `channel()` and gives the channel it works out to the receiver (`ui_tune()`), which does nothing if it is the same. Screens such as menus have no `channel()` and use the one the main screen below works out from the latest data, so what is changed in a menu takes effect at once. With a `channel()`: channel, VFO, dual watch, satellites (once a pass is open); the hotspot returns `UI_CHANNEL_KEPT`, as its service tunes by itself; `UI_CHANNEL_UNDER` means the screen below's for now. Before transmitting, `tx_screen_open()` calls `ui_tune()` first.
 
-### 6.5 列表界面（菜单和设置）
+### 6.5 Lists (menus and settings)
 
-一屏 7 行、当前行强调色底、标题栏显示名称和位置、底栏是左右键的作用（见 5.6）。一张表描述一个菜单：
+7 rows a screen, the current one on the accent colour, the name and position in the title bar, what the left and right keys do in the bottom bar (see 5.6). One table describes one menu:
 
 ```c
 typedef enum {
-    UI_ITEM_SCREEN, // 打开另一个界面（target 为 NULL：“尚未实现”页）
-    UI_ITEM_LIST,   // 打开子菜单（另一张 ui_list_t）
-    UI_ITEM_BIT,    // 设置里某个字的一位：开 / 关（可反相，如“全部 LED 关闭”）
-    UI_ITEM_CHOICE, // 一个字节在几个选项里选
-    UI_ITEM_NUMBER, // 8 位数字：最小、最大、步长、小于某值时步长 1、单位、0 显示“关”
-    UI_ITEM_CUSTOM, // 其他：format() 显示，change(方向, 组合键) 改；没有 change() 的才用 select()（打开界面）
+    UI_ITEM_SCREEN, // opens another screen (target NULL: the "not implemented yet" page)
+    UI_ITEM_LIST,   // opens a submenu (another ui_list_t)
+    UI_ITEM_BIT,    // one bit of a word in the settings: on / off (can be inverted, as "All LEDs off")
+    UI_ITEM_CHOICE, // a byte with one of several options
+    UI_ITEM_NUMBER, // an 8-bit number: minimum, maximum, step, step 1 below a value, unit, 0 shown as "Off"
+    UI_ITEM_CUSTOM, // others: format() shows it, change(direction, modifiers) changes it; select() (opens a screen)
+                    // only for those without change()
 } ui_item_type_t;
 
 typedef struct {
-    text_id_t label;     // 文字 ID
-    icons_id_t icon;     // ICONS_x，ICONS_COUNT 为没有
+    text_id_t label;     // text ID
+    icons_id_t icon;     // ICONS_x, ICONS_COUNT for none
     ui_item_type_t type;
-    const void *target;  // 界面 / 子菜单 / 设置项描述
+    const void *target;  // screen / submenu / description of the setting
     void *arg;
 } ui_item_t;
 ```
 
-取值显示在行的右边。按键：
+Values are at the right of the row. Keys:
 
-| 键 | 作用 |
+| Key | What it does |
 |----|------|
-| UP / DOWN | 移动（按住连续） |
-| LEFT / RIGHT | 减小 / 增大当前项的值（按住连续） |
-| 旋钮 | 只调值，不移动；当前项没有值时不起作用 |
-| 左键（菜单） | 只打开子菜单 / 界面；开关、选项、数字不用它改（底栏也就不写“选择”，`item_selectable()`） |
-| 右键（返回） | 松开时返回，长按回主界面 |
+| UP / DOWN | Move (hold to repeat) |
+| LEFT / RIGHT | Decrease / increase the current item's value (hold to repeat) |
+| Knob | Only changes values, doesn't move; nothing on an item without a value |
+| Left soft key (menu) | Only opens submenus / screens; switches, options and numbers aren't changed with it (and the bottom bar doesn't say "Select", `item_selectable()`) |
+| Right soft key (back) | Back on release, held: main screen |
 
-信道和 VFO 主界面上：**短按左键打开主菜单**，**长按左键打开编辑界面**（信道或 VFO 的设置格和操作格，最后一格是信道详情）。和当前信道有关的项只放在编辑界面里，主菜单只放全局的项。
+On the channel and VFO main screens a **short press of the left soft key opens the main menu** and a **long press the editing screen** (the channel's or VFO's tiles of settings and actions, the last one the channel details). What belongs to the current channel is only in the editing screen; the main menu has only what is for the whole radio.
 
-菜单记住位置（`ui_list_recall()` / `ui_list_remember()`）：每个菜单（列表界面）按英文标题的哈希记住上次选中的项，开机期间一直有效；“通用设置 → 记住菜单位置”（缺省关）打开后，关机时写进自定义数据块 0x4D454E55，重启后还在。
+Menus remember where they were (`ui_list_recall()` / `ui_list_remember()`): each one keeps its last item, by a hash of its English title, for as long as the radio is on; with "General settings → Remember menu position" on (off by default) it is written on power off to the custom data block 0x4D454E55 and is still there after a restart.
 
-改动立即写进 `settings`（内存）并记下“有改动”；离开列表时 `settings_save_if_changed()`。关机时中断只发请求（power.c），输入任务先保存再断电；2 秒内没断电，中断自己断电。
+A change goes at once into `settings` (memory) with a note that something changed, and leaving the list calls `settings_save_if_changed()`. On power off the interrupt only sends a request (power.c) and the input task saves before cutting the power; if it hasn't within 2 seconds, the interrupt does.
 
-### 6.6 文字
+### 6.6 Text
 
-- 固件只编进英文：`src/ui/text/text_en.c` 和字符串 ID 枚举 `text.h`，由 `tools/text/gen_text.py` 从
-  `tools/text/languages/en.json` 生成。别的语言是 CPS 写进电台的语言文件（`zh.json`、`es.json`……，见 docs/i18n.md）。
-- 加字符串：写进 `en.json`（知道译文的也写进别的语言文件），运行 `gen_text.py`。
-- 最长 25 字节（8 个汉字），超出由控件截断。
+- Only English is built into the firmware: `src/ui/text/text_en.c` and the enum of string IDs `text.h`, generated by `tools/text/gen_text.py` from `tools/text/languages/en.json`. Other languages are files the CPS writes to the radio (`es.json` …, see [i18n.md](i18n.md)).
+- To add a string: write it in `en.json` (and in the other language files if the translation is known) and run `gen_text.py`.
+- At most 25 bytes; controls cut what is longer.
 
-### 6.7 任务
+### 6.7 Tasks
 
-| 任务 | 优先级 | 做什么 |
+| Task | Priority | What it does |
 |---|---|---|
-| input | 3 | 每 10 ms 扫描按键，有变化就往 UI 队列里发事件 |
-| ui | 2 | 等事件、处理、重画 |
+| input | 3 | Scans the keys every 10 ms and sends events to the UI queue when something changes |
+| ui | 2 | Waits for events, handles them, redraws |
 
-其他任务（radio、hotspot、gps……）用 `ui_post()` 发 `UI_EVENT_DATA`，`what` 说明什么变了。`ui_set_event_hook()` 注册的函数先于栈顶界面看到每个事件，用来把某个界面压到所有界面之上（`app/main.c` 的 `screen_hooks()`：热点界面在主机来了时压上，写频界面在写频软件开始读写码表时压上）。
+Other tasks (radio, hotspot, gps …) send `UI_EVENT_DATA` with `ui_post()`, `what` saying what changed. A function registered with `ui_set_event_hook()` sees every event before the top screen, to put a screen over all others (`screen_hooks()` in `app/main.c`: the hotspot screen when its host arrives, the codeplug screen when the CPS starts reading or writing).
 
-
-### 6.8 截图
+### 6.8 Screenshots
 
 ```
-py tools/debug/fshot.py shot.png      # 截屏存成 PNG：逐条让界面停住、读出（约 20 秒）
-py tools/debug/fkey.py down green     # 往界面队列里发按键事件，配合 fshot 不碰电台就能一屏屏截
+py tools/debug/fshot.py shot.png      # a screenshot as a PNG: holds the UI strip by strip and reads it (about 20 s)
+py tools/debug/fkey.py down green     # sends key events to the UI queue, to go through screens with fshot
 ```
 
-## 7. ucos 版截图时发现的问题（待修，现在的固件里要逐条确认）
+## 7. Problems seen in the screenshots (to fix)
 
-- **中文界面里还有英文**：VFO 编辑界面的 `Tx <--> Rx`、`Rx --> Tx`、`Tx --> Rx`，VFO 的 `RX`/`TX` 标签；
-- **DMR 接收时 S 表**：数值显示 S7，但下面的格子没有点亮或只亮 4 格，数值和格子不一致（也可能是截图时正在重画，要上机确认）；
-- **锁屏提示**：是底栏上方的一条提示，出现时间短，没有截到。
+- **English left in the Chinese interface**: `Tx <--> Rx`, `Rx --> Tx`, `Tx --> Rx` on the VFO's editing tiles, the VFO's
+  `RX`/`TX` chips;
+- **S meter in DMR receive**: reads S7 while no or only 4 segments are lit (maybe a redraw during the capture;
+  to check on the radio);
+- **Lock notice**: a short band above the bottom bar, gone before the capture.

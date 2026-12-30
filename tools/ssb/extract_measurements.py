@@ -1,4 +1,4 @@
-"""The SSB transmit measurements for the write-up (tools/ssb/notes_html.py): small arrays taken out of the HackRF
+"""The SSB transmit measurements for a write-up: small arrays taken out of the HackRF
 captures of 2026-12-05 (2 MS/s around 433.4 MHz, COM22 on 433.5) and their command logs.
 
   python tools/ssb/extract_measurements.py CAPTURE_DIR

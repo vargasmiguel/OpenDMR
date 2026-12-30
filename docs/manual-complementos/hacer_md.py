@@ -1,5 +1,6 @@
-"""manual.html -> README.md, el mismo manual para leerlo en GitHub: python3 docs/manual-complementos/hacer_md.py
-(necesita beautifulsoup4). Se edita manual.html; README.md sale de él, igual que el PDF."""
+"""manual.html -> README.md y manual.en.html -> README.en.md, el mismo manual para leerlo en GitHub:
+python3 docs/manual-complementos/hacer_md.py (necesita beautifulsoup4). Se editan los .html; los README salen de ellos,
+igual que los PDF. The manual for GitHub, in Spanish and in English, from the .html files."""
 import os
 import re
 
@@ -31,11 +32,24 @@ def image(fig, width):
     img = fig.find('img')
     cap = fig.find('figcaption')
     alt = cap.get_text(' ', strip=True) if cap else NAMES[img['src']]
-    return '<img src="%s" width="%d" alt="%s">' % (img['src'], width, alt), cap
+    return '<img src="%s" width="%d" alt="%s">' % (img['src'], width, alt.replace('"', '&quot;')), cap
 
 
 NAMES = {'img/cps-idiomas.png': 'La página Idiomas del CPS',
-         'img/hola.png': 'El complemento de ejemplo abierto'}
+         'img/hola.png': 'El complemento de ejemplo abierto',
+         'img-en/cps-idiomas.png': "The CPS's Languages page",
+         'img-en/hola.png': 'The sample add-on open'}
+
+LANGUAGES = [
+    {'source': 'manual.html', 'out': 'README.md', 'pdf': 'OpenDMR-Complementos-manual.pdf',
+     'links': '**Español** · [English](README.en.md) · [Descargar en PDF](%s)', 'idea': 'La idea',
+     'contents': 'Contenido', 'cover': ('La pantalla de inicio', 'Complementos', 'El pase de un satélite'),
+     'banner': 'Pascal, un boston terrier, junto a un Baofeng DM-32UV'},
+    {'source': 'manual.en.html', 'out': 'README.en.md', 'pdf': 'OpenDMR-Complementos-manual.en.pdf',
+     'links': '[Español](README.md) · **English** · [Download as PDF](%s)', 'idea': 'The idea',
+     'contents': 'Contents', 'cover': ('The start screen', 'Add-ons', 'A satellite pass'),
+     'banner': 'Pascal, a Boston terrier, next to a Baofeng DM-32UV'},
+]
 
 
 def figures(figs):
@@ -87,13 +101,15 @@ def blocks(node):
     return out
 
 
-def main():
-    soup = BeautifulSoup(open(os.path.join(HERE, 'manual.html'), encoding='utf-8'), 'html.parser')
+def build(lang):
+    soup = BeautifulSoup(open(os.path.join(HERE, lang['source']), encoding='utf-8'), 'html.parser')
     pages = soup.find_all('section')
     cover, idea, chapters = pages[0], pages[1], pages[2:]
-    out = ['# ' + cover.h1.get_text(), inline(cover.p).strip(), '[Descargar en PDF](OpenDMR-Complementos-manual.pdf)']
+    out = ['# ' + cover.h1.get_text(), 
+           '<img src="%s" alt="%s">' % (cover.img['src'], lang['banner']),
+           inline(cover.p).strip(), lang['links'] % lang['pdf']]
     cover_figs = cover.find_all('figure')
-    for f, name in zip(cover_figs, ('La pantalla de inicio', 'Complementos', 'El pase de un satélite')):
+    for f, name in zip(cover_figs, lang['cover']):
         NAMES[f.img['src']] = name
     out += figures(cover_figs)
     out.append(inline(cover.find(class_='b')).strip())
@@ -101,12 +117,13 @@ def main():
     slug = lambda s: re.sub(r'[^\w -]', '', s.lower()).replace(' ', '-')
     toc = '\n'.join('%d. [%s](#%s)' % (i + 1, t, slug('%d. %s' % (i + 1, t))) for i, t in enumerate(titles))
     first = blocks(idea)
-    at = next(i for i, b in enumerate(first) if b == '### Contenido')
-    out += ['## La idea'] + first[:at] + ['## Contenido', toc]
+    at = next(i for i, b in enumerate(first) if b == '### ' + lang['contents'])
+    out += ['## ' + lang['idea']] + first[:at] + ['## ' + lang['contents'], toc]
     for i, (t, c) in enumerate(zip(titles, chapters)):
         out += ['## %d. %s' % (i + 1, t)] + blocks(c)
-    with open(os.path.join(HERE, 'README.md'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(HERE, lang['out']), 'w', encoding='utf-8') as f:
         f.write('\n\n'.join(b for b in out if b) + '\n')
 
 
-main()
+for language in LANGUAGES:
+    build(language)
