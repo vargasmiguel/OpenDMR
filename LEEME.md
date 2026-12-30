@@ -34,7 +34,7 @@ No cambies los archivos de lugar ni mezcles los de dos descargas: los complement
 
 1. Carga la batería. Conecta el radio al computador con el cable y enciéndelo.
 2. Abre `opendmr-cps.html` con **Chrome o Edge**. Safari no sirve.
-3. Pulsa **Conectar** y elige el puerto del cable.
+3. En la pantalla de inicio, pulsa **Abrir** en el DM-32. Después pulsa **Conectar** y elige el puerto del cable.
 4. **Copia de seguridad.** Entra al **Flasher**, tarea **Copias y restaurar**. Elige esta carpeta y copia las dos memorias: la flash de programa (1 minuto) y la flash de datos (unos 10 minutos). El CPS te pide apagar y encender el radio, y comprueba cada copia contra el radio. Guarda los dos archivos: tienen la calibración, y los de otro radio no sirven.
 5. ¿El radio tiene todavía el firmware original de Baofeng? En el mismo **Flasher** usa **Instalar en una radio original**. Si ya tiene Pascal u OpenDMR, sáltate este paso.
 6. Entra a **Complementos** y elige esta carpeta si no aparece ya elegida. Marca los que quieras; caben todos. Pulsa el botón de instalar: actualiza el firmware si hace falta y pone los complementos. No desconectes el cable ni apagues el radio hasta que diga **Listo**.

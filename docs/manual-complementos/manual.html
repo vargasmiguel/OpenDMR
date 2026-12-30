@@ -40,7 +40,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <section class="p cover"><h1>Pascal</h1>
 <p class="lead">Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img/boot.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión e707400 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
+<div class="b">Versión 1897443 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
@@ -56,13 +56,13 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <section class="p" data-t="Copia de seguridad"><h1></h1>
 <p class="lead">Hazla antes de instalar nada. La memoria de datos guarda la calibración de fábrica de tu radio, y la de otro radio no sirve.</p>
 <p>Necesitas el cable de programación, la batería cargada, <b>Chrome o Edge</b> (Safari no sirve) y la carpeta <code>listo-para-el-radio</code>, o la que sale al descomprimir <code>OpenDMR-Complementos.zip</code>.</p>
-<ol class="steps"><li>Conecta el cable, enciende el radio y abre <code>opendmr-cps.html</code>.</li>
+<ol class="steps"><li>Conecta el cable, enciende el radio y abre <code>opendmr-cps.html</code>. En la pantalla de inicio, pulsa <b>Abrir</b> en el DM-32.</li>
 <li>Pulsa <b>Conectar</b> y elige el puerto del cable. Arriba debe decir «Conectado».</li>
-<li>Entra a <b>Flasher</b>, pulsa <b>Elegir carpeta…</b> y elige la carpeta. Después abre <b>Copias y restaurar</b>.</li>
+<li>Entra a <b>Flasher</b>, en el grupo Firmware de la izquierda, y pulsa <b>Elegir carpeta…</b> para elegirla. Después abre <b>Copias y restaurar</b>.</li>
 <li>En <b>Flash de programa</b> pulsa <b>Copiar</b>. Apaga y enciende el radio antes de 30 segundos, como lo pide el CPS. Tarda cerca de un minuto.</li>
 <li>Haz lo mismo con <b>Flash de datos</b>. Tarda unos 10 minutos.</li>
 <li>Guarda en un lugar seguro los archivos <code>dm32-program-FECHA.bin</code> y <code>dm32-data-FECHA.bin</code>, que quedan en Descargas.</li></ol>
-<figure class="c"><img src="img/cps-copias.png"><figcaption>Copias y restaurar. «Copiar» lee el radio; «Escribir…» hace lo contrario y le devuelve una copia.</figcaption></figure>
+<div class="two"><div><figure class="c"><img src="img/cps-inicio.png"><figcaption>La pantalla de inicio de Pascal CPS. Para volver a ella, pulsa Pascal arriba a la izquierda.</figcaption></figure></div><div><figure class="c"><img src="img/cps-copias.png"><figcaption>Copias y restaurar. «Copiar» lee el radio; «Escribir…» hace lo contrario y le devuelve una copia.</figcaption></figure></div></div>
 <p style="margin-top:3mm">El CPS compara cada copia con el radio y avisa si no coincide. Para volver al firmware que tenías, escribe esas copias desde esta misma página.</p>
 <div class="note"><b>¿Tu radio todavía tiene el firmware original de Baofeng?</b><p>Después de la copia, usa <b>Instalar en una radio original</b> en el mismo Flasher. Cuando arranque Pascal, sigue con los complementos.</p></div></section>
 
@@ -187,7 +187,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
 <tr><td>Esta versión</td><td>Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. <b>Todavía no se ha probado en un radio real.</b></td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
-<tr><td>CPS con un radio simulado</td><td>Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina.</td></tr>
+<tr><td>CPS con un radio simulado</td><td>Actualizar desde los tres paquetes anteriores, quitar complementos, copiar las dos memorias, escribir una copia y rechazar la de otro radio.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
 <p>Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.</p></section>
 

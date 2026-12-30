@@ -10,7 +10,7 @@ Manual del firmware con complementos para el Baofeng DM-32: instala por cable so
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión e707400 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.
+Versión 1897443 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.
 
 ## La idea
 
@@ -48,12 +48,16 @@ Hazla antes de instalar nada. La memoria de datos guarda la calibración de fáb
 
 Necesitas el cable de programación, la batería cargada, **Chrome o Edge** (Safari no sirve) y la carpeta `listo-para-el-radio`, o la que sale al descomprimir `OpenDMR-Complementos.zip`.
 
-1. Conecta el cable, enciende el radio y abre `opendmr-cps.html`.
+1. Conecta el cable, enciende el radio y abre `opendmr-cps.html`. En la pantalla de inicio, pulsa **Abrir** en el DM-32.
 2. Pulsa **Conectar** y elige el puerto del cable. Arriba debe decir «Conectado».
-3. Entra a **Flasher**, pulsa **Elegir carpeta…** y elige la carpeta. Después abre **Copias y restaurar**.
+3. Entra a **Flasher**, en el grupo Firmware de la izquierda, y pulsa **Elegir carpeta…** para elegirla. Después abre **Copias y restaurar**.
 4. En **Flash de programa** pulsa **Copiar**. Apaga y enciende el radio antes de 30 segundos, como lo pide el CPS. Tarda cerca de un minuto.
 5. Haz lo mismo con **Flash de datos**. Tarda unos 10 minutos.
 6. Guarda en un lugar seguro los archivos `dm32-program-FECHA.bin` y `dm32-data-FECHA.bin`, que quedan en Descargas.
+
+<img src="img/cps-inicio.png" width="760" alt="La pantalla de inicio de Pascal CPS. Para volver a ella, pulsa Pascal arriba a la izquierda.">
+
+*La pantalla de inicio de Pascal CPS. Para volver a ella, pulsa Pascal arriba a la izquierda.*
 
 <img src="img/cps-copias.png" width="760" alt="Copias y restaurar. «Copiar» lee el radio; «Escribir…» hace lo contrario y le devuelve una copia.">
 
@@ -420,7 +424,7 @@ Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
 | Esta versión | Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. **Todavía no se ha probado en un radio real.** |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
-| CPS con un radio simulado | Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina. |
+| CPS con un radio simulado | Actualizar desde los tres paquetes anteriores, quitar complementos, copiar las dos memorias, escribir una copia y rechazar la de otro radio. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |
 
 Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.
