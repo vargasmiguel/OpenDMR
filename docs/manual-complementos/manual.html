@@ -40,7 +40,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <section class="p cover"><h1>OpenDMR con complementos</h1>
 <p class="lead">Manual para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
 <div class="s r" style="--w:50mm"><figure><img src="img/tools.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión 46393c4 · 29 de diciembre de 2026 · CPS 0.15.1-complementos<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
+<div class="b">Versión 54c2816 · 29 de diciembre de 2026 · CPS 0.15.1-complementos<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
@@ -83,7 +83,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <section class="p" data-t="Quitar y actualizar"><h1></h1>
 <h2 style="margin-top:0">Quitar un complemento</h2>
 <p>En la página <b>Complementos</b>, desmárcalo y pulsa <b>Aplicar a la radio</b>. No pide confirmación: al terminar dice «Listo. Quitados: …». Para tenerlo otra vez, márcalo y aplica.</p>
-<figure class="c" style="width:128mm"><img src="img/cps-quitar.png"><figcaption>Al desmarcar SSTV, junto al botón aparece «Quitar: 1».</figcaption></figure>
+<div class="two"><div><figure class="c"><img src="img/cps-quitar.png"><figcaption>Al desmarcar SSTV, junto al botón aparece «Quitar: 1».</figcaption></figure></div><div class="r" style="flex:0 0 43mm"><figure><img src="img/notice.png"><figcaption>El aviso del radio cuando falta un complemento.</figcaption></figure></div></div>
 <h2>Actualizar</h2>
 <p>Descarga el paquete nuevo, elige su carpeta en <b>Complementos</b> y pulsa el botón. El CPS pone el firmware y los complementos juntos. No mezcles archivos de dos paquetes.</p>
 <ul><li><b>Los juegos</b> siguen sirviendo después de cambiar el firmware.</li><li><b>Los demás</b> van con un firmware exacto. Si lo cambias por otro medio, el radio no los abre y avisa «Vuelva a instalarlo».</li></ul>
@@ -168,7 +168,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <div class="two"><div><h2 style="margin-top:0">Mensajes, siempre en el firmware</h2>
 <p>Los SMS están en el <b>menú principal</b> y no hay que instalarlos. Si tenías el complemento de SMS de la primera versión, el CPS lo retira al actualizar.</p>
 <ul><li>Envía y recibe texto en DMR y M17, y mensajes APRS en un canal FM con APRS.</li><li><b>Textos rápidos</b> son frases ya escritas que se preparan en el CPS.</li></ul></div>
-<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img/sms-menu.png"><figcaption>El menú Mensajes.</figcaption></figure><figure><img src="img/sms-inbox.png"><figcaption>La bandeja de entrada.</figcaption></figure></div></div></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img/sms-menu.png"><figcaption>El menú, con un mensaje sin leer.</figcaption></figure><figure><img src="img/sms-inbox.png"><figcaption>La bandeja de entrada.</figcaption></figure></div></div></div>
 <h2 style="margin-top:5mm">Peperina es un tema más</h2>
 <div class="two"><div><p>Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en <b>Opciones → Opc. pantalla → Tema</b>.</p>
 <p><b>Auto</b> usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa uno de los que trae el radio; Peperina queda de último.</p>
@@ -180,10 +180,11 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <h2 style="margin-top:0">Límites</h2>
 <ul><li>Hay <b>256 KB</b> para complementos en la memoria de datos. Los diez actuales caben juntos.</li><li>Se abre <b>uno a la vez</b>. Si el CPS, el hotspot o un aviso a pantalla completa se ponen encima, el complemento se cierra y al volver empieza de nuevo.</li><li>Un complemento tiene acceso a todo el radio. La comprobación detecta archivos dañados o de otro radio, no malintencionados: <b>instala solo los de confianza</b>.</li><li>Por ahora solo hay complementos para el DM-32.</li></ul>
 <table><tr><th>Complemento</th><th>Memoria de datos</th><th>RAM abierto</th><th>¿Sigue recibiendo modos digitales?</th></tr>
-<tr><td>Satélites</td><td>12,8 KB</td><td>17,5 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>19,6 KB</td><td>54,6 KB</td><td>No</td></tr><tr><td>TETRA</td><td>29,3 KB</td><td>58,2 KB</td><td>No</td></tr><tr><td>ACARS</td><td>9,5 KB</td><td>17,1 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Copiar frecuencia</td><td>2,9 KB</td><td>3,0 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>7,3 KB</td><td>8,5 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>12,2 KB</td><td>18,0 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>3 a 5 KB cada uno</td><td>4 a 5 KB</td><td>Sí</td></tr></table>
+<tr><td>Satélites</td><td>12,8 KB</td><td>17,6 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>20,4 KB</td><td>55,4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30,1 KB</td><td>59,0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10,3 KB</td><td>17,9 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Copiar frecuencia</td><td>3,7 KB</td><td>3,8 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>6,6 KB</td><td>7,8 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>13,0 KB</td><td>18,8 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 a 6 KB cada uno</td><td>4 a 6 KB</td><td>Sí</td></tr></table>
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
-<tr><td>En un radio real</td><td>Las dos versiones se instalaron y funcionan. No hay todavía una prueba función por función, así que no se puede afirmar que las diez estén verificadas al aire.</td></tr>
+<tr><td>En un radio real</td><td>Las dos versiones anteriores se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
+<tr><td>Esta versión</td><td>Solo cambia dos detalles de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. <b>Todavía no se ha probado en un radio real.</b></td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
 <tr><td>CPS con un radio simulado</td><td>Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>

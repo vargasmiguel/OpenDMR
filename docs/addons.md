@@ -10,14 +10,14 @@ Con imágenes, paso a paso: [manual en PDF](manual-complementos/OpenDMR-Compleme
 
 | Complemento | Id | Memoria de datos | RAM abierto | Dónde se usa |
 |---|---|---|---|---|
-| Satélites | `satellites` | 12,8 KB | 17,5 KB | Complementos, o su tecla rápida |
-| SSTV | `sstv` | 19,6 KB | 54,6 KB | Complementos; ▲ en el pase de un satélite FM |
-| TETRA | `tetra` | 29,3 KB | 58,2 KB | Al poner un canal o VFO en TETRA |
-| ACARS | `acars` | 9,5 KB | 17,1 KB | Complementos |
-| Copiar frecuencia | `freqcopy` | 2,9 KB | 3,0 KB | Complementos |
-| APRS con QR | `aprsqr` | 7,3 KB | 8,5 KB | Página de una estación APRS, y la propia en GPS |
-| Hotspot | `hotspot` | 12,2 KB | 18,0 KB | Al conectar MMDVM o BlueDV por el cable |
-| Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 3 a 5 KB | 4 a 5 KB | Complementos |
+| Satélites | `satellites` | 12,8 KB | 17,6 KB | Complementos, o su tecla rápida |
+| SSTV | `sstv` | 20,4 KB | 55,4 KB | Complementos; ▲ en el pase de un satélite FM |
+| TETRA | `tetra` | 30,1 KB | 59,0 KB | Al poner un canal o VFO en TETRA |
+| ACARS | `acars` | 10,3 KB | 17,9 KB | Complementos |
+| Copiar frecuencia | `freqcopy` | 3,7 KB | 3,8 KB | Complementos |
+| APRS con QR | `aprsqr` | 6,6 KB | 7,8 KB | Página de una estación APRS, y la propia en GPS |
+| Hotspot | `hotspot` | 13,0 KB | 18,8 KB | Al conectar MMDVM o BlueDV por el cable |
+| Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 a 6 KB | 4 a 6 KB | Complementos |
 
 Todos juntos caben en el almacén de 256 KB. En el firmware quedan FM y las voces digitales (DMR, P25, NXDN, M17, YSF con WIRES-X, D-STAR), el resto de APRS, scan, dual watch, GPS, mensajes (SMS) y detectar un hotspot en el cable. Si falta el complemento de una función, la radio lo dice en pantalla.
 
