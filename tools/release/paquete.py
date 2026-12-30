@@ -50,7 +50,7 @@ def main():
             z.write(source, '%s/%s' % (NAME, inside))
         z.write(args.cps, '%s/%s' % (NAME, release.CPS_FILE))
         # La primera línea la lee el CPS para mostrar la versión
-        z.writestr(NAME + '/VERSION.txt', 'OpenDMR complementos-%s\ncommit %s\ncompilado %s UTC\n' % (
+        z.writestr(NAME + '/VERSION.txt', 'Pascal complementos-%s\ncommit %s\ncompilado %s UTC\n' % (
             release.git('rev-parse', '--short=7', 'HEAD'), release.git('rev-parse', 'HEAD'),
             datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M')))
     print('%d  %s' % (os.path.getsize(path), path))

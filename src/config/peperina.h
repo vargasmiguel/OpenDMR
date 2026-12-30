@@ -1,10 +1,17 @@
 /*
- * Peperina: this fork of OpenDMR. The name shown by the firmware, the OpenDMR base it comes from, and the extras
+ * Pascal: this version, OpenDMR with add-ons, named after its author's dog. It is what the user sees; the names under
+ * it are the base's, and the radio keeps answering them to the CPS and the debug tools.
+ *
+ * Peperina: the fork of OpenDMR it is made from. The name shown by the firmware, the OpenDMR base it comes from, and the extras
  * added on top (the tag it is built from: peperina-0.13-r1).
  */
 
 #ifndef DM32_PEPERINA_H
 #define DM32_PEPERINA_H
+
+#define PASCAL_NAME "Pascal"
+#define PASCAL_BASE "OpenDMR  VA3BPF" // what it is made from, on the boot screen
+#define PASCAL_FORK "Peperina  Pablog5395"
 
 #define PEPERINA_NAME         "Peperina"
 #define PEPERINA_VERSION      "peperina-0.13-r1"

@@ -1,8 +1,12 @@
-# OpenDMR con complementos para el Baofeng DM-32
+# Pascal, firmware para el Baofeng DM-32
 
-Un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin volver a compilarlo. Cada función aparte es un **complemento**: se guarda en la memoria de datos del radio y solo ocupa RAM mientras está abierta.
+<img src="https://raw.githubusercontent.com/vargasmiguel/OpenDMR/complementos/docs/pascal/pascal-240-color.png" alt="Pascal, el perro que le da nombre a esta versión" width="140" align="right">
 
-> La primera versión ya se instaló y funciona en un radio real. No todas las funciones están probadas ahí. Haz la copia de seguridad (paso 4) antes de instalar nada.
+Pascal es la versión de OpenDMR con complementos de HJ6MVV. Se llama así por su perro.
+
+Es un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin volver a compilarlo. Cada función aparte es un **complemento**: se guarda en la memoria de datos del radio y solo ocupa RAM mientras está abierta.
+
+> Las dos primeras versiones se instalaron y funcionaron en un radio real, sin probar función por función. Las siguientes, incluida la primera con el nombre Pascal, todavía no. Haz la copia de seguridad (paso 4) antes de instalar nada.
 
 **[Manual con imágenes](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/README.md)**: instalar, usar cada complemento, temas y cómo hacer uno propio. También [en PDF](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/OpenDMR-Complementos-manual.pdf).
 
@@ -15,7 +19,7 @@ Un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin
 | Archivo | Qué es |
 |---|---|
 | `LEEME.md` | Esta guía |
-| `opendmr-cps.html` | El CPS: el programa con el que se instala todo y se programan los canales. Se abre en Chrome o Edge |
+| `opendmr-cps.html` | Pascal CPS: el programa con el que se instala todo y se programan los canales. Se abre en Chrome o Edge |
 | `opendmr.bin` | El firmware |
 | `opendmr_data.bin` | Los datos del firmware (voces digitales y letras con tilde). Va siempre junto con `opendmr.bin` |
 | `addons/` | Los complementos, un archivo `.mod` cada uno |
@@ -32,7 +36,7 @@ No cambies los archivos de lugar ni mezcles los de dos descargas: los complement
 2. Abre `opendmr-cps.html` con **Chrome o Edge**. Safari no sirve.
 3. Pulsa **Conectar** y elige el puerto del cable.
 4. **Copia de seguridad.** Entra al **Flasher**, tarea **Copias y restaurar**. Elige esta carpeta y copia las dos memorias: la flash de programa (1 minuto) y la flash de datos (unos 10 minutos). El CPS te pide apagar y encender el radio, y comprueba cada copia contra el radio. Guarda los dos archivos: tienen la calibración, y los de otro radio no sirven.
-5. ¿El radio tiene todavía el firmware original de Baofeng? En el mismo **Flasher** usa **Instalar en una radio original**. Si ya tiene OpenDMR, sáltate este paso.
+5. ¿El radio tiene todavía el firmware original de Baofeng? En el mismo **Flasher** usa **Instalar en una radio original**. Si ya tiene Pascal u OpenDMR, sáltate este paso.
 6. Entra a **Complementos** y elige esta carpeta si no aparece ya elegida. Marca los que quieras; caben todos. Pulsa el botón de instalar: actualiza el firmware si hace falta y pone los complementos. No desconectes el cable ni apagues el radio hasta que diga **Listo**.
 7. Para los menús en español, entra a **Idiomas**, elige la carpeta `idiomas` y pulsa **Escribir en la radio**. Después, en el radio: Options → Language.
 
@@ -59,6 +63,10 @@ Con SSTV o TETRA abiertos, el radio no recibe DMR ni los demás modos digitales.
 
 Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. Los temas se cambian en Opciones → Opc. pantalla → Tema, y se ocultan, cambian de color o crean en la página **Temas** del CPS. En **Auto**, el radio usa de día tu primer tema claro y de noche tu primer tema oscuro; si no creaste ninguno de ese tipo, usa uno de los que trae.
 
+## La pantalla de inicio
+
+Con **Pantalla de inicio** activada en las opciones del radio, al encender aparece Pascal. Si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en **Acerca de → Info firmware**.
+
 ## Dónde está cada cosa en GitHub
 
 | Qué | Dónde |
@@ -71,4 +79,4 @@ Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. 
 | Manual de los complementos | [docs/manual-complementos](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/README.md) |
 | Manual del firmware | [docs/manual.es.md](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual.es.md) |
 
-Basado en [OpenDMR](https://github.com/va3bpf/OpenDMR), de VA3BPF. Uso no comercial: ver `licencias/`.
+Basado en [OpenDMR](https://github.com/va3bpf/OpenDMR), de VA3BPF, y en su versión Peperina, de Pablog5395. Uso no comercial: ver `licencias/`.

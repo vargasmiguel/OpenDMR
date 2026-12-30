@@ -40,6 +40,9 @@
 #include "peperina.h"
 #include "trx.h"
 
+#define STRINGIFY(x)  #x
+#define XSTRINGIFY(x) STRINGIFY(x)
+
 // "2026-11-03 21:45" from __DATE__ ("Nov  3 2026") and __TIME__ ("21:45:12"); this file is built every time
 static void format_built(char *buffer, size_t size)
 {
@@ -64,13 +67,17 @@ static void draw(void)
     const font_t *font = &font_roboto17;
     char rf[24];
     uint16_t rf_id, rf_3d;
-    int32_t y = LIST_VIEW_TOP + (5 * LIST_VIEW_ROW_HEIGHT) + 12;
+    int32_t y = LIST_VIEW_TOP + (5 * LIST_VIEW_ROW_HEIGHT) + 4;
     list_view_row_t row = {.icon = ICONS_COUNT};
 
     bars_draw_title(text(TEXT_FIRMWARE_INFO), NULL);
 
-    row.name = PEPERINA_VERSION;
+    row.name = PASCAL_NAME;
+#if defined(GITVERSION)
+    row.value = XSTRINGIFY(GITVERSION);
+#else
     row.value = NULL;
+#endif
     list_view_draw_row(0, &row);
 
     format_built(built, sizeof(built));
@@ -97,6 +104,8 @@ static void draw(void)
     // the credits under the rows, their text where the rows' is (list_view.c: the safe margin + 6)
     draw_text(WIDGET_SAFE + 6, y, text(TEXT_CREDITS), font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_LABEL);
     y += font->line_height + 4;
+    draw_text(WIDGET_SAFE + 6, y, "OpenDMR  " PEPERINA_VERSION, font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
+    y += font->line_height;
     draw_text(WIDGET_SAFE + 6, y, PEPERINA_EXTRAS, font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
     y += font->line_height;
     draw_text(WIDGET_SAFE + 6, y, "OpenGD77  OpenUV008", font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);

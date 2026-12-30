@@ -28,9 +28,8 @@
 
 /*
  * OpenDMR, screen: boot splash screen (boot_screen.c).
- * Shown at power on when the "Boot screen" radio option (SETTINGS_BIT_BOOT_SCREEN) is enabled and a custom
- * 240x320 4-bpp image is stored in custom_data (CUSTOM_DATA_TYPE_BOOT_IMAGE). Without one, boots straight to
- * the home screen.
+ * Shown at power on when the "Boot screen" radio option (SETTINGS_BIT_BOOT_SCREEN) is enabled: the user's 240x320
+ * 4-bpp image of custom_data (CUSTOM_DATA_TYPE_BOOT_IMAGE), or without one this version's own, Pascal the dog.
  */
 
 #include <stddef.h>
@@ -40,6 +39,11 @@
 #include "settings.h"
 #include "theme.h"
 #include "display.h"
+#include "draw.h"
+#include "fonts.h"
+#include "paint.h"
+#include "pascal.h"
+#include "peperina.h"
 #include "ui.h"
 #include "boot_screen.h"
 
@@ -88,6 +92,37 @@ static bool handle(const ui_event_t *ev)
     return false;
 }
 
+static void draw_centred(int32_t y, const char *text, const font_t *font, uint32_t rgb888)
+{
+    font_draw_text(FB_WIDTH / 2, y, text, font, FONT_ALIGN_CENTER, paint_rgb(rgb888));
+}
+
+// This version's name, what it comes from, and the dog it is named after, sitting on the bottom edge
+static void draw_pascal(void)
+{
+    const int32_t top = FB_HEIGHT - PASCAL_HEIGHT;
+    uint16_t palette[BOOT_PALETTE_COLORS];
+    uint16_t row[PASCAL_WIDTH];
+
+    fb_fill(0, 0, FB_WIDTH, FB_HEIGHT, paint_rgb(PASCAL_BACKGROUND));
+    draw_centred(24, PASCAL_NAME, &font_roboto44_bold, 0xFFFFFF);
+    draw_centred(74, PASCAL_BASE, &font_roboto14, 0xD5F0EA);
+    draw_centred(92, PASCAL_FORK, &font_roboto14, 0xD5F0EA);
+
+    for (int32_t i = 0; i < BOOT_PALETTE_COLORS; i++) {
+        palette[i] = paint_rgb(pascal_palette[i]);
+    }
+    for (int32_t y = (fb_window_top() > top) ? fb_window_top() : top; y < fb_window_bottom(); y++) {
+        const uint8_t *packed = &pascal_pixels[(y - top) * PASCAL_ROW_BYTES];
+
+        for (int32_t i = 0; i < PASCAL_ROW_BYTES; i++) {
+            row[2 * i] = palette[packed[i] >> 4];
+            row[(2 * i) + 1] = palette[packed[i] & 0x0F];
+        }
+        fb_draw_row((FB_WIDTH - PASCAL_WIDTH) / 2, y, row, PASCAL_WIDTH);
+    }
+}
+
 // The rows of the current strip, read from the image one at a time and turned into colours by its palette
 static void draw(void)
 {
@@ -97,7 +132,11 @@ static void draw(void)
     uint16_t row[FB_WIDTH];
 
     // Custom boot image format: 32 bytes palette (16x uint16_t) + 38400 bytes 4-bpp pixel data (high nibble first)
-    if (!has_custom_image(&address) || !flash_read(address, (uint8_t *)custom_palette, sizeof(custom_palette))) {
+    if (!has_custom_image(&address)) {
+        draw_pascal();
+        return;
+    }
+    if (!flash_read(address, (uint8_t *)custom_palette, sizeof(custom_palette))) {
         return;
     }
     for (int32_t y = fb_window_top(); y < fb_window_bottom(); y++) {
@@ -122,8 +161,7 @@ const ui_screen_t boot_screen = {
 
 const ui_screen_t *boot_screen_start(void)
 {
-    if (settings_valid() && (settings.bitfield_options & SETTINGS_BIT_BOOT_SCREEN) &&
-        has_custom_image(NULL)) {
+    if (settings_valid() && (settings.bitfield_options & SETTINGS_BIT_BOOT_SCREEN)) {
         return &boot_screen;
     }
     return NULL;

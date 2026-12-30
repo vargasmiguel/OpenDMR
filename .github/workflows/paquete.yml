@@ -65,9 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "Descarga **OpenDMR-Complementos.zip** y abre el LEEME.md que trae: dice qué es cada archivo y cómo instalarlo."
+            echo "Pascal: OpenDMR con complementos para el Baofeng DM-32. Descarga **OpenDMR-Complementos.zip** y abre el LEEME.md que trae: dice qué es cada archivo y cómo instalarlo."
             echo
             echo "Haz antes la copia de seguridad."
           } > dist/notas.md
           gh release create "paquete-$GITHUB_RUN_NUMBER" dist/OpenDMR-Complementos.zip --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --latest --title "OpenDMR con complementos, versión $GITHUB_RUN_NUMBER" --notes-file dist/notas.md
+            --target "$GITHUB_SHA" --latest --title "Pascal, versión $GITHUB_RUN_NUMBER" --notes-file dist/notas.md
