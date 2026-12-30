@@ -2,6 +2,8 @@
 
 Un complemento es un programa que no va dentro del firmware: se instala por cable en la memoria de datos, aparece en **Herramientas → Complementos** y solo ocupa RAM mientras está abierto. Cada quien instala los que quiere. 
 
+Con imágenes, paso a paso: [manual en PDF](manual-complementos/OpenDMR-Complementos-manual.pdf).
+
 **Estado:** instalado y funcionando en una radio; no todas las funciones se han probado en ella.
 
 ## Qué hay

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>OpenDMR con complementos: manual</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:10.2pt/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:#17231f;-webkit-print-color-adjust:exact}
+.p{width:210mm;height:297mm;padding:17mm 18mm 16mm;position:relative;page-break-after:always;overflow:hidden}
+.p:last-child{page-break-after:auto}
+.p::before{content:"";position:absolute;left:0;top:0;width:5mm;height:100%;background:#073b30}
+.foot{position:absolute;left:18mm;right:18mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.8pt;color:#5d716a}
+h1{font-size:21pt;line-height:1.15;margin:0 0 3mm;letter-spacing:-.4pt;color:#062e26}
+h1 .n{display:inline-block;color:#0d8f7c;margin-right:3mm}
+h2{font-size:12.5pt;margin:5.5mm 0 1.5mm;color:#073b30}
+p{margin:0 0 2.6mm}ul,ol{margin:0 0 3mm;padding-left:5.5mm}li{margin-bottom:1.2mm}
+.lead{font-size:11.6pt;color:#35504a;margin-bottom:4mm}
+a{color:#0b7768;text-decoration:none}
+code{font:8.8pt/1.4 "DejaVu Sans Mono",monospace;background:#e9f3f0;padding:.2mm 1mm;border-radius:1mm}
+pre{font:7.7pt/1.42 "DejaVu Sans Mono",monospace;background:#062a22;color:#dff5ee;padding:4mm 5mm;border-radius:2mm;margin:0 0 3mm;white-space:pre}
+table{width:100%;border-collapse:collapse;font-size:9.1pt;margin:0 0 4mm}
+th{text-align:left;color:#0b7768;border-bottom:.5mm solid #0d8f7c;padding:1.4mm 2mm 1.4mm 0;font-size:8.6pt}
+td{border-bottom:.2mm solid #d3e0dc;padding:1.5mm 2mm 1.5mm 0;vertical-align:top}
+.s{display:flex;gap:6mm;margin:3mm 0 4mm;align-items:flex-start}
+.s figure{width:var(--w,53mm)}figure{margin:0}
+figure img{display:block;width:100%}
+.r img{border:1.4mm solid #10201c;border-radius:2.4mm;image-rendering:pixelated;background:#001912}
+.c img{border:.25mm solid #c6d5d0;border-radius:1.6mm}
+figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
+.two{display:flex;gap:7mm}.two>div{flex:1;min-width:0}.side{flex:0 0 50mm!important}.w3{--w:53mm}.side figure+figure{margin-top:4mm}
+.note{background:#e8f5f1;border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm;font-size:9.5pt}
+.warn{background:#fff1de}
+.note>b:first-child{display:block}.note p:last-child{margin:0}
+.steps{list-style:none;padding:0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding-left:9mm;margin-bottom:2.4mm}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:.2mm;width:5.8mm;height:5.8mm;border-radius:50%;background:#0d8f7c;color:#fff;font-weight:700;font-size:8.6pt;line-height:5.8mm;text-align:center}
+.cover{background:#001912;color:#eafff8;padding:30mm 22mm}.cover::before{display:none}
+.cover h1{color:#fff;font-size:38pt;line-height:1.05;margin:0 0 6mm}.cover .lead{color:#9ed3c6;font-size:14pt;max-width:135mm}
+.cover .s{margin-top:24mm;gap:8mm}.cover .r img{border-color:#2c4a42}.cover .b{position:absolute;bottom:20mm;left:22mm;right:22mm;font-size:9.4pt;color:#9ed3c6}
+.toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #d3e0dc;padding:1.7mm 0;margin:0}.toc a{color:#17231f;display:flex}.toc b{color:#0d8f7c;width:8mm}.toc span{margin-left:auto;color:#5d716a}
+</style></head><body>
+
+<section class="p cover"><h1>OpenDMR con complementos</h1>
+<p class="lead">Manual para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
+<div class="s r" style="--w:50mm"><figure><img src="img/tools.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
+<div class="b">Versión 46393c4 · 29 de diciembre de 2026 · CPS 0.15.1-complementos<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
+
+<section class="p" id="s0"><h1>La idea</h1>
+<p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
+<p>Un complemento es una función que no va dentro del firmware. Se guarda en la memoria de datos del radio, aparece en el menú con su propio icono y ocupa RAM solo mientras está abierta. Al salir, deja la RAM libre para la siguiente.</p>
+<p>Así cada quien arma su radio: quien trabaja satélites instala Satélites y SSTV; quien no juega, no carga juegos. No hay que compilar nada ni elegir entre varias versiones del firmware.</p>
+<table><tr><th style="width:50%">Siempre en el firmware</th><th>Complementos</th></tr>
+<tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluido Peperina</td><td>Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
+<h2>Contenido</h2>
+<ol class="toc" id="toc"></ol>
+</section>
+
+<section class="p" data-t="Copia de seguridad"><h1></h1>
+<p class="lead">Hazla antes de instalar nada. La memoria de datos guarda la calibración de fábrica de tu radio, y la de otro radio no sirve.</p>
+<p>Necesitas el cable de programación, la batería cargada, <b>Chrome o Edge</b> (Safari no sirve) y la carpeta <code>listo-para-el-radio</code>, o la que sale al descomprimir <code>OpenDMR-Complementos.zip</code>.</p>
+<ol class="steps"><li>Conecta el cable, enciende el radio y abre <code>opendmr-cps.html</code>.</li>
+<li>Pulsa <b>Conectar</b> y elige el puerto del cable. Arriba debe decir «Conectado».</li>
+<li>Entra a <b>Flasher</b>, pulsa <b>Elegir carpeta…</b> y elige la carpeta. Después abre <b>Copias y restaurar</b>.</li>
+<li>En <b>Flash de programa</b> pulsa <b>Copiar</b>. Apaga y enciende el radio antes de 30 segundos, como lo pide el CPS. Tarda cerca de un minuto.</li>
+<li>Haz lo mismo con <b>Flash de datos</b>. Tarda unos 10 minutos.</li>
+<li>Guarda en un lugar seguro los archivos <code>dm32-program-FECHA.bin</code> y <code>dm32-data-FECHA.bin</code>, que quedan en Descargas.</li></ol>
+<figure class="c"><img src="img/cps-copias.png"><figcaption>Copias y restaurar. «Copiar» lee el radio; «Escribir…» hace lo contrario y le devuelve una copia.</figcaption></figure>
+<p style="margin-top:3mm">El CPS compara cada copia con el radio y avisa si no coincide. Para volver al firmware que tenías, escribe esas copias desde esta misma página.</p>
+<div class="note"><b>¿Tu radio todavía tiene el firmware original de Baofeng?</b><p>Después de la copia, usa <b>Instalar en una radio original</b> en el mismo Flasher. Cuando arranque OpenDMR, sigue con los complementos.</p></div></section>
+
+<section class="p" data-t="Instalar los complementos"><h1></h1>
+<div class="two"><div>
+<ol class="steps"><li>Con el radio conectado, entra a <b>Complementos</b>.</li>
+<li>Si la carpeta no aparece elegida, pulsa <b>Elegir carpeta…</b></li>
+<li>Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los diez caben juntos.</li>
+<li>Pulsa <b>Instalar firmware y complementos</b>. Si el radio ya tiene ese firmware, el botón dice <b>Aplicar a la radio</b>.</li>
+<li>Confirma con <b>Instalar ahora</b>. El radio se reinicia solo a mitad del proceso.</li>
+<li>Espera el mensaje <b>Listo. Instalados: …</b></li></ol>
+<div class="note warn"><b>No desconectes el cable ni apagues el radio</b><p>hasta que aparezca «Listo».</p></div>
+<figure class="c"><img src="img/cps-aviso.png"><figcaption>La confirmación. «Hacer la copia primero» te lleva a la copia de seguridad.</figcaption></figure>
+</div><div style="flex:1.12"><figure class="c"><img src="img/cps-elegir.png"><figcaption>La página Complementos, con seis marcados.</figcaption></figure></div></div>
+<h2>Menús en español</h2>
+<div class="two"><div><p>El firmware trae solo inglés. En <b>Idiomas</b> pulsa <b>Elegir carpeta</b>, elige <code>idiomas</code> (está dentro de la misma carpeta) y usa el botón <b>Escribir en la radio</b> de esa página, no el de la barra superior.</p><p>Después, en el radio: <b>Options → Language → Español</b>.</p></div>
+<div style="flex:1.12"><figure class="c"><img src="img/cps-idiomas.png"></figure></div></div></section>
+
+<section class="p" data-t="Quitar y actualizar"><h1></h1>
+<h2 style="margin-top:0">Quitar un complemento</h2>
+<p>En la página <b>Complementos</b>, desmárcalo y pulsa <b>Aplicar a la radio</b>. No pide confirmación: al terminar dice «Listo. Quitados: …». Para tenerlo otra vez, márcalo y aplica.</p>
+<figure class="c" style="width:128mm"><img src="img/cps-quitar.png"><figcaption>Al desmarcar SSTV, junto al botón aparece «Quitar: 1».</figcaption></figure>
+<h2>Actualizar</h2>
+<p>Descarga el paquete nuevo, elige su carpeta en <b>Complementos</b> y pulsa el botón. El CPS pone el firmware y los complementos juntos. No mezcles archivos de dos paquetes.</p>
+<ul><li><b>Los juegos</b> siguen sirviendo después de cambiar el firmware.</li><li><b>Los demás</b> van con un firmware exacto. Si lo cambias por otro medio, el radio no los abre y avisa «Vuelva a instalarlo».</li></ul>
+<h2>Si algo no sale bien</h2>
+<table><tr><th style="width:42%">Qué ves</th><th>Qué hacer</th></tr>
+<tr><td>No aparece el puerto del cable</td><td>Revisa que sea Chrome o Edge y que ningún otro programa esté usando el cable. Desconéctalo y conéctalo de nuevo.</td></tr>
+<tr><td>«La radio no volvió con el firmware nuevo»</td><td>Apaga el radio, enciéndelo y pulsa el botón otra vez.</td></tr>
+<tr><td>«No cabe: sobran …»</td><td>Desmarca algún complemento.</td></tr>
+<tr><td>«Hay otros datos en el espacio de los complementos»</td><td>Usa <b>Guardar copia y seguir</b>: guarda lo que había antes de escribir encima.</td></tr>
+<tr><td>«Complemento no instalado» en el radio</td><td>La función que abriste necesita uno que no tienes. Instálalo desde el CPS.</td></tr>
+<tr><td>«Vuelva a instalarlo» en el radio</td><td>El complemento es de otro firmware. Instala los dos desde la misma carpeta.</td></tr></table></section>
+
+<section class="p" data-t="Abrirlos en el radio"><h1></h1>
+<p class="lead">Están en <b>Menú → Herramientas → Complementos</b>, cada uno con su icono, igual que el menú principal.</p>
+<div class="s r w3"><figure><img src="img/main.png"><figcaption>1. Herramientas, en el menú principal.</figcaption></figure><figure><img src="img/tools.png"><figcaption>2. Complementos.</figcaption></figure><figure><img src="img/addons1.png"><figcaption>3. Los instalados.</figcaption></figure></div>
+<ul><li>Las <b>flechas</b> mueven la selección y la <b>tecla de menú</b> abre.</li><li>Los números <b>1 a 9</b> abren directo el icono de esa posición.</li><li>Con más de nueve hay otra página: sigue bajando o avanzando.</li><li>La <b>tecla de retorno</b> sale y libera la memoria.</li></ul>
+<h2>Tres se usan desde otro lugar</h2>
+<table><tr><th style="width:26%">Complemento</th><th>Cómo empieza</th></tr>
+<tr><td>TETRA</td><td>Al poner un canal o un VFO en modo TETRA.</td></tr>
+<tr><td>Hotspot</td><td>Cuando MMDVMHost o BlueDV hablan por el cable.</td></tr>
+<tr><td>APRS QR</td><td>Desde la página de una estación APRS, o desde el GPS para tu propia posición.</td></tr></table>
+<h2>Qué pasa con la recepción</h2>
+<p>Con la mayoría, los receptores del radio siguen trabajando. <b>SSTV y TETRA</b> usan la misma memoria que los modos digitales: mientras están abiertos no se recibe DMR, YSF ni los demás. Al salir, todo vuelve a lo normal.</p>
+<div class="note"><b>Sobre las imágenes del radio en este manual</b><p>Están generadas en un computador con el mismo código que dibuja la pantalla del radio. Los indicativos, mensajes, pases y frecuencias son ejemplos inventados.</p></div></section>
+
+<section class="p" data-t="Satélites"><h1></h1>
+<p class="lead">Los próximos pases sobre tu ubicación, y las frecuencias corregidas por Doppler mientras el satélite pasa.</p>
+<div class="two"><div>
+<h2 style="margin-top:0">Antes de usarlo</h2>
+<ul><li>El radio necesita la <b>hora</b> y tu <b>ubicación</b>, del GPS o escritas en la información del radio.</li><li>Carga los datos de órbita (keps) desde la página <b>Satélites</b> del CPS. Envejecen: conviene renovarlos cada una o dos semanas.</li></ul>
+<h2>La lista</h2>
+<ul><li>Muestra los pases en orden, con su altura máxima y su duración.</li><li>Solo salen los que pasan de cierta elevación, 20° si no lo cambias. <b>#</b> quita y pone ese filtro.</li><li>La <b>tecla de menú</b> abre el pase.</li></ul>
+<h2>El pase</h2>
+<ul><li>El círculo es el cielo: la línea continua es lo que ya recorrió y la punteada lo que falta.</li><li>El radio queda sintonizado y corrige el Doppler solo. El <b>PTT</b> transmite en la frecuencia de subida de ese momento.</li><li>La <b>tecla de menú</b> cambia entre voz, APRS y otra frecuencia.</li><li><b>▼</b> cambia el círculo por un medidor de señal grande.</li><li><b>▲</b> abre SSTV, si el satélite es de FM y lo tienes instalado.</li><li><b>*</b> muestra los demás pases de ese satélite.</li></ul>
+<div class="note"><b>En la frecuencia de APRS</b><p>el PTT envía una baliza, no voz. Hace falta una configuración APRS con el nombre del satélite, creada en el CPS.</p></div>
+</div><div class="side r"><figure><img src="img/sat-list.png"><figcaption>La lista. Arriba, el pase en curso.</figcaption></figure><figure><img src="img/sat-pass.png"><figcaption>El pase: posición, Doppler, tono y squelch.</figcaption></figure></div></div></section>
+
+<section class="p" data-t="SSTV"><h1></h1>
+<p class="lead">Recibe y envía imágenes por el canal que tengas en pantalla, que debe ser de FM.</p>
+<div class="s r" style="--w:39mm"><figure><img src="img/sstv-wait.png"><figcaption>Esperando. Atenuada, la última recibida.</figcaption></figure><figure><img src="img/sstv-rx.png"><figcaption>Recibiendo, línea por línea.</figcaption></figure><figure><img src="img/sstv-send.png"><figcaption>Lista para enviar con el PTT.</figcaption></figure><figure><img src="img/sstv-sending.png"><figcaption>Enviando: lo que va y lo que falta.</figcaption></figure></div>
+<div class="two"><div><h2 style="margin-top:0">Recibir</h2><ul><li>Deja la página abierta. Reconoce sola 14 modos: Robot, PD, Martin y Scottie.</li><li>Las flechas pasan entre las imágenes guardadas y la perilla las amplía.</li><li>Caben unas 14 en Robot 36 o 2 en PD120. Al llenarse, la nueva reemplaza la más vieja.</li><li>Se conservan al apagar el radio.</li></ul></div>
+<div><h2 style="margin-top:0">Enviar</h2><ul><li>El <b>PTT</b> abre la página de envío y <b>otra vez el PTT</b> transmite. Retorno o PTT detienen el envío.</li><li>Puedes reenviar la imagen recibida que estás viendo.</li><li>Robot 36 tarda 36 segundos y PD120 unos 2 minutos: el límite de transmisión (TOT) del canal debe ser mayor.</li></ul></div></div>
+<h2>La tecla de menú</h2>
+<p><b>Ver imagen</b>, <b>Enviar la recibida</b>, <b>Enviar la del CPS</b>, <b>Recepción</b> (la enciende o apaga), <b>Aviso al recibir</b> y <b>Borrar imagen</b>.</p>
+<div class="note warn"><b>Enviar una foto propia todavía pide un paso extra</b><p>Este CPS no tiene página de SSTV. La foto se carga con una herramienta de Python que está en el código del firmware, no en el paquete de instalación. En el radio aparece como «la del CPS»:</p><p><code>python tools/sstv/sstv_slot.py put PUERTO PD120 foto.jpg</code></p></div></section>
+
+<section class="p" data-t="ACARS y Copiar frecuencia"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">ACARS</h2>
+<p>Muestra los mensajes de texto que intercambian los aviones con tierra, en banda aérea. Solo recibe, y solo mientras la página está abierta.</p>
+<ul><li><b>◀ ▶</b> o la <b>perilla</b> recorren las frecuencias habituales. Empieza por 131.550, la mundial. Con los números escribes otra.</li><li><b>▲ ▼</b> eligen un mensaje y la <b>tecla de menú</b> lo abre.</li><li><b>SK2 + tecla de menú</b> los borra todos, con confirmación.</li></ul>
+<p>Abajo ves cuántos llegaron bien y cuántos dañados. Los dañados no se muestran.</p></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img/acars.png"><figcaption>Los mensajes, el más nuevo arriba.</figcaption></figure><figure><img src="img/acars-read.png"><figcaption>Uno abierto.</figcaption></figure></div></div></div>
+<h2 style="font-size:12.5pt;margin-top:10mm">Copiar frecuencia</h2>
+<div class="two"><div><p>Encuentra la frecuencia y el tono de un radio que transmite cerca y los guarda en un canal nuevo.</p>
+<ol class="steps"><li>Ábrelo: empieza a buscar de inmediato.</li><li>Transmite con el otro radio, a poca distancia.</li><li>Cuando diga <b>Encontrada</b>, la tecla de menú guarda el canal.</li></ol>
+<ul><li><b>#</b> cambia entre VHF (137 a 180 MHz) y UHF (400 a 520 MHz).</li><li><b>*</b> busca otra vez.</li><li>Detecta tonos CTCSS y DCS. En DCS puede mostrar también el código inverso equivalente, como información.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img/fc-scan.png"><figcaption>Buscando.</figcaption></figure><figure><img src="img/fc-found.png"><figcaption>Frecuencia y tono encontrados.</figcaption></figure></div></div></div></section>
+
+<section class="p" data-t="APRS QR y Hotspot"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">APRS QR</h2>
+<p>Abre una estación APRS desde <b>Últ. escuchado</b>. Verás hacia dónde está, a qué distancia, cuándo se oyó, su posición y su comentario.</p>
+<ul><li>La <b>tecla de menú</b> convierte la posición en un código QR para leer con el teléfono.</li><li><b>▲ ▼</b> o la perilla cambian el mapa: Android, Apple Maps, Google Maps, Amap y OpenStreetMap.</li><li>Si la estación anuncia una frecuencia, el mismo menú ofrece pasar a ella (QSY).</li><li>Para compartir <b>tu</b> posición, abre <b>GPS</b> con señal y avanza con <b>▶</b> hasta el código.</li></ul>
+<p>La brújula y la distancia aparecen cuando el radio conoce tu ubicación.</p></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img/aprs-station.png"><figcaption>La estación.</figcaption></figure><figure><img src="img/aprs-qr.png"><figcaption>Su posición en QR.</figcaption></figure></div></div></div>
+<h2 style="margin-top:9mm">Hotspot</h2>
+<div class="two"><div><p>El radio hace de módem para MMDVMHost (Pi-Star) o BlueDV, con el cable de programación.</p>
+<ol class="steps"><li>En <b>Opciones → Opc. generales → Modo Hotspot</b> elige MMDVM o BlueDV.</li><li>Conecta el cable y arranca el programa en el computador, con ese puerto a 115200 baudios.</li><li>El radio abre la pantalla solo.</li></ol>
+<ul><li>La frecuencia, el código de color y la potencia los pone el programa.</li><li>Trabaja en DMR simplex. Con MMDVM también en YSF, si es el único modo activo.</li><li>Termina cuando MMDVMHost calla 20 segundos; con BlueDV, con la tecla de retorno.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img/hotspot-rx.png"><figcaption>Una llamada que llega por radio.</figcaption></figure><figure><img src="img/hotspot-tx.png"><figcaption>Una llamada de la red, transmitida.</figcaption></figure></div></div></div></section>
+
+<section class="p" data-t="TETRA y los juegos"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">TETRA</h2>
+<p>Recibe la señal de una estación base TETRA o el modo directo entre radios. <b>No transmite.</b></p>
+<ul><li>Pon la frecuencia en un canal o VFO y elige el modo TETRA (en el VFO, <b>SK1 + *</b> pasa por los modos).</li><li>Muestra la red, y en una llamada quién habla, el grupo y el intervalo.</li><li>La voz viene apagada. Se enciende con <b>Voz TETRA</b> en la edición del canal y se apaga sola con el radio.</li><li><b>ENC</b> indica una llamada cifrada. No se descifra.</li></ul>
+<div class="note warn"><b>Revisa la ley de tu país</b><p>En muchos lugares está prohibido escuchar redes que no son para el público, y a veces también recibir su señalización.</p></div></div>
+<div class="side r"><figure><img src="img/tetra-call.png"><figcaption>Una llamada de ejemplo.</figcaption></figure></div></div>
+<h2 style="margin-top:6mm">Tetris, Snake y Pac-Man</h2>
+<div class="s r w3"><figure><img src="img/tetris.png"><figcaption><b>Tetris.</b> ◀ ▶ mueven, ▼ baja, ▲ gira y 5 la suelta.</figcaption></figure><figure><img src="img/snake.png"><figcaption><b>Snake.</b> Las flechas dirigen. No toques el borde ni tu cuerpo.</figcaption></figure><figure><img src="img/pacman.png"><figcaption><b>Pac-Man.</b> Las flechas dirigen; elige el giro antes de la esquina.</figcaption></figure></div>
+<p>También se juega con 2, 4, 6 y 8 como flechas. Mientras juegas, el <b>PTT no transmite</b>. La tecla de retorno sale. El mejor puntaje se conserva hasta apagar el radio o abrir otro juego.</p></section>
+
+<section class="p" data-t="Mensajes y temas"><h1></h1>
+<div class="two"><div><h2 style="margin-top:0">Mensajes, siempre en el firmware</h2>
+<p>Los SMS están en el <b>menú principal</b> y no hay que instalarlos. Si tenías el complemento de SMS de la primera versión, el CPS lo retira al actualizar.</p>
+<ul><li>Envía y recibe texto en DMR y M17, y mensajes APRS en un canal FM con APRS.</li><li><b>Textos rápidos</b> son frases ya escritas que se preparan en el CPS.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin:0"><figure><img src="img/sms-menu.png"><figcaption>El menú Mensajes.</figcaption></figure><figure><img src="img/sms-inbox.png"><figcaption>La bandeja de entrada.</figcaption></figure></div></div></div>
+<h2 style="margin-top:5mm">Peperina es un tema más</h2>
+<div class="two"><div><p>Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en <b>Opciones → Opc. pantalla → Tema</b>.</p>
+<p><b>Auto</b> usa de día tu primer tema claro y de noche tu primer tema oscuro. Si no creaste uno de ese tipo, usa uno de los que trae el radio; Peperina queda de último.</p>
+<p><b>Ocultar un tema:</b></p><ol class="steps"><li>En el CPS pulsa <b>Leer de la radio</b>. Sin este paso podrías escribir una configuración vacía.</li><li>Entra a <b>Temas</b>, elige el tema y marca <b>Ocultar en el menú de temas de la radio</b>.</li><li>Pulsa <b>Escribir en la radio</b>, en la barra superior.</li></ol></div>
+<div class="side r"><figure><img src="img/display.png"></figure></div></div>
+<figure class="c" style="width:108mm;margin-top:2mm"><img src="img/cps-temas.png"><figcaption>La página Temas también crea temas propios, hasta ocho.</figcaption></figure></section>
+
+<section class="p" data-t="Límites y qué está probado"><h1></h1>
+<h2 style="margin-top:0">Límites</h2>
+<ul><li>Hay <b>256 KB</b> para complementos en la memoria de datos. Los diez actuales caben juntos.</li><li>Se abre <b>uno a la vez</b>. Si el CPS, el hotspot o un aviso a pantalla completa se ponen encima, el complemento se cierra y al volver empieza de nuevo.</li><li>Un complemento tiene acceso a todo el radio. La comprobación detecta archivos dañados o de otro radio, no malintencionados: <b>instala solo los de confianza</b>.</li><li>Por ahora solo hay complementos para el DM-32.</li></ul>
+<table><tr><th>Complemento</th><th>Memoria de datos</th><th>RAM abierto</th><th>¿Sigue recibiendo modos digitales?</th></tr>
+<tr><td>Satélites</td><td>12,8 KB</td><td>17,5 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>19,6 KB</td><td>54,6 KB</td><td>No</td></tr><tr><td>TETRA</td><td>29,3 KB</td><td>58,2 KB</td><td>No</td></tr><tr><td>ACARS</td><td>9,5 KB</td><td>17,1 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Copiar frecuencia</td><td>2,9 KB</td><td>3,0 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>7,3 KB</td><td>8,5 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>12,2 KB</td><td>18,0 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>3 a 5 KB cada uno</td><td>4 a 5 KB</td><td>Sí</td></tr></table>
+<h2>Qué está probado</h2>
+<table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
+<tr><td>En un radio real</td><td>Las dos versiones se instalaron y funcionan. No hay todavía una prueba función por función, así que no se puede afirmar que las diez estén verificadas al aire.</td></tr>
+<tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
+<tr><td>CPS con un radio simulado</td><td>Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina.</td></tr>
+<tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
+<p>Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.</p></section>
+
+<section class="p" data-t="Para desarrolladores: cómo funciona"><h1></h1>
+<p class="lead">El firmware conserva el menú, la instalación y una tabla de funciones. El complemento pone lo demás.</p>
+<h2>El recorrido de un complemento</h2>
+<ol class="steps"><li>El CPS escribe el archivo <code>.mod</code> en el almacén: 256 KB desde <code>0x4BF000</code> de la memoria de datos. Cada uno empieza en un sector de 4 KB.</li>
+<li>El menú recorre los sectores, lee las cabeceras y muestra el nombre y el icono.</li>
+<li>Al abrir, comprueba radio, versión, tamaño y CRC, y copia el código a la RAM.</li>
+<li>Llama a <code>addon_main()</code> con la tabla de funciones y recibe <code>enter</code>, <code>leave</code>, <code>handle</code> y <code>draw</code>.</li>
+<li>Al salir, la RAM queda libre.</li></ol>
+<h2>Dos clases</h2>
+<table><tr><th style="width:20%"></th><th style="width:40%">Independientes</th><th>Enlazados</th></tr>
+<tr><td>Cuáles</td><td>Los juegos</td><td>Los otros siete</td></tr><tr><td>Qué usan</td><td>Solo <code>addon_api.h</code></td><td>Funciones internas del firmware</td></tr><tr><td>Al actualizar</td><td>Siguen sirviendo</td><td>Se reinstalan con cada compilación</td></tr><tr><td>Dónde están</td><td><code>addons/</code></td><td><code>src/modules/</code></td></tr></table>
+<h2>Dos zonas de RAM</h2>
+<ul><li><b>20 KB desde 0x3F400</b>, solo para complementos: los receptores siguen trabajando.</li><li><b>74,8 KB desde 0x44400</b>, prestados por los receptores digitales: la usan SSTV y TETRA.</li></ul>
+<h2>Dónde mirar en el código</h2>
+<table><tr><th style="width:42%">Archivo</th><th>Qué hace</th></tr>
+<tr><td><code>addons/sdk/addon_api.h</code></td><td>El formato y la tabla de funciones</td></tr>
+<tr><td><code>src/services/addon.c</code></td><td>Buscar, comprobar y cargar</td></tr>
+<tr><td><code>src/app/addon_screen.c</code></td><td>El menú y la pantalla que los ejecuta</td></tr>
+<tr><td><code>src/modules/</code></td><td>Los siete enlazados con el firmware</td></tr>
+<tr><td><code>tools/addons/addon_tool.py</code></td><td>Listar, instalar, quitar y copiar desde la consola</td></tr>
+<tr><td><code>docs/addons.md</code></td><td>La referencia completa</td></tr></table>
+<p>Firmware: <a href="https://github.com/vargasmiguel/OpenDMR/tree/complementos">github.com/vargasmiguel/OpenDMR</a>, rama <code>complementos</code>.<br>CPS: <a href="https://github.com/vargasmiguel/opendmr-cps/tree/complementos">github.com/vargasmiguel/opendmr-cps</a>, rama <code>complementos</code>.</p></section>
+
+<section class="p" data-t="Para desarrolladores: haz el tuyo"><h1></h1>
+<div class="two"><div><p>Este complemento cuenta las teclas que pulsas. Es una carpeta con dos archivos; el nombre de la carpeta es su identificador.</p><p style="margin:0"><b>addons/hola/addon.mk</b></p><pre style="padding:2mm 5mm">NAME    := Hola
+VERSION := 1.0</pre><p><b>addons/hola/hola.c</b></p></div><div class="side r" style="flex-basis:33mm!important;margin-bottom:2mm"><figure><img src="img/hola.png"></figure></div></div>
+<pre style="font-size:7pt;line-height:1.36;padding:3mm 5mm">#include &quot;addon_api.h&quot;
+
+static const addon_api_t *api;
+static int veces;
+
+static void enter(void) { veces = 0; }
+
+static bool handle(const addon_event_t *ev)
+{
+    if (ev-&gt;type != ADDON_EVENT_KEY_PRESS) return false;
+    if (ev-&gt;key == ADDON_KEY_BACK) api-&gt;close();
+    else veces++;
+    return true; // dibujar otra vez
+}
+
+static void draw(void)
+{
+    char linea[32];
+    int centro = api-&gt;width / 2;
+
+    api-&gt;fill(0, 0, api-&gt;width, api-&gt;height, api-&gt;colour(0x001912), ADDON_ALPHA_OPAQUE);
+    api-&gt;draw_status_bar();
+    api-&gt;format(linea, sizeof(linea), &quot;Teclas: %d&quot;, veces);
+    api-&gt;draw_text(centro, 130, &quot;Hola, radio&quot;, ADDON_FONT_20, ADDON_ALIGN_CENTER,
+                   api-&gt;colour(0xFFFFFF));
+    api-&gt;draw_text(centro, 160, linea, ADDON_FONT_17, ADDON_ALIGN_CENTER,
+                   api-&gt;colour(0x5DEBDF));
+    api-&gt;draw_keys(NULL, api-&gt;text(&quot;TEXT_UI_BACK&quot;, &quot;Back&quot;));
+}
+
+static const addon_app_t app = {.enter = enter, .handle = handle, .draw = draw};
+
+const addon_app_t *addon_main(const addon_api_t *firmware)
+{
+    api = firmware;
+    return &amp;app;
+}</pre>
+<div class="two"><div><h2 style="margin-top:0">Compilar e instalar</h2><pre>make -C addons
+python tools/addons/addon_tool.py PUERTO \
+  install addons/build/dm32/hola.mod</pre><p>También sirve <b>Elegir archivos .mod…</b> en la página Complementos del CPS.</p></div>
+<div><h2 style="margin-top:0">Reglas</h2><ul><li>No llames a nada del firmware fuera de la tabla.</li><li><code>draw</code> solo dibuja: se llama varias veces por imagen.</li><li>La tecla de retorno debe llamar a <code>close()</code>.</li><li>Hasta 20 KB de RAM. No recibe el PTT.</li></ul></div></div>
+<p style="font-size:9.4pt"><b>Icono:</b> un PNG con transparencia y <code>tools/addons/mkicon.py icono.png addons/hola/icon.c</code>. Sin él sale uno común. <b>Otra radio:</b> hacen falta su compilador y su zona de RAM en <code>addons/targets/</code>, y la misma tabla en su firmware. El código se comparte; el <code>.mod</code> se compila para cada radio.</p></section>
+<script>
+const S=[...document.querySelectorAll('.p')];let n=0,t=document.getElementById('toc');
+S.forEach((p,i)=>{if(i){const f=document.createElement('div');f.className='foot';f.innerHTML='<span>OpenDMR con complementos</span><span>'+(i+1)+'</span>';p.append(f)}
+ if(p.dataset.t){n++;p.id='c'+n;p.querySelector('h1').innerHTML='<span class="n">'+n+'</span>'+p.dataset.t;t.insertAdjacentHTML('beforeend','<li><a href="#c'+n+'"><b>'+n+'</b>'+p.dataset.t+'<span>'+(i+1)+'</span></a></li>')}});
+</script></body></html>
