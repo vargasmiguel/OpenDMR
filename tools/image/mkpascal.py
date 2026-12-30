@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The name and the dog of the boot screen (src/app/boot_screen.c). The name is set in Saira Stencil One (docs/pascal,
-OFL). The dog: a picture with transparency, cut to what is drawn and scaled to
-200 rows, as 16 colours over the screen's background. To change it, replace docs/pascal/pascal-240-color.png and run
+OFL). The dog: a picture with transparency, cut to what is drawn, scaled to
+fit under the text and set on the bottom edge, as 16 colours over the screen's background. To change it, replace
+docs/pascal/pascal-240-color.png and run
 
     python3 tools/image/mkpascal.py            (or with another picture as its argument)
 
@@ -13,7 +14,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 BACKGROUND = (0x21, 0x4C, 0x0B)  # PASCAL_BACKGROUND, src/graphics/pascal.h
-WIDTH, HEIGHT = 200, 200  # PASCAL_WIDTH, PASCAL_HEIGHT
+ORANGE = (0xFF, 0x7A, 0x1A)  # the collar's
+AMBER = (0xB0, 0x6A, 0x32)  # the eyes
+TONGUE = ((0xE0, 0x56, 0x6A), (0xB6, 0x3A, 0x50))
+WIDTH, HEIGHT = 240, 202  # PASCAL_WIDTH, PASCAL_HEIGHT
 NAME_WIDTH, NAME_HEIGHT = 200, 38  # PASCAL_NAME_WIDTH, PASCAL_NAME_HEIGHT
 
 
@@ -32,21 +36,19 @@ def name_levels():
 
 
 def palette_of(picture):
-    """16 colours: the background, the drawing's own flat colours, small ones too, then what its edges need"""
+    """16 colours: the background, the small details that matter, the drawing's own flat colours, small ones too, then what its edges need"""
     def far(c, others, least):
         return all(sum((a - b) ** 2 for a, b in zip(c, o)) >= least ** 2 for o in others)
 
-    flat = sorted(picture.getcolors(WIDTH * HEIGHT), reverse=True)
-    colours = [BACKGROUND]
-    for count, c in flat:
-        if count >= 40 and len(colours) < 12 and far(c, colours, 24):
-            colours.append(c)
-    edges = picture.quantize(48, method=Image.Quantize.MEDIANCUT)
+    colours = [BACKGROUND, ORANGE, AMBER, *TONGUE]
+    edges = picture.quantize(64, method=Image.Quantize.MEDIANCUT)
     table = edges.getpalette()
-    for _, i in sorted(edges.getcolors(), reverse=True):
-        c = tuple(table[3 * i:3 * i + 3])
-        if len(colours) < 16 and far(c, colours, 40):
-            colours.append(c)
+    flat = sorted(picture.getcolors(WIDTH * HEIGHT), reverse=True)
+    rest = [(n, tuple(table[3 * i:3 * i + 3])) for n, i in sorted(edges.getcolors(), reverse=True)]
+    for source, count, least in ((flat, 40, 37), (flat, 12, 40), (rest, 1, 40), (rest, 1, 24)):
+        for n, c in source:
+            if n >= count and len(colours) < 16 and far(c, colours, least):
+                colours.append(c)
     return colours + [BACKGROUND] * (16 - len(colours))
 
 
@@ -60,7 +62,9 @@ def main():
     left, top, right, bottom = dog.getbbox()
     dog = dog.crop((left, top, right, bottom - 1))  # the last row is half transparent
     scale = min(WIDTH / dog.width, HEIGHT / dog.height)
-    dog = dog.resize((round(dog.width * scale), round(dog.height * scale)), Image.LANCZOS)
+    if not 0.98 < scale < 1.02:  # drawn to size already: kept sharp
+        dog = dog.resize((round(dog.width * scale), round(dog.height * scale)), Image.LANCZOS)
+    dog = dog.crop((0, 0, dog.width, min(dog.height, HEIGHT)))
     picture = Image.new('RGBA', (WIDTH, HEIGHT), BACKGROUND + (255,))
     picture.alpha_composite(dog, ((WIDTH - dog.width) // 2, HEIGHT - dog.height))
     colours = palette_of(picture.convert('RGB'))

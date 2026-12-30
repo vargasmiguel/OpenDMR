@@ -32,8 +32,8 @@
 #include <stdint.h>
 
 // The dog of the boot screen (tools/image/mkpascal.py): 16 colours (RGB888), 2 pixels a byte, high nibble first
-#define PASCAL_WIDTH      200
-#define PASCAL_HEIGHT     200
+#define PASCAL_WIDTH      240
+#define PASCAL_HEIGHT     202
 #define PASCAL_ROW_BYTES  (PASCAL_WIDTH / 2)
 #define PASCAL_BACKGROUND 0x214C0B // the picture's background, and the whole screen's
 
