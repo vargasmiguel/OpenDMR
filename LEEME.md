@@ -4,6 +4,8 @@ Un firmware para el DM-32 al que se le agregan o quitan funciones por cable, sin
 
 > La primera versión ya se instaló y funciona en un radio real. No todas las funciones están probadas ahí. Haz la copia de seguridad (paso 4) antes de instalar nada.
 
+**[Manual con imágenes](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/README.md)**: instalar, usar cada complemento, temas y cómo hacer uno propio. También [en PDF](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/OpenDMR-Complementos-manual.pdf).
+
 ## Descargar
 
 **[Descargar OpenDMR-Complementos.zip](https://github.com/vargasmiguel/OpenDMR/releases/latest/download/OpenDMR-Complementos.zip)**: siempre es la última versión. La compila GitHub Actions con el código de este repositorio.
@@ -66,6 +68,7 @@ Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. 
 | Descargas | [Releases](https://github.com/vargasmiguel/OpenDMR/releases) |
 | Compilaciones | [Actions](https://github.com/vargasmiguel/OpenDMR/actions/workflows/paquete.yml): cada cambio en `complementos` compila y publica una versión nueva |
 | Cómo funcionan los complementos y cómo hacer uno | [docs/addons.md](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/addons.md) |
+| Manual de los complementos | [docs/manual-complementos](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/README.md) |
 | Manual del firmware | [docs/manual.es.md](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual.es.md) |
 
 Basado en [OpenDMR](https://github.com/va3bpf/OpenDMR), de VA3BPF. Uso no comercial: ver `licencias/`.
