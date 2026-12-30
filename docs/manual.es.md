@@ -10,8 +10,8 @@ Pascal parte de Peperina, la versión de Pablo, LU8HPA, y lo que explica este ma
 
 <p align="center">
   <img src="manual-complementos/img/boot.png" width="200" alt="Pantalla de inicio">
-  <img src="manual-complementos/img/main.png" width="200" alt="Pantalla principal, Pascal Noche">
-  <img src="manual-complementos/img/main-dia.png" width="200" alt="Pantalla principal, Pascal Día">
+  <img src="manual-complementos/img/main.png" width="200" alt="Menú principal, Pascal Noche">
+  <img src="manual-complementos/img/main-dia.png" width="200" alt="Menú principal, Pascal Día">
   <img src="manual-complementos/img/tools.png" width="200" alt="Menú Herramientas">
 </p>
 

@@ -7,6 +7,8 @@ on:
     branches: [complementos]
   workflow_dispatch:
 
+concurrency: paquete  # de a uno: el último en publicar es siempre el más nuevo
+
 permissions:
   contents: write  # publicar la descarga en Releases
 
@@ -77,3 +79,21 @@ jobs:
           } > dist/notas.md
           gh release create "paquete-$GITHUB_RUN_NUMBER" dist/OpenDMR-Complementos.zip --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --latest --title "Pascal $GITHUB_RUN_NUMBER" --notes-file dist/notas.md
+
+      # Los mismos archivos sueltos en la rama publicado, que se reemplaza entera: de ahí carga el CPS la última versión
+      - name: Publicar los archivos para el CPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOR: ${{ github.repository_owner }}
+          CORREO: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          git clone --quiet --depth 1 --branch publicado "https://github.com/$GITHUB_REPOSITORY" dist/anterior \
+            || echo "Todavía no hay rama publicado"
+          python3 tools/release/publicado.py --version "paquete-$GITHUB_RUN_NUMBER" --anterior dist/anterior \
+            --repo "$GITHUB_REPOSITORY" dist/publicado
+          cd dist/publicado
+          git init --quiet --initial-branch publicado
+          git config core.autocrlf false
+          git add --all --force
+          git -c user.name="$AUTOR" -c user.email="$CORREO" commit --quiet -m "paquete-$GITHUB_RUN_NUMBER"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" publicado

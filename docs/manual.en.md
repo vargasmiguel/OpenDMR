@@ -17,8 +17,8 @@ Pascal is built on this firmware, and what this manual explains is valid for it.
 
 <p align="center">
   <img src="manual-complementos/img-en/boot.png" width="200" alt="Start screen">
-  <img src="manual-complementos/img-en/main.png" width="200" alt="Main screen, Pascal Noche">
-  <img src="manual-complementos/img-en/main-dia.png" width="200" alt="Main screen, Pascal Día">
+  <img src="manual-complementos/img-en/main.png" width="200" alt="Main menu, Pascal Noche">
+  <img src="manual-complementos/img-en/main-dia.png" width="200" alt="Main menu, Pascal Día">
   <img src="manual-complementos/img-en/tools.png" width="200" alt="Tools menu">
 </p>
 

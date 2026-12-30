@@ -10,12 +10,12 @@ Pascal is HJ6MVV's version of [OpenDMR](https://github.com/va3bpf/OpenDMR), by V
 
 <p align="center">
   <img src="docs/manual-complementos/img-en/boot.png" width="200" alt="Start screen: Pascal, HJ6MVV, VA3BPF, LU8HPA">
-  <img src="docs/manual-complementos/img-en/main.png" width="200" alt="Main screen with the Pascal Noche theme">
+  <img src="docs/manual-complementos/img-en/main.png" width="200" alt="Main menu with the Pascal Noche theme">
   <img src="docs/manual-complementos/img-en/addons1.png" width="200" alt="The add-ons menu">
   <img src="docs/manual-complementos/img-en/sat-pass.png" width="200" alt="A satellite pass">
 </p>
 <p align="center">
-  <img src="docs/manual-complementos/img-en/main-dia.png" width="200" alt="Main screen with the Pascal Día theme">
+  <img src="docs/manual-complementos/img-en/main-dia.png" width="200" alt="Main menu with the Pascal Día theme">
   <img src="docs/manual-complementos/img-en/sstv-rx.png" width="200" alt="Receiving an SSTV picture">
   <img src="docs/manual-complementos/img-en/aprs-qr.png" width="200" alt="An APRS station as a QR code">
   <img src="docs/manual-complementos/img-en/tetris.png" width="200" alt="Tetris">
