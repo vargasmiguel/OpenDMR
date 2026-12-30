@@ -35,9 +35,14 @@
 #define PASCAL_WIDTH      200
 #define PASCAL_HEIGHT     200
 #define PASCAL_ROW_BYTES  (PASCAL_WIDTH / 2)
-#define PASCAL_BACKGROUND 0x12806E // the picture's background, and the whole screen's
+#define PASCAL_BACKGROUND 0x214C0B // the picture's background, and the whole screen's
+
+// The name in stencil letters: 16 levels, 2 a byte (framebuffer.h fb_draw_levels())
+#define PASCAL_NAME_WIDTH  200
+#define PASCAL_NAME_HEIGHT 38
 
 extern const uint32_t pascal_palette[16];
 extern const uint8_t pascal_pixels[PASCAL_HEIGHT * PASCAL_ROW_BYTES];
+extern const uint8_t pascal_name[PASCAL_NAME_HEIGHT * PASCAL_NAME_WIDTH / 2];
 
 #endif

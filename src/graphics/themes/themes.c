@@ -27,20 +27,27 @@
  */
 
 /*
- * OpenDMR, the list of the themes (themes.h), in the order of Display options -> Theme (auto takes
- * the first light one by day, the first dark one at night).
+ * OpenDMR, the list of the themes (themes.h) by id, and the order of Display options -> Theme (auto takes the first
+ * light one by day, the first dark one at night). An id is never given to another theme: the radio's choice and the
+ * CPS's block keep it.
  */
 
+#include <stddef.h>
 #include "themes.h"
 
 const theme_t *const THEMES[] = {
     &theme_deep_sea,
-    &theme_sunlight, // the first light one: auto takes it by day
+    &theme_sunlight,
     &theme_clear_sky,
     &theme_graphite,
     &theme_night_amber,
     &theme_high_contrast,
-    [THEME_ID_PEPERINA] = &theme_peperina, // the last one: auto takes the others of its kind first
+    [6] = NULL, // Peperina's, retired: an entry of the CPS's block for it does nothing
+    [THEME_ID_PASCAL_NIGHT] = &theme_pascal_night,
+    [THEME_ID_PASCAL_DAY] = &theme_pascal_day,
 };
 
 const uint8_t THEMES_COUNT = sizeof(THEMES) / sizeof(THEMES[0]);
+
+const uint8_t THEMES_MENU[] = {THEME_ID_PASCAL_NIGHT, THEME_ID_PASCAL_DAY, 0, 1, 2, 3, 4, 5};
+const uint8_t THEMES_MENU_COUNT = sizeof(THEMES_MENU);

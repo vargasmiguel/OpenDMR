@@ -54,6 +54,8 @@
 #define CARD_MIX_DARK  20 // of 256: the card's colour from the background towards white (dark) or the panel
 #define CARD_MIX_LIGHT 15
 
+#define ACCENT_TEXT_MIN 3.0f // the contrast of the accent as text, at least (theme_text_colour())
+
 #define USER_VERSION   1
 #define USER_HEADER    4
 #define USER_ENTRIES   14 // the room of the CPS's block (themes.js): the built-in ones changed and the user's
@@ -73,7 +75,8 @@ typedef struct {
 static uint16_t native[THEME_COLOUR_COUNT]; // the colours in the display's format (theme_colour())
 static uint32_t colours[THEME_COLOUR_COUNT]; // of the theme in use (RGB888)
 static uint16_t card;                        // theme_card()
-static uint8_t current = 0;
+static bool accent_reads;                    // the accent is far enough from the background for text
+static uint8_t current = THEME_ID_PASCAL_NIGHT;
 static uint32_t user_address; // of the first entry; 0: no block
 static uint8_t user_count;
 static uint8_t user_ids[USER_ENTRIES];
@@ -125,12 +128,17 @@ static bool is_user_id(uint8_t id)
     return (id >= THEME_ID_USER) && (id < (THEME_ID_USER + THEME_ID_USERS));
 }
 
+static bool is_builtin(uint8_t id)
+{
+    return (id < THEMES_COUNT) && (THEMES[id] != NULL);
+}
+
 // In the menu: a built-in theme not hidden, a user's theme of the block not hidden
 static bool shown(uint8_t id)
 {
     int u = user_find(id);
 
-    if (id < THEMES_COUNT) {
+    if (is_builtin(id)) {
         return (u < 0) || !(user_flags[u] & USER_HIDDEN);
     }
     return is_user_id(id) && (u >= 0) && !(user_flags[u] & USER_HIDDEN);
@@ -143,7 +151,7 @@ static bool is_dark(uint8_t id)
     if ((u >= 0) && (is_user_id(id) || (user_flags[u] & USER_COLOURS))) {
         return (user_flags[u] & USER_DARK) != 0;
     }
-    return (id < THEMES_COUNT) && THEMES[id]->dark;
+    return is_builtin(id) && THEMES[id]->dark;
 }
 
 // The menu: the built-in themes shown, then the user's shown, in the block's order. None at all (all hidden): the
@@ -152,8 +160,8 @@ uint8_t theme_count(void)
 {
     uint8_t n = 0;
 
-    for (uint8_t id = 0; id < THEMES_COUNT; id++) {
-        n += shown(id);
+    for (uint8_t i = 0; i < THEMES_MENU_COUNT; i++) {
+        n += shown(THEMES_MENU[i]);
     }
     for (int i = 0; i < user_count; i++) {
         n += (is_user_id(user_ids[i]) && shown(user_ids[i]));
@@ -163,9 +171,9 @@ uint8_t theme_count(void)
 
 uint8_t theme_id(uint8_t index)
 {
-    for (uint8_t id = 0; id < THEMES_COUNT; id++) {
-        if (shown(id) && (index-- == 0)) {
-            return id;
+    for (uint8_t i = 0; i < THEMES_MENU_COUNT; i++) {
+        if (shown(THEMES_MENU[i]) && (index-- == 0)) {
+            return THEMES_MENU[i];
         }
     }
     for (int i = 0; i < user_count; i++) {
@@ -173,7 +181,7 @@ uint8_t theme_id(uint8_t index)
             return user_ids[i];
         }
     }
-    return 0;
+    return THEMES_MENU[0];
 }
 
 int theme_index(uint8_t id)
@@ -191,7 +199,7 @@ void theme_name(uint8_t id, char *buffer, uint32_t size)
     int u = user_find(id);
     user_entry_t entry;
 
-    if (id < THEMES_COUNT) {
+    if (is_builtin(id)) {
         snprintf(buffer, size, "%s", text((text_id_t)THEMES[id]->name));
     } else if ((u >= 0) && user_read(u, &entry) && ((uint8_t)entry.name[0] != 0xFF) && (entry.name[0] != '\0')) {
         snprintf(buffer, size, "%.*s", USER_NAME, entry.name);
@@ -207,9 +215,9 @@ uint8_t theme_first(bool dark)
             return user_ids[i];
         }
     }
-    for (uint8_t id = 0; id < THEMES_COUNT; id++) { // Peperina is the last of them
-        if (shown(id) && (is_dark(id) == dark)) {
-            return id;
+    for (uint8_t i = 0; i < THEMES_MENU_COUNT; i++) {
+        if (shown(THEMES_MENU[i]) && (is_dark(THEMES_MENU[i]) == dark)) {
+            return THEMES_MENU[i];
         }
     }
     return theme_id(0);
@@ -230,12 +238,13 @@ void theme_set(uint8_t id)
                          entry.rgb[(3 * i) + 2];
         }
     } else {
-        memcpy(colours, THEMES[(id < THEMES_COUNT) ? id : 0]->colours, sizeof(colours));
+        memcpy(colours, THEMES[is_builtin(id) ? id : THEMES_MENU[0]]->colours, sizeof(colours));
     }
     current = id;
     for (int i = 0; i < THEME_COLOUR_COUNT; i++) {
         native[i] = panel_rgb888_to_native(colours[i]);
     }
+    accent_reads = theme_contrast(THEME_COLOUR_ACCENT, THEME_COLOUR_BACKGROUND) >= ACCENT_TEXT_MIN;
     // a card a little lighter than the background on a dark theme, a little bluer on a light one: from the theme's
     // own colours, so the user's themes get theirs too
     card = paint_mix(native[THEME_COLOUR_BACKGROUND],
@@ -262,6 +271,11 @@ void theme_init(void)
 bool theme_dark(void)
 {
     return is_dark(current);
+}
+
+theme_colour_t theme_text_colour(theme_colour_t colour)
+{
+    return ((colour == THEME_COLOUR_ACCENT) && !accent_reads) ? THEME_COLOUR_TEXT_LABEL : colour;
 }
 
 uint16_t theme_colour(theme_colour_t colour)

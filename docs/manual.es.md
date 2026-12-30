@@ -478,11 +478,11 @@ Niveles de potencia: 50 mW, 500 mW, 1 W, 2 W, 3 W, 4 W, 5 W, 7 W, 10 W, +W-. Cad
 - **LEDs**, **Standby LED** (parpadeo verde cada 4 s sin recepción), **Zona horaria auto**, **Zona horaria** (paso de hora, cuarto con SK2), **Hora** (UTC/local).
 - **Lugar llamante** (ciudad/estado del llamante DMR; el país siempre se muestra), **P25 ID lookup**, **Últ. llamadas** (últimos dos llamantes en canal DMR/P25), **GPS en FM** (muestra la posición GPS propia en grados/minutos/segundos en canales FM y en la pantalla de transmisión FM; Sí por defecto).
 - **Hide freq** (Ocultar frec.: No / Dual Watch / Todo), **Style** (Estilo: Color / Classic), **Font size** (Tamaño letra: Normal / Large, menos filas y letra más grande en listas).
-- **Tema**: Auto, Deep sea, Sunlight, Clear sky, Graphite, Night amber, High contrast, Peperina. Si no se ha elegido ninguno, Peperina. Auto usa tema claro de día y oscuro de noche (con GPS/ubicación o 07:00–19:00): primero los personalizados del CPS, después los de fábrica visibles, y Peperina de último. Cualquiera se oculta desde la página Temas del CPS.
+- **Tema**: Pascal Noche, Pascal Día, Deep sea, Sunlight, Clear sky, Graphite, Night amber, High contrast, Auto. Si no se ha elegido ninguno, Pascal Noche. Auto usa tema claro de día y oscuro de noche (con GPS/ubicación o 07:00–19:00): primero los personalizados del CPS, después Pascal Día y Pascal Noche, y luego los demás de fábrica visibles. Cualquiera se oculta desde la página Temas del CPS.
 
 <p align="center"><img src="manual/es/themes.png" alt="Los temas disponibles"></p>
 
-Los temas disponibles son Deep sea (oscuro, azul marino), Sunlight (claro para exteriores), Clear sky (claro con azul real), Graphite (grafito y naranja), Night amber (ámbar sobre negro), High contrast (blanco y negro con amarillo) y Peperina (verde esmeralda). El tema Auto elige un tema claro de día y uno oscuro de noche, los personalizados primero.
+Los temas disponibles son Deep sea (oscuro, azul marino), Sunlight (claro para exteriores), Clear sky (claro con azul real), Graphite (grafito y naranja), Night amber (ámbar sobre negro), High contrast (blanco y negro con amarillo), Pascal Noche (verde militar y naranja) y Pascal Día (lo mismo en claro). El tema Auto elige un tema claro de día y uno oscuro de noche, los personalizados primero.
 
 ### Opc. sonido
 

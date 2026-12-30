@@ -61,11 +61,11 @@ Con SSTV o TETRA abiertos, el radio no recibe DMR ni los demás modos digitales.
 
 ## Temas
 
-Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. Los temas se cambian en Opciones → Opc. pantalla → Tema, y se ocultan, cambian de color o crean en la página **Temas** del CPS. En **Auto**, el radio usa de día tu primer tema claro y de noche tu primer tema oscuro; si no creaste ninguno de ese tipo, usa uno de los que trae.
+**Pascal Noche**, verde militar con detalles naranjas, es el tema con el que arranca un radio donde no se ha elegido ninguno. **Pascal Día** es el mismo en claro. Reemplazan a Peperina: un radio que lo tenía elegido pasa a Pascal Noche, y tus temas personalizados quedan como estaban. Los temas se cambian en Opciones → Opc. pantalla → Tema, y se ocultan, cambian de color o crean en la página **Temas** del CPS. En **Auto**, el radio usa de día tu primer tema claro y de noche tu primer tema oscuro; si no creaste ninguno de ese tipo, usa Pascal Día y Pascal Noche.
 
 ## La pantalla de inicio
 
-Con **Pant. inicio** activada en Opciones → Opc. radio, al encender aparece Pascal. Si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en **Acerca de → Info firmware**.
+Con **Pant. inicio** activada en Opciones → Opc. radio, al encender aparece Pascal, con los indicativos HJ6MVV, VA3BPF y LU8HPA. Si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en **Acerca de → Info firmware**.
 
 ## Dónde está cada cosa en GitHub
 
@@ -79,4 +79,4 @@ Con **Pant. inicio** activada en Opciones → Opc. radio, al encender aparece Pa
 | Manual de los complementos | [docs/manual-complementos](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual-complementos/README.md) |
 | Manual del firmware | [docs/manual.es.md](https://github.com/vargasmiguel/OpenDMR/blob/complementos/docs/manual.es.md) |
 
-Basado en [OpenDMR](https://github.com/va3bpf/OpenDMR), de VA3BPF, y en su versión Peperina, de Pablog5395. Uso no comercial: ver `licencias/`.
+Basado en [OpenDMR](https://github.com/va3bpf/OpenDMR), de VA3BPF, y en su versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial: ver `licencias/`.

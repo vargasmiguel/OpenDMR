@@ -1130,7 +1130,8 @@ away; the information pages keep their size); Theme (the whole look, colours and
 | Graphite | Dark: graphite and orange |
 | Night amber | Dark: amber on black, as night vision gear |
 | High contrast | Light: black on white, a black band, yellow for what is selected |
-| Peperina | Dark: deep green, mint for what is selected. The theme of a radio where none was chosen; auto takes it last |
+| Pascal Noche | Dark: military green with orange details. The theme of a radio where none was chosen; auto takes it at night |
+| Pascal Día | The same in light; auto takes it by day |
 
 Auto takes the first light theme by day and the first dark one at night: your own from the CPS first, then the built-in ones shown. The CPS's Themes page hides any of them.
 

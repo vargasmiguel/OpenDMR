@@ -25,33 +25,34 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
 /*
- * OpenDMR, theme "Peperina" (theme.h theme_t). The deep green, emerald and cyan of the Peperina banner: near black
- * green, the dark green panel, a mint selected (cyan for what is received); coral transmit.
+ * OpenDMR, theme "Pascal Noche" (theme.h theme_t), of HJ6MVV: military green with orange details, for the night and the
+ * theme of a radio where none was chosen.
  */
 
 #include "themes.h"
 #include "text.h"
 
-const theme_t theme_peperina = {
-    .name = TEXT_THEME_PEPERINA,
+const theme_t theme_pascal_night = {
+    .name = TEXT_THEME_PASCAL_NIGHT,
     .dark = true,
     .colours = {
-        0x041A14, // background
-        0x0C332A, // line: the separators of the main area
-        0x145043, // off
-        0x6FA596, // dim text
-        0xA9DCCB, // labels
-        0xE6FFF8, // second text
-        0xF2FFFB, // text
-        0x18C8B4, // accent: the banner's cyan
-        0x5CEBD9, // receive: light aqua
-        0xFF6B6B, // transmit: coral
-        0xFFC145, // warning
-        0xFFFFFF, // on the receive / transmit / warning fills
-        0x041A14, // on the accent
-        0x0A2B22, // panel
-        0xE6FFF8, // panel text
-        0x93C9B8, // panel labels
+        0x214C0B, // background
+        0xFFAB66, // line: the separators of the main area
+        0x000000, // off
+        0xA3B399, // dim text
+        0xFF9640, // labels: the orange
+        0xE5EAE0, // second text
+        0xF6F8F3, // text
+        0xD65900, // accent: a darker orange
+        0x67D979, // receive
+        0xFF525A, // transmit
+        0xFFC83D, // warning
+        0x0E120C, // on the receive / transmit / warning fills
+        0x080401, // on the accent
+        0x417E1C, // panel
+        0xF6F8F3, // panel text
+        0xD3DEC9, // panel labels
     },
 };

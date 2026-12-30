@@ -10,8 +10,8 @@
 #define DM32_PEPERINA_H
 
 #define PASCAL_NAME "Pascal"
-#define PASCAL_BASE "OpenDMR  VA3BPF" // what it is made from, on the boot screen
-#define PASCAL_FORK "Peperina  Pablog5395"
+#define PASCAL_CALL "HJ6MVV"          // its author's, on the boot screen
+#define PASCAL_FROM "VA3BPF  LU8HPA"  // and those of OpenDMR and of Peperina, what it is made from
 
 #define PEPERINA_NAME         "Peperina"
 #define PEPERINA_VERSION      "peperina-0.13-r1"

@@ -399,7 +399,7 @@ int32_t chip_width(icons_id_t icon, const char *text, const font_t *font)
 static int32_t chip_paint(int32_t x, int32_t y, icons_id_t icon, const char *text, const font_t *font,
                           theme_colour_t colour, bool strong, int32_t max_w)
 {
-    theme_colour_t fg = strong ? colour : THEME_COLOUR_TEXT_LABEL;
+    theme_colour_t fg = strong ? theme_text_colour(colour) : THEME_COLOUR_TEXT_LABEL;
     int32_t icon_w = icon_width(icon);
     int32_t w = chip_width(icon, text, font);
     bool cut = (w > max_w);

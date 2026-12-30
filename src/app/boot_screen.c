@@ -51,6 +51,7 @@
 #define BOOT_PALETTE_COLORS    16
 #define BOOT_PALETTE_BYTES     (BOOT_PALETTE_COLORS * sizeof(uint16_t))
 #define BOOT_IMAGE_BLOCK_BYTES (BOOT_PALETTE_BYTES + FB_PALETTE_IMAGE_BYTES)
+#define BOOT_RULE_X            62 // the line under the name
 #define BOOT_ROW_BYTES         (FB_WIDTH / 2)
 
 static bool has_custom_image(uint32_t *out_address)
@@ -105,9 +106,11 @@ static void draw_pascal(void)
     uint16_t row[PASCAL_WIDTH];
 
     fb_fill(0, 0, FB_WIDTH, FB_HEIGHT, paint_rgb(PASCAL_BACKGROUND));
-    draw_centred(24, PASCAL_NAME, &font_roboto44_bold, 0xFFFFFF);
-    draw_centred(74, PASCAL_BASE, &font_roboto14, 0xD5F0EA);
-    draw_centred(92, PASCAL_FORK, &font_roboto14, 0xD5F0EA);
+    fb_draw_levels((FB_WIDTH - PASCAL_NAME_WIDTH) / 2, 18, pascal_name, PASCAL_NAME_WIDTH, PASCAL_NAME_HEIGHT,
+                   paint_rgb(0xF6F8F3));
+    fb_fill(BOOT_RULE_X, 66, FB_WIDTH - BOOT_RULE_X, 69, paint_rgb(0xFF7300));
+    draw_centred(74, PASCAL_CALL, &font_roboto22, 0xFF9640);
+    draw_centred(100, PASCAL_FROM, &font_roboto14, 0xD3DEC9);
 
     for (int32_t i = 0; i < BOOT_PALETTE_COLORS; i++) {
         palette[i] = paint_rgb(pascal_palette[i]);

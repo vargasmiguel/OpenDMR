@@ -43,7 +43,7 @@ void draw_hline(int32_t x, int32_t y, int32_t w, theme_colour_t colour)
 
 void draw_text(int32_t x, int32_t y, const char *text, const font_t *font, font_align_t align, theme_colour_t colour)
 {
-    font_draw_text(x, y, text, font, align, theme_colour(colour));
+    font_draw_text(x, y, text, font, align, theme_colour(theme_text_colour(colour)));
 }
 
 void draw_text_fitted(int32_t x, int32_t y, const char *text, const font_t *font, int32_t width, theme_colour_t colour)

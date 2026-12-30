@@ -65,10 +65,10 @@ int32_t freq_text_draw(int32_t x, int32_t y, const char *text, const freq_style_
 
     memcpy(part, text, split);
     part[split] = '\0';
-    x = font_draw_text(x, y, part, style->large, FONT_ALIGN_LEFT, theme_colour(colour));
+    x = font_draw_text(x, y, part, style->large, FONT_ALIGN_LEFT, theme_colour(theme_text_colour(colour)));
     if (split < length) {
         x = font_draw_text(x, y + style->large->ascent - style->small->ascent, &text[split], style->small,
-                           FONT_ALIGN_LEFT, theme_colour(colour));
+                           FONT_ALIGN_LEFT, theme_colour(theme_text_colour(colour)));
     }
     return x;
 }

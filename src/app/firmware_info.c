@@ -104,9 +104,9 @@ static void draw(void)
     // the credits under the rows, their text where the rows' is (list_view.c: the safe margin + 6)
     draw_text(WIDGET_SAFE + 6, y, text(TEXT_CREDITS), font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_LABEL);
     y += font->line_height + 4;
-    draw_text(WIDGET_SAFE + 6, y, "OpenDMR  " PEPERINA_VERSION, font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
+    draw_text(WIDGET_SAFE + 6, y, "OpenDMR  VA3BPF", font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
     y += font->line_height;
-    draw_text(WIDGET_SAFE + 6, y, PEPERINA_EXTRAS, font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
+    draw_text(WIDGET_SAFE + 6, y, PEPERINA_VERSION "  LU8HPA", font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
     y += font->line_height;
     draw_text(WIDGET_SAFE + 6, y, "OpenGD77  OpenUV008", font, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_SECOND);
     y += font->line_height;

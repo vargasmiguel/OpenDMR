@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The dog of the boot screen (src/app/boot_screen.c): a picture with transparency, cut to what is drawn and scaled to
+"""The name and the dog of the boot screen (src/app/boot_screen.c). The name is set in Saira Stencil One (docs/pascal,
+OFL). The dog: a picture with transparency, cut to what is drawn and scaled to
 200 rows, as 16 colours over the screen's background. To change it, replace docs/pascal/pascal-240-color.png and run
 
     python3 tools/image/mkpascal.py            (or with another picture as its argument)
@@ -8,11 +9,49 @@ It writes src/graphics/pascal.c. Needs Pillow."""
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-BACKGROUND = (0x12, 0x80, 0x6E)  # PASCAL_BACKGROUND, src/graphics/pascal.h
+BACKGROUND = (0x21, 0x4C, 0x0B)  # PASCAL_BACKGROUND, src/graphics/pascal.h
 WIDTH, HEIGHT = 200, 200  # PASCAL_WIDTH, PASCAL_HEIGHT
+NAME_WIDTH, NAME_HEIGHT = 200, 38  # PASCAL_NAME_WIDTH, PASCAL_NAME_HEIGHT
+
+
+def name_levels():
+    """The name filling its box: 16 levels, 2 a byte (framebuffer.h fb_draw_levels())"""
+    font = ImageFont.truetype(os.path.join(ROOT, 'docs', 'pascal', 'SairaStencilOne.woff2'), 400)
+    box = font.getbbox('PASCAL')
+    big = Image.new('L', (box[2] - box[0], box[3] - box[1]), 0)
+    ImageDraw.Draw(big).text((-box[0], -box[1]), 'PASCAL', 255, font=font)
+    scale = min(NAME_WIDTH / big.width, NAME_HEIGHT / big.height)
+    small = big.resize((round(big.width * scale), round(big.height * scale)), Image.LANCZOS)
+    out = Image.new('L', (NAME_WIDTH, NAME_HEIGHT), 0)
+    out.paste(small, ((NAME_WIDTH - small.width) // 2, (NAME_HEIGHT - small.height) // 2))
+    levels = [(v * 15 + 127) // 255 for v in out.tobytes()]
+    return [(levels[i] << 4) | levels[i + 1] for i in range(0, len(levels), 2)]
+
+
+def palette_of(picture):
+    """16 colours: the background, the drawing's own flat colours, small ones too, then what its edges need"""
+    def far(c, others, least):
+        return all(sum((a - b) ** 2 for a, b in zip(c, o)) >= least ** 2 for o in others)
+
+    flat = sorted(picture.getcolors(WIDTH * HEIGHT), reverse=True)
+    colours = [BACKGROUND]
+    for count, c in flat:
+        if count >= 40 and len(colours) < 12 and far(c, colours, 24):
+            colours.append(c)
+    edges = picture.quantize(48, method=Image.Quantize.MEDIANCUT)
+    table = edges.getpalette()
+    for _, i in sorted(edges.getcolors(), reverse=True):
+        c = tuple(table[3 * i:3 * i + 3])
+        if len(colours) < 16 and far(c, colours, 40):
+            colours.append(c)
+    return colours + [BACKGROUND] * (16 - len(colours))
+
+
+def c_bytes(values):
+    return ''.join('    ' + ' '.join('0x%02X,' % b for b in values[i:i + 20]) + '\n' for i in range(0, len(values), 20))
 
 
 def main():
@@ -24,12 +63,10 @@ def main():
     dog = dog.resize((round(dog.width * scale), round(dog.height * scale)), Image.LANCZOS)
     picture = Image.new('RGBA', (WIDTH, HEIGHT), BACKGROUND + (255,))
     picture.alpha_composite(dog, ((WIDTH - dog.width) // 2, HEIGHT - dog.height))
-    picture = picture.convert('RGB').quantize(16, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)
-    palette = picture.getpalette()[:48]
-    palette += [0] * (48 - len(palette))
-    colours = [tuple(palette[i:i + 3]) for i in range(0, 48, 3)]
-    corner = picture.getpixel((0, 0))
-    colours[corner] = BACKGROUND  # exactly the screen's: no box around the dog
+    colours = palette_of(picture.convert('RGB'))
+    table = Image.new('P', (1, 1))
+    table.putpalette([v for c in colours for v in c])
+    picture = picture.convert('RGB').quantize(palette=table, dither=Image.Dither.NONE)
     pixels = picture.tobytes()
     packed = [(pixels[i] << 4) | pixels[i + 1] for i in range(0, len(pixels), 2)]
 
@@ -40,9 +77,9 @@ def main():
     for i in range(0, 16, 8):
         out.append('    ' + ' '.join('0x%02X%02X%02X,' % c for c in colours[i:i + 8]) + '\n')
     out.append('};\n\nconst uint8_t pascal_pixels[PASCAL_HEIGHT * PASCAL_ROW_BYTES] FLASH_CONST = {\n')
-    for i in range(0, len(packed), 20):
-        out.append('    ' + ' '.join('0x%02X,' % b for b in packed[i:i + 20]) + '\n')
-    out.append('};\n')
+    out.append(c_bytes(packed))
+    out.append('};\n\nconst uint8_t pascal_name[PASCAL_NAME_HEIGHT * PASCAL_NAME_WIDTH / 2] FLASH_CONST = {\n')
+    out.append(c_bytes(name_levels()) + '};\n')
     with open(os.path.join(ROOT, 'src', 'graphics', 'pascal.c'), 'w', encoding='utf-8') as f:
         f.write(''.join(out))
 

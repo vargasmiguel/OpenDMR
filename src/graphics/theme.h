@@ -69,7 +69,8 @@ typedef struct {
 #define THEME_ID_USER  0x40
 #define THEME_ID_USERS 8
 #define THEME_ID_AUTO  0xFE // not a theme: display.c's auto choice
-#define THEME_ID_PEPERINA 6 // its place in themes.c; the theme of a radio where none was chosen (display.c)
+#define THEME_ID_PASCAL_NIGHT 7 // its place in themes.c; the theme of a radio where none was chosen (display.c)
+#define THEME_ID_PASCAL_DAY   8
 
 void theme_init(void);                        // the user's themes read, the colours set; once the LCD type is known
 uint8_t theme_count(void);                    // the themes of the menu
@@ -83,6 +84,8 @@ uint8_t theme_current(void);                  // its id
 bool theme_dark(void);                        // the theme in use is a dark one
 uint16_t theme_colour(theme_colour_t colour); // native colour format
 uint16_t theme_card(void);                    // the cards' colour (paint.h), worked out from the theme's
+// The colour for text on the background: the labels' in place of an accent too close to the background to be read
+theme_colour_t theme_text_colour(theme_colour_t colour);
 // The WCAG contrast of two colours of the theme in use, 1 - 21 (an icon on a fill shows from about 2.5)
 float theme_contrast(theme_colour_t a, theme_colour_t b);
 

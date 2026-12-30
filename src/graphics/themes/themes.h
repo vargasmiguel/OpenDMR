@@ -31,7 +31,7 @@
 
 #include "theme.h"
 
-// The themes: one file each, listed in themes.c. A new one: its file, its line in themes.c
+// The themes: one file each, listed in themes.c. A new one: its file, its lines in themes.c
 // and its declaration here.
 extern const theme_t theme_deep_sea;
 extern const theme_t theme_sunlight;
@@ -39,9 +39,12 @@ extern const theme_t theme_clear_sky;
 extern const theme_t theme_graphite;
 extern const theme_t theme_night_amber;
 extern const theme_t theme_high_contrast;
-extern const theme_t theme_peperina;
+extern const theme_t theme_pascal_night;
+extern const theme_t theme_pascal_day;
 
-extern const theme_t *const THEMES[];
+extern const theme_t *const THEMES[]; // by id; NULL: a retired id
 extern const uint8_t THEMES_COUNT;
+extern const uint8_t THEMES_MENU[]; // the ids in the order of the menu
+extern const uint8_t THEMES_MENU_COUNT;
 
 #endif
