@@ -10,7 +10,7 @@ Manual del firmware con complementos para el Baofeng DM-32: instala por cable so
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión 9687f0e · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
+Versión d0677e2 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablo, LU8HPA (Pablog5395 en GitHub). Uso no comercial.
 
 ## La idea
 
@@ -430,7 +430,7 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
 | Esta versión | Cambia el nombre, la pantalla de inicio y los temas de fábrica, y corrige letras que se leían mal, los avisos largos y el número de mensajes sin leer. **Todavía no se ha probado en un radio real.** |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
-| CPS con un radio simulado | Actualizar desde los paquetes 2 y 7, instalar en un radio con el firmware original, y copiar y restaurar las dos memorias. |
+| CPS con un radio simulado | Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, y leer y escribir canales. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |
 
 Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.
