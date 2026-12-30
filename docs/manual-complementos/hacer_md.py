@@ -93,7 +93,7 @@ def main():
     cover, idea, chapters = pages[0], pages[1], pages[2:]
     out = ['# ' + cover.h1.get_text(), inline(cover.p).strip(), '[Descargar en PDF](OpenDMR-Complementos-manual.pdf)']
     cover_figs = cover.find_all('figure')
-    for f, name in zip(cover_figs, ('Herramientas', 'Complementos', 'El pase de un satélite')):
+    for f, name in zip(cover_figs, ('La pantalla de inicio', 'Complementos', 'El pase de un satélite')):
         NAMES[f.img['src']] = name
     out += figures(cover_figs)
     out.append(inline(cover.find(class_='b')).strip())

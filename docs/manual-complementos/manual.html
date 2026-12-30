@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>OpenDMR con complementos: manual</title>
+<html lang="es"><head><meta charset="utf-8"><title>Pascal: manual</title>
 <style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
@@ -37,10 +37,10 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 .toc{columns:2;column-gap:10mm;list-style:none;padding:0;font-size:10.4pt}.toc li{break-inside:avoid;border-bottom:.2mm solid #d3e0dc;padding:1.7mm 0;margin:0}.toc a{color:#17231f;display:flex}.toc b{color:#0d8f7c;width:8mm}.toc span{margin-left:auto;color:#5d716a}
 </style></head><body>
 
-<section class="p cover"><h1>OpenDMR con complementos</h1>
-<p class="lead">Manual para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
-<div class="s r" style="--w:50mm"><figure><img src="img/tools.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
-<div class="b">Versión 54c2816 · 29 de diciembre de 2026 · CPS 0.15.1-complementos<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
+<section class="p cover"><h1>Pascal</h1>
+<p class="lead">Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.</p>
+<div class="s r" style="--w:50mm"><figure><img src="img/boot.png"></figure><figure><img src="img/addons1.png"></figure><figure><img src="img/sat-pass.png"></figure></div>
+<div class="b">Versión e707400 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.</div></section>
 
 <section class="p" id="s0"><h1>La idea</h1>
 <p class="lead">El DM-32 tiene memoria de sobra para guardar programas, pero muy poca para tenerlos todos funcionando a la vez. Los complementos aprovechan esa diferencia.</p>
@@ -48,6 +48,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <p>Así cada quien arma su radio: quien trabaja satélites instala Satélites y SSTV; quien no juega, no carga juegos. No hay que compilar nada ni elegir entre varias versiones del firmware.</p>
 <table><tr><th style="width:50%">Siempre en el firmware</th><th>Complementos</th></tr>
 <tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluido Peperina</td><td>Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
+<p>Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa <b>Pant. inicio</b> en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.</p>
 <h2>Contenido</h2>
 <ol class="toc" id="toc"></ol>
 </section>
@@ -63,7 +64,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <li>Guarda en un lugar seguro los archivos <code>dm32-program-FECHA.bin</code> y <code>dm32-data-FECHA.bin</code>, que quedan en Descargas.</li></ol>
 <figure class="c"><img src="img/cps-copias.png"><figcaption>Copias y restaurar. «Copiar» lee el radio; «Escribir…» hace lo contrario y le devuelve una copia.</figcaption></figure>
 <p style="margin-top:3mm">El CPS compara cada copia con el radio y avisa si no coincide. Para volver al firmware que tenías, escribe esas copias desde esta misma página.</p>
-<div class="note"><b>¿Tu radio todavía tiene el firmware original de Baofeng?</b><p>Después de la copia, usa <b>Instalar en una radio original</b> en el mismo Flasher. Cuando arranque OpenDMR, sigue con los complementos.</p></div></section>
+<div class="note"><b>¿Tu radio todavía tiene el firmware original de Baofeng?</b><p>Después de la copia, usa <b>Instalar en una radio original</b> en el mismo Flasher. Cuando arranque Pascal, sigue con los complementos.</p></div></section>
 
 <section class="p" data-t="Instalar los complementos"><h1></h1>
 <div class="two"><div>
@@ -183,8 +184,8 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#4c625b;margin-top:1.6mm}
 <tr><td>Satélites</td><td>12,8 KB</td><td>17,6 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>20,4 KB</td><td>55,4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30,1 KB</td><td>59,0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10,3 KB</td><td>17,9 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Copiar frecuencia</td><td>3,7 KB</td><td>3,8 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>6,6 KB</td><td>7,8 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>13,0 KB</td><td>18,8 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 a 6 KB cada uno</td><td>4 a 6 KB</td><td>Sí</td></tr></table>
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
-<tr><td>En un radio real</td><td>Las dos versiones anteriores se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
-<tr><td>Esta versión</td><td>Solo cambia dos detalles de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. <b>Todavía no se ha probado en un radio real.</b></td></tr>
+<tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
+<tr><td>Esta versión</td><td>Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. <b>Todavía no se ha probado en un radio real.</b></td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
 <tr><td>CPS con un radio simulado</td><td>Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
@@ -260,6 +261,6 @@ python tools/addons/addon_tool.py PUERTO \
 <p style="font-size:9.4pt"><b>Icono:</b> un PNG con transparencia y <code>tools/addons/mkicon.py icono.png addons/hola/icon.c</code>. Sin él sale uno común. <b>Otra radio:</b> hacen falta su compilador y su zona de RAM en <code>addons/targets/</code>, y la misma tabla en su firmware. El código se comparte; el <code>.mod</code> se compila para cada radio.</p></section>
 <script>
 const S=[...document.querySelectorAll('.p')];let n=0,t=document.getElementById('toc');
-S.forEach((p,i)=>{if(i){const f=document.createElement('div');f.className='foot';f.innerHTML='<span>OpenDMR con complementos</span><span>'+(i+1)+'</span>';p.append(f)}
+S.forEach((p,i)=>{if(i){const f=document.createElement('div');f.className='foot';f.innerHTML='<span>Pascal</span><span>'+(i+1)+'</span>';p.append(f)}
  if(p.dataset.t){n++;p.id='c'+n;p.querySelector('h1').innerHTML='<span class="n">'+n+'</span>'+p.dataset.t;t.insertAdjacentHTML('beforeend','<li><a href="#c'+n+'"><b>'+n+'</b>'+p.dataset.t+'<span>'+(i+1)+'</span></a></li>')}});
 </script></body></html>

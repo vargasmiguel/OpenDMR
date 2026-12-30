@@ -1,16 +1,16 @@
-# OpenDMR con complementos
+# Pascal
 
-Manual para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.
+Manual del firmware con complementos para el Baofeng DM-32: instala por cable solo las funciones que usas y quítalas cuando quieras.
 
 [Descargar en PDF](OpenDMR-Complementos-manual.pdf)
 
 <table><tr>
-<td><img src="img/tools.png" width="240" alt="Herramientas"></td>
+<td><img src="img/boot.png" width="240" alt="La pantalla de inicio"></td>
 <td><img src="img/addons1.png" width="240" alt="Complementos"></td>
 <td><img src="img/sat-pass.png" width="240" alt="El pase de un satélite"></td>
 </tr></table>
 
-Versión 54c2816 · 29 de diciembre de 2026 · CPS 0.15.1-complementos<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.
+Versión e707400 · 29 de diciembre de 2026 · de HJ6MVV<br>github.com/vargasmiguel/OpenDMR, rama complementos<br>Basado en OpenDMR, de VA3BPF, y en la versión Peperina, de Pablog5395. Uso no comercial.
 
 ## La idea
 
@@ -23,6 +23,8 @@ Así cada quien arma su radio: quien trabaja satélites instala Satélites y SST
 | Siempre en el firmware | Complementos |
 |---|---|
 | FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluido Peperina | Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man |
+
+Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa **Pant. inicio** en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.
 
 ## Contenido
 
@@ -62,7 +64,7 @@ El CPS compara cada copia con el radio y avisa si no coincide. Para volver al fi
 > [!NOTE]
 > **¿Tu radio todavía tiene el firmware original de Baofeng?**
 >
-> Después de la copia, usa **Instalar en una radio original** en el mismo Flasher. Cuando arranque OpenDMR, sigue con los complementos.
+> Después de la copia, usa **Instalar en una radio original** en el mismo Flasher. Cuando arranque Pascal, sigue con los complementos.
 
 ## 2. Instalar los complementos
 
@@ -415,8 +417,8 @@ Es el tema con el que arranca un radio donde no se ha elegido otro. Se cambia en
 
 | Prueba | Resultado |
 |---|---|
-| En un radio real | Las dos versiones anteriores se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
-| Esta versión | Solo cambia dos detalles de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. **Todavía no se ha probado en un radio real.** |
+| En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
+| Esta versión | Cambia el nombre, la pantalla de inicio e Info firmware. También trae dos arreglos de pantalla: el número de mensajes sin leer junto al icono y los avisos largos, que ahora caben. **Todavía no se ha probado en un radio real.** |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
 | CPS con un radio simulado | Instalar los diez, quitar dos, actualizar desde la versión anterior y ocultar o mostrar Peperina. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |

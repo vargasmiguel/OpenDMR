@@ -65,7 +65,7 @@ Peperina es el tema con el que arranca un radio donde no se ha elegido ninguno. 
 
 ## La pantalla de inicio
 
-Con **Pantalla de inicio** activada en las opciones del radio, al encender aparece Pascal. Si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en **Acerca de → Info firmware**.
+Con **Pant. inicio** activada en Opciones → Opc. radio, al encender aparece Pascal. Si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en **Acerca de → Info firmware**.
 
 ## Dónde está cada cosa en GitHub
 
