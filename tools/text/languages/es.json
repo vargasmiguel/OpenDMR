@@ -746,6 +746,7 @@
     "TEXT_SPECTRUM_READING": "Tiempo por punto",
     "TEXT_SPECTRUM_THRESHOLD": "Umbral",
     "TEXT_SPECTRUM_HANG": "Espera",
+    "TEXT_SPECTRUM_PEEK": "Refrescar todo",
     "TEXT_SPECTRUM_WIDTH": "Filtro de audio",
     "TEXT_SPECTRUM_SKIPPED": "Saltadas",
     "TEXT_SPECTRUM_SWEEPING": "Barriendo",

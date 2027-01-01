@@ -17,7 +17,7 @@ Con imágenes, paso a paso: [manual](manual-complementos/README.md), también [e
 | TETRA | `tetra` | 30,1 KB | 59,0 KB | Al poner un canal o VFO en TETRA |
 | ACARS | `acars` | 10,3 KB | 17,9 KB | Complementos |
 | Copiar frecuencia | `freqcopy` | 3,7 KB | 3,8 KB | Complementos |
-| Espectro | `spectrum` | 11,4 KB | 11,5 KB | Complementos |
+| Espectro | `spectrum` | 12,7 KB | 12,8 KB | Complementos |
 | APRS con QR | `aprsqr` | 6,6 KB | 7,8 KB | Página de una estación APRS, y la propia en GPS |
 | Hotspot | `hotspot` | 13,0 KB | 18,8 KB | Al conectar MMDVM o BlueDV por el cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 a 6 KB | 4 a 6 KB | Complementos |
@@ -64,7 +64,7 @@ Arriba, el nivel de cada frecuencia alrededor del centro; debajo, la cascada, un
 - **PTT:** no transmite. Abre **Solo escucha**, una ventana que se queda en esa frecuencia. Otra vez PTT, o volver, y sigue el barrido.
 - **0:** pausa. **Tecla de menú:** opciones.
 
-La radio tiene un solo receptor: mide una frecuencia a la vez (110 puntos en 1,1 s) y mientras barre no hay audio. Se oyen FM y, en banda aérea, AM. `src/services/spectrum.c` tiene el ruido, el umbral y la cascada, sin radio ni pantalla (`tools/spectrum/test_spectrum.c` lo prueba en el computador); `src/app/spectrum_screen.c`, la pantalla y el receptor.
+La radio tiene un solo receptor: mide una frecuencia a la vez (110 puntos en 1,1 s) y mientras barre no hay audio. Mientras escucha, la cascada sigue con el nivel de esa frecuencia y deja el resto como se midió por última vez; la opción **Refrescar todo** mide el ancho completo cada tantos segundos y corta el audio cerca de medio segundo. El difuminado a los lados de una señal es solo dibujo: no cuenta para el umbral. Se oyen FM y, en banda aérea, AM. `src/services/spectrum.c` tiene el ruido, el umbral y la cascada, sin radio ni pantalla (`tools/spectrum/test_spectrum.c` lo prueba en el computador); `src/app/spectrum_screen.c`, la pantalla y el receptor.
 
 ## Cómo funciona
 

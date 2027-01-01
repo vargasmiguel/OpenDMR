@@ -773,6 +773,7 @@ const char *const text_en[TEXT_COUNT] = {
     [TEXT_SPECTRUM_READING] = "Time per point",
     [TEXT_SPECTRUM_THRESHOLD] = "Threshold",
     [TEXT_SPECTRUM_HANG] = "Hang time",
+    [TEXT_SPECTRUM_PEEK] = "Refresh while on",
     [TEXT_SPECTRUM_WIDTH] = "Audio filter",
     [TEXT_SPECTRUM_SKIPPED] = "Skipped",
     [TEXT_SPECTRUM_SWEEPING] = "Sweeping",

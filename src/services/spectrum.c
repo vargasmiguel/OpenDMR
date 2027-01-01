@@ -38,10 +38,11 @@
 #include "spectrum.h"
 
 #define FLOOR_WEIGHT 4
-#define FLOOR_JUMP   10  // dB
-#define TOP_DB       3   // points this close to the strongest are its top
-#define COLOUR_UNDER 2   // dB under the floor: the darkest colour
-#define COLOUR_SPAN  38  // dB from there to the brightest
+#define FLOOR_JUMP   10 // dB
+#define TOP_DB       3  // points this close to the strongest are its top
+#define COLOUR_UNDER 2  // dB under the floor: the darkest colour
+#define COLOUR_SPAN                                                                                                    \
+    28 // dB from there to the brightest: a signal at the usual threshold is cyan, 26 dB over the noise gold
 #define VERIFY_READS 4   // readings on the signal before it is believed ...
 #define VERIFY_GOOD  3   // ... so many of them over the threshold
 #define HYSTERESIS   3   // dB under the threshold: it is gone
@@ -253,6 +254,41 @@ int spectrum_pass(spectrum_t *s)
     }
     s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
     return best;
+}
+
+void spectrum_hold(spectrum_t *s, int point)
+{
+    s->held = (uint8_t)point;
+    for (int i = -SPECTRUM_LOOK; i <= SPECTRUM_LOOK; i++) {
+        int beside = level_at(s, point + i);
+        int under = level_at(s, point) - ((beside != 0) ? beside : spectrum_floor(s));
+
+        s->shape[i + SPECTRUM_LOOK] = (int8_t)((under > INT8_MAX) ? INT8_MAX : ((under < 0) ? 0 : under));
+    }
+}
+
+void spectrum_hold_row(spectrum_t *s, int level)
+{
+    uint8_t *row;
+
+    s->head = (uint8_t)((s->head + 1) % SPECTRUM_ROWS);
+    s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
+    row = s->rows[s->head];
+    for (int i = -SPECTRUM_LOOK; i <= SPECTRUM_LOOK; i++) {
+        int point = s->held + i;
+        int there = level - s->shape[i + SPECTRUM_LOOK];
+
+        if ((point < 0) || (point >= s->count)) {
+            continue;
+        }
+        if ((i != 0) && (there < spectrum_floor(s))) {
+            there = spectrum_floor(s);
+        }
+        s->level[point] = (uint8_t)((there < 1) ? 1 : ((there > UINT8_MAX) ? UINT8_MAX : there));
+    }
+    for (int i = 0; i < s->count; i++) {
+        row_set(row, i, (uint8_t)spectrum_colour(s, s->level[i]));
+    }
 }
 
 int spectrum_colour(const spectrum_t *s, int level)

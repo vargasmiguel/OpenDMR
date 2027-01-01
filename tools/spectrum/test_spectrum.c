@@ -206,6 +206,31 @@ static void test_shift(void)
     spectrum_shift(&s, -SPECTRUM_POINTS);
 }
 
+static void test_hold(void)
+{
+    begin(SPECTRUM_POINTS);
+    (void)spectrum_pass(&s);
+    s.level[40] = 90;
+    s.level[41] = 70;
+    spectrum_hold(&s, 40);
+    spectrum_hold_row(&s, 90); // the row moves on, the signal in gold, the rest as last swept
+    CHECK(spectrum_row_colour(&s, 0, 40) == (SPECTRUM_COLOURS - 1));
+    CHECK(spectrum_row_colour(&s, 0, 41) == spectrum_colour(&s, 70));
+    CHECK(spectrum_row_colour(&s, 0, 50) == spectrum_row_colour(&s, 1, 50));
+    CHECK(s.level[50] >= NOISE); // the plot keeps what was swept
+    spectrum_hold_row(&s, 50);   // it stopped: the points beside it too
+    CHECK((s.level[40] == 50) && (s.level[41] == spectrum_floor(&s)));
+    spectrum_hold_row(&s, 85); // and is back, as wide as before
+    CHECK((s.level[40] == 85) && (s.level[41] == 65));
+    CHECK(spectrum_row_colour(&s, 2, 40) == (SPECTRUM_COLOURS - 1));
+
+    spectrum_hold(&s, 0); // on the row's ends
+    spectrum_hold_row(&s, 255);
+    spectrum_hold(&s, SPECTRUM_POINTS - 1);
+    spectrum_hold_row(&s, 0);
+    CHECK((s.level[0] == 255) && (s.level[SPECTRUM_POINTS - 1] == 1));
+}
+
 static void test_listen(void)
 {
     spectrum_listen_t l;
@@ -254,6 +279,7 @@ int main(void)
     test_skip();
     test_waterfall();
     test_shift();
+    test_hold();
     test_listen();
     printf("%s\n", failed ? "FAILED" : "spectrum: ok");
     return failed ? 1 : 0;
