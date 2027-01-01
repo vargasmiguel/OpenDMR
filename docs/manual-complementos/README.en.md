@@ -243,12 +243,14 @@ Receives and sends pictures on the channel on screen, which must be FM.
 
 **View image**, **Send received image**, **Send CPS image**, **Receive** (turns it on or off), **Beep when received** and **Delete image**.
 
-> [!WARNING]
-> **Sending a photo of your own still takes an extra step**
->
-> This CPS has no SSTV page. The photo is loaded with a Python tool that is in the firmware's source, not in the installation package. The radio shows it as the "CPS image":
->
-> `python tools/sstv/sstv_slot.py put PORT PD120 photo.jpg`
+### Your pictures, from the CPS
+
+The CPS's **SSTV** page moves pictures over the programming cable:
+
+- **To send one:** "Open picture", choose the mode and press "Write to radio", the button on that same page. The radio shows it as the "CPS image".
+- **To save the received ones:** "Read received images", then "Read" or "Read all", and "Save PNG".
+- If the image to send would take the place of a received one, the CPS says so before writing.
+- PD290 can be received but not loaded from the CPS: it is so large that it would erase the add-ons.
 
 ## 7. ACARS and Frequency copy
 

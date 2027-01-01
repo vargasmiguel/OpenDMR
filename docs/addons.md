@@ -50,7 +50,7 @@ Mientras un complemento está abierto:
 - En los juegos el **PTT** no transmite.
 - Si algo se le pone encima (la CPS, el hotspot, un aviso a pantalla completa), se descarga; al volver, empieza de nuevo.
 
-SSTV envía la imagen recibida que se está viendo, o una cargada con `python tools/sstv/sstv_slot.py put COM23 PD120 foto.jpg` (necesita `numpy`, `pillow` y `pyserial`). El CPS de este paquete no tiene página de SSTV. Las imágenes recibidas usan la memoria de datos desde 0x300000: caben unas 14 en Robot 36 o 2 en PD120, y al llenarse se reemplaza la más vieja.
+SSTV envía la imagen recibida que se está viendo, o una cargada desde la página **SSTV** del CPS, que también guarda en el computador las recibidas. Por línea de comandos: `python tools/sstv/sstv_slot.py put COM23 PD120 foto.jpg` (necesita `numpy`, `pillow` y `pyserial`). Las imágenes recibidas usan la memoria de datos desde 0x300000: caben unas 14 en Robot 36 o 2 en PD120, y al llenarse se reemplaza la más vieja.
 
 ## Cómo funciona
 

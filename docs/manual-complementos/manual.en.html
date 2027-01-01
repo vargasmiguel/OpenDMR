@@ -133,7 +133,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <div><h2 style="margin-top:0">Sending</h2><ul><li>The <b>PTT</b> opens the send page and <b>the PTT again</b> transmits. Back or the PTT stop it.</li><li>You can send on the received picture you are looking at.</li><li>Robot 36 takes 36 seconds and PD120 about 2 minutes: the channel's transmit limit (TOT) must be longer.</li></ul></div></div>
 <h2>The menu key</h2>
 <p><b>View image</b>, <b>Send received image</b>, <b>Send CPS image</b>, <b>Receive</b> (turns it on or off), <b>Beep when received</b> and <b>Delete image</b>.</p>
-<div class="note warn"><b>Sending a photo of your own still takes an extra step</b><p>This CPS has no SSTV page. The photo is loaded with a Python tool that is in the firmware's source, not in the installation package. The radio shows it as the "CPS image":</p><p><code>python tools/sstv/sstv_slot.py put PORT PD120 photo.jpg</code></p></div></section>
+<h2>Your pictures, from the CPS</h2><p>The CPS's <b>SSTV</b> page moves pictures over the programming cable:</p><ul><li><b>To send one:</b> "Open picture", choose the mode and press "Write to radio", the button on that same page. The radio shows it as the "CPS image".</li><li><b>To save the received ones:</b> "Read received images", then "Read" or "Read all", and "Save PNG".</li><li>If the image to send would take the place of a received one, the CPS says so before writing.</li><li>PD290 can be received but not loaded from the CPS: it is so large that it would erase the add-ons.</li></ul></section>
 
 <section class="p" data-t="ACARS and Frequency copy"><h1></h1>
 <div class="two"><div><h2 style="margin-top:0">ACARS</h2>

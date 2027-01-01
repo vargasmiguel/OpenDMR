@@ -243,12 +243,14 @@ Recibe y envía imágenes por el canal que tengas en pantalla, que debe ser de F
 
 **Ver imagen**, **Enviar la recibida**, **Enviar la del CPS**, **Recepción** (la enciende o apaga), **Aviso al recibir** y **Borrar imagen**.
 
-> [!WARNING]
-> **Enviar una foto propia todavía pide un paso extra**
->
-> Este CPS no tiene página de SSTV. La foto se carga con una herramienta de Python que está en el código del firmware, no en el paquete de instalación. En el radio aparece como «la del CPS»:
->
-> `python tools/sstv/sstv_slot.py put PUERTO PD120 foto.jpg`
+### Tus imágenes, desde el CPS
+
+La página **SSTV** del CPS pasa las imágenes por el cable de programación:
+
+- **Para enviar:** «Abrir imagen», elige el modo y pulsa «Escribir en la radio», el botón de esa misma página. En el radio aparece como «la del CPS».
+- **Para guardar las recibidas:** «Leer las recibidas», luego «Leer» o «Leer todas», y «Guardar PNG».
+- Si la imagen para enviar va a ocupar el lugar de alguna recibida, el CPS avisa antes de escribir.
+- PD290 se puede recibir, pero no cargar desde el CPS: es tan grande que borraría los complementos.
 
 ## 7. ACARS y Copiar frecuencia
 
