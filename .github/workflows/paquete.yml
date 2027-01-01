@@ -62,12 +62,21 @@ jobs:
       - name: Armar el paquete
         run: python3 tools/release/paquete.py --cps dist/cps-repo/opendmr-cps.html
 
+      # El paquete de prueba va solo a la rama prueba, que se reemplaza entera: ni Releases ni el CPS lo ven
       - name: Guardar la versión de prueba
         if: github.ref_name != 'complementos'
-        uses: actions/upload-artifact@v4
-        with:
-          name: prueba
-          path: dist/OpenDMR-Complementos.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOR: ${{ github.repository_owner }}
+          CORREO: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          mkdir dist/prueba
+          cp dist/OpenDMR-Complementos.zip dist/prueba/
+          cd dist/prueba
+          git init --quiet --initial-branch prueba
+          git add --all --force
+          git -c user.name="$AUTOR" -c user.email="$CORREO" commit --quiet -m "Prueba de $GITHUB_REF_NAME, $GITHUB_SHA"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" prueba
 
       - name: Publicar la descarga
         if: github.ref_name == 'complementos'
