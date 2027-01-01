@@ -39,7 +39,7 @@
 #include <stdint.h>
 
 #define SPECTRUM_POINTS  110 // 2 px each over the width the case doesn't hide (widgets.h WIDGET_SAFE)
-#define SPECTRUM_ROWS    48  // passes the waterfall keeps
+#define SPECTRUM_ROWS    36  // passes the waterfall keeps
 #define SPECTRUM_COLOURS 16  // a waterfall's point: 4 bits
 #define SPECTRUM_LOOK    2   // points to each side that tell a signal's top: read before it is asked for
 
@@ -90,7 +90,10 @@ void spectrum_hold_row(spectrum_t *s, int level);
 // The peak of a few points read closer together, each the sum of its readings (passes of them; 0: a point left out):
 // the middle of what is near its strongest, weighted, in 1/16 of a point from the first. -1: nothing read
 int32_t spectrum_peak(const uint16_t *sums, int count, int passes);
-bool spectrum_peak_cut(const uint16_t *sums, int count, int passes); // it goes on past the first or the last point
+// The middle of the signal there by its two sides, in the same measure: where they have fallen as much from its top.
+// They are steep and alike in FM, while the top is flat and, from a transmitter close by, the same reading on many
+// points. noise: its floor, where the sides are no more the signal's. -1: a side is not in the points
+int32_t spectrum_middle(const uint16_t *sums, int count, int passes, int noise);
 // A curve through four points in a row: between b (at 0) and c (at of), never past the two
 int spectrum_curve(int a, int b, int c, int d, int at, int of);
 

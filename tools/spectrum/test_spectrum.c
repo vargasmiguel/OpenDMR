@@ -271,8 +271,17 @@ static void test_peak(void)
     CHECK((up > 40) && (up < 48));
     CHECK(spectrum_peak(TWO, 7, 3) > (5 * 16));
     CHECK(spectrum_peak(NONE, 5, 3) == -1);
-    CHECK(!spectrum_peak_cut(EVEN, 8, 3) && !spectrum_peak_cut(WIDE, 7, 3));
-    CHECK(spectrum_peak_cut(TWO, 7, 3)); // it may go on outside
+
+    // By its sides: the top lopsided or cut flat, the sides alike
+    static const uint16_t SIDES[] = {180, 210, 270, 300, 330, 318, 300, 270, 210, 180}; // 3 passes, over 50 of noise
+    static const uint16_t FLAT[] = {180, 240, 300, 300, 300, 300, 300, 240, 180};
+    static const uint16_t CUT[] = {300, 300, 300, 240, 180};
+    int32_t sides = spectrum_middle(SIDES, 10, 3, NOISE);
+
+    CHECK((sides >= 70) && (sides <= 74)); // 4.5 points
+    CHECK(spectrum_middle(FLAT, 9, 3, NOISE) == (4 * 16));
+    CHECK(spectrum_middle(CUT, 5, 3, NOISE) == -1);
+    CHECK(spectrum_middle(NONE, 5, 3, NOISE) == -1);
 
     CHECK(spectrum_curve(0, 10, 30, 40, 0, 2) == 10);
     CHECK(spectrum_curve(0, 10, 20, 30, 1, 2) == 15);

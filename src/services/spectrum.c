@@ -46,6 +46,7 @@
 #define SIDE_SHADE_FROM 8 // paint_row(): dB under a neighbour ...
 #define SIDE_SHADE_DB   4 // ... a colour less each
 #define SIDE_DARKEST    3
+#define NOISE_TOP       5 // spectrum_middle(): the noise's readings reach this far over its floor
 #define PEAK_DB         6 // spectrum_peak(): the points this far under the strongest and up
 #define COLOUR_UNDER    2 // dB under the floor: the darkest colour
 #define COLOUR_SPAN                                                                                                    \
@@ -327,15 +328,49 @@ int32_t spectrum_peak(const uint16_t *sums, int count, int passes)
     return ((moment * 16) + (weight / 2)) / weight;
 }
 
-bool spectrum_peak_cut(const uint16_t *sums, int count, int passes)
+// Where the readings fall to level from the point best on, in 1/16 of a point; -1: not before the last one (or one left
+// out)
+static int32_t side_at(const uint16_t *sums, int count, int best, int way, int level)
 {
-    int best = 0;
+    for (int i = best; ((i + way) >= 0) && ((i + way) < count); i += way) {
+        int there = sums[i + way];
 
-    for (int i = 0; i < count; i++) {
-        best = (sums[i] > best) ? sums[i] : best;
+        if (there == 0) {
+            return -1;
+        }
+        if (there <= level) {
+            return (i * 16) + ((way * 16 * (sums[i] - level)) / (sums[i] - there));
+        }
     }
-    best -= PEAK_DB * passes;
-    return (sums[0] > best) || (sums[count - 1] > best);
+    return -1;
+}
+
+int32_t spectrum_middle(const uint16_t *sums, int count, int passes, int noise)
+{
+    static const uint8_t UNDER[] = {8, 12, 16, 20, 24}; // dB under the top
+    int best = 0;
+    int32_t sum = 0;
+    int found = 0;
+
+    for (int i = 1; i < count; i++) {
+        best = (sums[i] > sums[best]) ? i : best;
+    }
+    for (unsigned i = 0; i < sizeof(UNDER); i++) {
+        int level = sums[best] - (UNDER[i] * passes);
+        int32_t left;
+        int32_t right;
+
+        if (level < ((noise + NOISE_TOP) * passes)) {
+            break;
+        }
+        left = side_at(sums, count, best, -1, level);
+        right = side_at(sums, count, best, 1, level);
+        if ((left >= 0) && (right >= 0)) {
+            sum += left + right;
+            found++;
+        }
+    }
+    return (found == 0) ? -1 : ((sum + found) / (2 * found));
 }
 
 // Catmull-Rom, held between the two it joins

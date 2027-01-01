@@ -80,8 +80,11 @@
 #define AIRBAND_FROM    10800000
 #define AIRBAND_TO      13700000 // AM under it
 #define FLAG4_WIDE      0x02
+#define MARGIN_HELD     5 // dB at a time, the key held
+#define MARGIN_START    10
 #define MARGIN_MIN      4
-#define MARGIN_MAX      60
+#define MARGIN_MAX      100 // nothing opens: to see it all, then down to the signal wanted
+#define NUMBER_H        14  // a line of the plot's numbers
 #define LABEL_SIZE      24
 #define NO_HANG         UINT32_MAX // held: it stays, heard or not
 
@@ -95,15 +98,15 @@
 #define STATE_Y    58 // what it is doing; the level right
 #define FREQ_Y     72 // the line top of the large digits: their ink rows 14 - 35
 #define PLOT_TOP   116
-#define PLOT_BOT   176
-#define MARK_Y     177 // under the plot: the signals marked, the points skipped
-#define SCALE_Y    179
-#define FALL_TOP   194
+#define PLOT_BOT   200
+#define MARK_Y     201 // under the plot: the signals marked, the points skipped
+#define SCALE_Y    203
+#define FALL_TOP   218
 #define FALL_ROW   2
 #define FALL_BOT   (FALL_TOP + (SPECTRUM_ROWS * FALL_ROW))
-#define PLOT_UNDER 4  // dB under the floor at the foot of the plot
-#define PLOT_SPAN  60 // dB over its height at least; more for a stronger signal or a higher threshold
-#define PLOT_HEAD  6  // dB over those
+#define PLOT_UNDER 4   // dB under the floor at the foot of the plot
+#define PLOT_SPAN  108 // dB over its height: with the highest threshold in it
+#define PLOT_LINES 20  // dB from one line to the next, over the floor; every other one with its number
 #define PLOT_W     (SPECTRUM_POINTS * 2)
 _Static_assert(FALL_BOT <= WIDGET_HINT_BAR_TOP, "the waterfall over the hint bar");
 
@@ -146,9 +149,11 @@ static const struct {
     uint8_t s;  // 0: nothing
 } AGAIN[] = {{false, 0}, {false, 3}, {false, 5}, {false, 10}, {true, 5}, {true, 10}, {true, 20}};
 // Around the peak: points to each side, as far as the neighbour channel
-#define FIND_SIDE   6
-#define REFINE_SIDE 3 // twice as far apart
+#define FIND_SIDE   8
+#define REFINE_SIDE 4 // twice as far apart
 #define FIND_NEAR   5 // of the row's points, before that: one that began during the pass was seen from its side on
+#define FIND_TRIES  2
+#define FIND_OFF    3 // halves of a point from the middle of those read
 #define FIND_PASSES 3
 #define FIND_GOOD   2 // passes with it over the threshold
 #define FIND_MS     10
@@ -172,7 +177,7 @@ static struct {
     bool wide; // the audio, FM and AM
 } set = {.step = 3, .hang = 2, .peek = 2};
 
-static spectrum_t spectrum = {.margin = 10};
+static spectrum_t spectrum = {.margin = MARGIN_START};
 static spectrum_listen_t listen;
 static codeplug_channel_t sweep_ch; // static: the radio reads them after channel() returned
 static codeplug_channel_t listen_ch;
@@ -200,11 +205,15 @@ static struct {
     uint8_t weight; // of the passes
     int8_t side;
     int8_t direction;
-    bool weak;            // without the LNA
-    bool row;             // first a pass of the row's own points around it
-} find;                   // finding, refining
-static bool reopen;       // listening, back from a measurement: the audio on again
-static uint32_t since_ms; // checking: tuned there; listening: the level last shown
+    bool sure;              // both its sides seen
+    bool weak;              // without the LNA
+    bool row;               // first a pass of the row's own points around it
+} find;                     // finding, refining
+static uint8_t find_tries;  // finding: times done again around what it gave
+static uint32_t moved_to;   // refining: the other channel the last one found, 0: none
+static uint8_t held_margin; // of the page held on a frequency
+static bool reopen;         // listening, back from a measurement: the audio on again
+static uint32_t since_ms;   // checking: tuned there; listening: the level last shown
 static bool tuned;
 static bool settled; // tuned, and its readings count
 static bool saved_scanning;
@@ -447,6 +456,7 @@ static void find_strongest(void)
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[point], here_frequency);
     state = FINDING;
+    find_tries = 0;
     find_start(here_frequency, FIND_NEAR, step_hz10(), false);
     find.row = true;
 }
@@ -474,8 +484,11 @@ static void hold(void)
         here_frequency = centre;
         here_dbm = dbm_of(spectrum.level[here], centre);
     }
+    held_margin = spectrum.margin;
     if (state != LISTENING) { // listening there already: it goes on as it is
-        spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
+        held_margin =
+            MIN(held_margin, MARGIN_START); // put high to see it all: what is asked for here is to hear this one
+        spectrum_listen_start(&listen, spectrum_floor(&spectrum) + held_margin);
         listen.confirmed = true; // the user says so
         listen_tune();
     }
@@ -560,9 +573,13 @@ static uint32_t find_result(void)
             spectrum.level[apart / step_hz10()] = (uint8_t)(find.sums[i] / find.weight);
         }
     }
-    peak = spectrum_peak(find.sums, find.count, find.weight);
-    if ((find.good < FIND_GOOD) || (peak < 0)) {
+    if (find.good < FIND_GOOD) {
         return 0;
+    }
+    peak = spectrum_middle(find.sums, find.count, find.weight, spectrum_floor(&spectrum));
+    find.sure = (peak >= 0);
+    if (!find.sure) { // no two sides: of its top
+        peak = spectrum_peak(find.sums, find.count, find.weight);
     }
     return find.first + (((uint32_t)peak * find.step) / 16U);
 }
@@ -589,6 +606,35 @@ static void find_around(const uint8_t *levels)
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[best], here_frequency);
     find_start(here_frequency, FIND_SIDE, find_step(), is_close(spectrum.level[best]));
+}
+
+static bool is_off_middle(uint32_t frequency)
+{
+    uint32_t middle = find.first + ((uint32_t)find.side * find.step);
+
+    return ((frequency > middle) ? (frequency - middle) : (middle - frequency)) > ((FIND_OFF * find.step) / 2U);
+}
+
+static bool find_sure_moved(uint32_t frequency)
+{
+    uint32_t apart = (frequency > here_frequency) ? (frequency - here_frequency) : (here_frequency - frequency);
+    uint32_t channel = channel_near(frequency);
+    bool again = (channel == moved_to);
+
+    moved_to = (find.sure && (apart > MOVED)) ? channel : 0;
+    return again && (moved_to != 0);
+}
+
+// Its sides are farther out than the points: one of the outer ones not well under the top
+static bool is_wide(void)
+{
+    int best = 0;
+
+    for (int i = 0; i < find.count; i++) {
+        best = MAX(best, (int)find.sums[i]);
+    }
+    best -= 8 * find.weight;
+    return (find.sums[0] > best) || (find.sums[find.count - 1] > best);
 }
 
 static void find_tick(void)
@@ -624,17 +670,20 @@ static void find_tick(void)
         find_sweep(-find.direction);
         return;
     }
-    if (find.good < FIND_GOOD) {
-        if (find.weak) { // too weak without the LNA: with it
-            find_start(find.first + ((uint32_t)find.side * find.step), find.side, find.step, false);
-            return;
-        }
-    } else if (spectrum_peak_cut(find.sums, find.count, find.weight) &&
-               (((uint32_t)find.side * find.step * 2U) <= FIND_WIDEST)) {
-        find_start(find_result(), find.side, find.step * 2U, find.weak);
+    if ((find.good < FIND_GOOD) && find.weak) { // too weak without the LNA: with it
+        find_start(find.first + ((uint32_t)find.side * find.step), find.side, find.step, false);
         return;
     }
     frequency = find_result();
+    if ((frequency != 0) && !find.sure && is_wide() && (((uint32_t)find.side * find.step * 2U) <= FIND_WIDEST)) {
+        find_start(frequency, find.side, find.step * 2U, find.weak);
+        return;
+    }
+    if ((state == FINDING) && (frequency != 0) && (find_tries < FIND_TRIES) && is_off_middle(frequency)) {
+        find_tries++; // one of its sides half seen: around it
+        find_start(channel_near(frequency), find.side, find.step, find.weak);
+        return;
+    }
     if (state == FINDING) {
         if (frequency == 0) {
             find_next();
@@ -642,15 +691,17 @@ static void find_tick(void)
         }
         here_frequency = channel_near(frequency);
         here = point_near(here_frequency);
+        moved_to = 0;
         spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
         state = CHECKING;
         listen_tune();
         return;
     }
-    if ((frequency != 0) &&
-        (((frequency > here_frequency) ? (frequency - here_frequency) : (here_frequency - frequency)) > MOVED)) {
+    // Somewhere else twice, the same place: not a reading's error
+    if ((frequency != 0) && find_sure_moved(frequency)) {
         here_frequency = channel_near(frequency);
         here = point_near(here_frequency);
+        moved_to = 0;
     }
     listen_again();
 }
@@ -802,8 +853,10 @@ static int stepped(int value, int direction, int count)
 
 static void change_margin(int direction)
 {
-    spectrum.margin = (uint8_t)CLAMP((int)spectrum.margin + direction, MARGIN_MIN, MARGIN_MAX);
-    listen.threshold = (uint8_t)spectrum_threshold(&spectrum); // where it listens now, too
+    uint8_t *margin = (state == HELD) ? &held_margin : &spectrum.margin;
+
+    *margin = (uint8_t)CLAMP((int)*margin + direction, MARGIN_MIN, MARGIN_MAX);
+    listen.threshold = (uint8_t)MIN(spectrum_floor(&spectrum) + *margin, UINT8_MAX); // where it listens now, too
 }
 
 static void change_mode(void)
@@ -912,7 +965,7 @@ static bool key_press(const ui_event_t *ev)
     switch (ev->key) {
         case UI_KEY_UP:
         case UI_KEY_DOWN:
-            change_margin((ev->key == UI_KEY_UP) ? 1 : -1);
+            change_margin(((ev->key == UI_KEY_UP) ? 1 : -1) * ((ev->type == UI_EVENT_KEY_REPEAT) ? MARGIN_HELD : 1));
             return true;
         case UI_KEY_LEFT:
         case UI_KEY_RIGHT:
@@ -964,7 +1017,7 @@ static bool held_handle(const ui_event_t *ev)
     }
     if (((ev->type == UI_EVENT_KEY_PRESS) || (ev->type == UI_EVENT_KEY_REPEAT)) &&
         ((ev->key == UI_KEY_UP) || (ev->key == UI_KEY_DOWN))) {
-        change_margin((ev->key == UI_KEY_UP) ? 1 : -1);
+        change_margin(((ev->key == UI_KEY_UP) ? 1 : -1) * ((ev->type == UI_EVENT_KEY_REPEAT) ? MARGIN_HELD : 1));
         return true;
     }
     return ev->type == UI_EVENT_DATA;
@@ -1095,7 +1148,10 @@ static bool handle(const ui_event_t *ev)
 #define GROUND            0x020A1E
 #define THRESHOLD_LINE    0xFFB43C
 #define SIGNAL_LINE       0x5AF08C
-#define SHADES_PER_COLOUR 4 // finer than the waterfall keeps them, for the glow
+#define LINES             0x1C3A5E
+#define NUMBERS           0x6E8CB4
+#define SIGNAL_DB         10 // over the noise: drawn as a signal
+#define SHADES_PER_COLOUR 4  // finer than the waterfall keeps them, for the glow
 #define SHADES            (((SPECTRUM_COLOURS - 1) * SHADES_PER_COLOUR) + 1)
 static uint16_t colours[SHADES];
 
@@ -1132,28 +1188,28 @@ static void colours_make(void)
     }
 }
 
-static int plot_span = PLOT_SPAN; // draw_plot()
-
-static void plot_scale(void)
-{
-    int top = spectrum_threshold(&spectrum);
-
-    for (int i = 0; i < points(); i++) {
-        top = MAX(top, (int)spectrum.level[i]);
-    }
-    plot_span = MAX(PLOT_SPAN, top + PLOT_HEAD - (spectrum_floor(&spectrum) - PLOT_UNDER));
-}
-
 static int32_t height_of(int level)
 {
     int over = level - (spectrum_floor(&spectrum) - PLOT_UNDER);
 
-    return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / plot_span, 1, PLOT_BOT - PLOT_TOP);
+    return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / PLOT_SPAN, 1, PLOT_BOT - PLOT_TOP);
 }
 
 static int32_t beside(int point, int32_t h) // the height of a point; none read: h
 {
     return ((point >= 0) && (point < points()) && (spectrum.level[point] != 0)) ? height_of(spectrum.level[point]) : h;
+}
+
+// dB over the noise, as the threshold is
+static void draw_numbers(void)
+{
+    char buffer[LABEL_SIZE];
+
+    for (int db = 2 * PLOT_LINES; db < PLOT_SPAN; db += 2 * PLOT_LINES) {
+        snprintf(buffer, sizeof(buffer), "%d", db);
+        font_draw_text(WIDGET_SAFE + 2, PLOT_BOT - height_of(spectrum_floor(&spectrum) + db) + 1, buffer,
+                       &font_roboto12, FONT_ALIGN_LEFT, paint_rgb(NUMBERS));
+    }
 }
 
 static void draw_plot(void)
@@ -1163,12 +1219,16 @@ static void draw_plot(void)
     int32_t middle = WIDGET_SAFE + ((points() / 2) * w) + (w / 2);
     int threshold = spectrum_threshold(&spectrum);
     uint8_t heights[PLOT_W] = {0};
+    char buffer[LABEL_SIZE];
 
     if (!fb_window_rows(PLOT_TOP - 6, SCALE_Y)) {
         return;
     }
-    plot_scale();
     paint_fill(WIDGET_SAFE, PLOT_TOP, PLOT_W, PLOT_BOT - PLOT_TOP, ground, FB_ALPHA_OPAQUE);
+    for (int db = PLOT_LINES; (threshold != 0) && (db < PLOT_SPAN); db += PLOT_LINES) {
+        paint_fill(WIDGET_SAFE, PLOT_BOT - height_of(spectrum_floor(&spectrum) + db), PLOT_W, 1, paint_rgb(LINES),
+                   FB_ALPHA_OPAQUE);
+    }
     for (int i = 0; (threshold != 0) && (i < points()); i++) {
         int level = spectrum.level[i];
 
@@ -1183,7 +1243,7 @@ static void draw_plot(void)
 
                 heights[(i * w) + px] = (uint8_t)MAX(heights[(i * w) + px], y);
             }
-            if (level >= threshold) {
+            if (level >= (spectrum_floor(&spectrum) + SIGNAL_DB)) { // whatever the threshold is
                 glow(heights, i * (int)w, (int)w, (int)h);
             }
         }
@@ -1192,7 +1252,7 @@ static void draw_plot(void)
         int32_t h = heights[x];
 
         if (h > 0) { // its colour: the level that high has in the waterfall
-            int level = spectrum_floor(&spectrum) - PLOT_UNDER + ((h * plot_span) / (PLOT_BOT - PLOT_TOP));
+            int level = spectrum_floor(&spectrum) - PLOT_UNDER + ((h * PLOT_SPAN) / (PLOT_BOT - PLOT_TOP));
             int shade = (spectrum_colour(&spectrum, level) + 2) * SHADES_PER_COLOUR;
             uint16_t colour = colours[CLAMP(shade, 0, SHADES - 1)];
 
@@ -1211,9 +1271,13 @@ static void draw_plot(void)
     if (threshold != 0) {
         int32_t y = PLOT_BOT - height_of(threshold);
 
+        draw_numbers();
         for (int32_t x = WIDGET_SAFE; x < (WIDGET_SAFE + PLOT_W); x += 6) {
             paint_fill(x, y, 3, 1, paint_rgb(THRESHOLD_LINE), FB_ALPHA_OPAQUE);
         }
+        snprintf(buffer, sizeof(buffer), "+%u", (unsigned)spectrum.margin);
+        font_draw_text(WIDGET_SAFE + PLOT_W - 2, (y > (PLOT_TOP + NUMBER_H)) ? (y - NUMBER_H) : (y + 1), buffer,
+                       &font_roboto12, FONT_ALIGN_RIGHT, paint_rgb(THRESHOLD_LINE));
     }
     // The centre frequency: a line and a mark over it; the signal listened to or marked: a green line
     paint_fill(middle, PLOT_TOP, 1, PLOT_BOT - PLOT_TOP, paint_rgb(0xFFFFFF), 8);

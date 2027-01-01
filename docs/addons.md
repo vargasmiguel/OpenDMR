@@ -17,7 +17,7 @@ Con imágenes, paso a paso: [manual](manual-complementos/README.md), también [e
 | TETRA | `tetra` | 30,1 KB | 59,0 KB | Al poner un canal o VFO en TETRA |
 | ACARS | `acars` | 10,3 KB | 17,9 KB | Complementos |
 | Copiar frecuencia | `freqcopy` | 3,7 KB | 3,8 KB | Complementos |
-| Espectro | `spectrum` | 14,6 KB | 14,9 KB | Complementos |
+| Espectro | `spectrum` | 14,6 KB | 14,8 KB | Complementos |
 | APRS con QR | `aprsqr` | 6,6 KB | 7,8 KB | Página de una estación APRS, y la propia en GPS |
 | Hotspot | `hotspot` | 13,0 KB | 18,8 KB | Al conectar MMDVM o BlueDV por el cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 a 6 KB | 4 a 6 KB | Complementos |
@@ -58,13 +58,13 @@ SSTV envía la imagen recibida que se está viendo, o una cargada desde la pági
 Arriba, el nivel de cada frecuencia alrededor del centro; debajo, la cascada, una fila por pasada. Solo recibe. **Todavía no se ha probado en una radio.**
 
 - **Perilla:** mueve el centro (con una tecla lateral sostenida, de a un punto). Los **números** escriben una frecuencia.
-- **◀ ▶:** ancho, de 275 kHz a 2,75 MHz. **▲ ▼:** umbral, de 4 a 60 dB sobre el ruido.
+- **◀ ▶:** ancho, de 275 kHz a 2,75 MHz. **▲ ▼:** umbral, de 4 a 100 dB sobre el ruido; sostenida, de a 5. En lo más alto nada abre y se ve todo el espectro: al bajar la línea hasta la cresta de una señal, abre esa. La gráfica tiene la misma escala, en dB sobre el ruido, y ni ella ni los colores cambian con el umbral.
 - **#:** cambia entre **Escucha auto** (termina la pasada, elige la señal más fuerte, la confirma con tres pasadas cortas a su alrededor, abre el audio y sigue al terminar la espera) y **Solo marcar**.
 - **\*:** salta esa frecuencia hasta apagar la radio; sostenida, para siempre. Es la misma lista del scan de VFO.
 - **PTT:** no transmite. Abre **Solo escucha**, una ventana que se queda en esa frecuencia. Otra vez PTT, o volver, y sigue el barrido.
 - **0:** pausa. **Tecla de menú:** opciones.
 
-La radio tiene un solo receptor: mide una frecuencia a la vez (110 puntos en 1,1 s) y mientras barre no hay audio. Mientras escucha, la cascada sigue con el nivel de esa frecuencia y deja el resto como se midió por última vez; la opción **Repaso** repite cada tantos segundos las tres pasadas cortas (**Pico**, corta el audio un tercio de segundo; de fábrica, cada 5 s) o mide el ancho completo (**Todo**, más de medio segundo). Entre que empieza una transmisión y se abre el audio pasan de 1 a 3 segundos. El difuminado a los lados de una señal es solo dibujo: no cuenta para el umbral. Un transmisor muy cercano entra con fuerza en varios puntos seguidos: las pasadas cortas se hacen entonces sin el amplificador de entrada, subiendo y bajando, y se toma el centro de la parte alta. Se oyen FM y, en banda aérea, AM. `src/services/spectrum.c` tiene el ruido, el umbral y la cascada, sin radio ni pantalla (`tools/spectrum/test_spectrum.c` lo prueba en el computador); `src/app/spectrum_screen.c`, la pantalla y el receptor.
+La radio tiene un solo receptor: mide una frecuencia a la vez (110 puntos en 1,1 s) y mientras barre no hay audio. Mientras escucha, la cascada sigue con el nivel de esa frecuencia y deja el resto como se midió por última vez; la opción **Repaso** repite cada tantos segundos las tres pasadas cortas (**Pico**, corta el audio un tercio de segundo; de fábrica, cada 5 s) o mide el ancho completo (**Todo**, más de medio segundo). Entre que empieza una transmisión y se abre el audio pasan de 1 a 4 segundos. El difuminado a los lados de una señal es solo dibujo: no cuenta para el umbral. Un transmisor muy cercano entra con fuerza en varios puntos seguidos: las pasadas cortas se hacen entonces sin el amplificador de entrada, subiendo y bajando. El centro se calcula por los dos lados de la señal, que en FM caen igual, y no por la parte alta, que es plana. Se oyen FM y, en banda aérea, AM. `src/services/spectrum.c` tiene el ruido, el umbral y la cascada, sin radio ni pantalla (`tools/spectrum/test_spectrum.c` lo prueba en el computador); `src/app/spectrum_screen.c`, la pantalla y el receptor.
 
 ## Cómo funciona
 
