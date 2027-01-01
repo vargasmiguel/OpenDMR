@@ -37,13 +37,17 @@
 #include <string.h>
 #include "spectrum.h"
 
-#define FLOOR_WEIGHT 4
-#define FLOOR_JUMP   10 // dB
-#define TOP_DB       3  // points this close to the strongest are its top
-#define SIDE_POINTS  4  // is_side_of_skipped()
-#define SIDE_DB      15
-#define PEAK_DB      6 // spectrum_peak(): the points this far under the strongest and up
-#define COLOUR_UNDER 2 // dB under the floor: the darkest colour
+#define FLOOR_WEIGHT    4
+#define FLOOR_JUMP      10 // dB
+#define TOP_DB          3  // points this close to the strongest are its top
+#define TOP_POINTS      8
+#define SIDE_POINTS     4 // is_side_of_skipped()
+#define SIDE_DB         15
+#define SIDE_SHADE_FROM 8 // paint_row(): dB under a neighbour ...
+#define SIDE_SHADE_DB   4 // ... a colour less each
+#define SIDE_DARKEST    3
+#define PEAK_DB         6 // spectrum_peak(): the points this far under the strongest and up
+#define COLOUR_UNDER    2 // dB under the floor: the darkest colour
 #define COLOUR_SPAN                                                                                                    \
     28 // dB from there to the brightest: a signal at the usual threshold is cyan, 26 dB over the noise gold
 #define VERIFY_READS 4   // readings on the signal before it is believed ...
@@ -190,17 +194,20 @@ int spectrum_find(const spectrum_t *s, int first, int last)
     return best;
 }
 
+static bool near_top(const spectrum_t *s, int point, int level)
+{
+    return (level_at(s, point) != 0) && ((level_at(s, point) + TOP_DB) > level);
+}
+
 int spectrum_centre(const spectrum_t *s, int point)
 {
     int level = level_at(s, point);
     int first = point;
     int last = point;
 
-    while ((first > 0) && ((level_at(s, first - 1) + TOP_DB) > level)) {
-        first--;
-    }
-    while ((last < (s->count - 1)) && ((level_at(s, last + 1) + TOP_DB) > level)) {
-        last++;
+    for (int i = 1; i <= TOP_POINTS; i++) { // a point of them read low (its modulation) doesn't end it
+        first = (near_top(s, point - i, level) && ((first - (point - i)) <= 2)) ? (point - i) : first;
+        last = (near_top(s, point + i, level) && (((point + i) - last) <= 2)) ? (point + i) : last;
     }
     return (first + last) / 2;
 }
@@ -240,6 +247,27 @@ static void follow_floor(spectrum_t *s)
     }
 }
 
+// The levels into the newest row. The sides of a much stronger point in a darker colour than their level has: a
+// transmitter close by is over the brightest on all of them, and its middle would not be seen
+static void paint_row(spectrum_t *s)
+{
+    for (int i = 0; i < s->count; i++) {
+        int colour = spectrum_colour(s, s->level[i]);
+        int over = 0;
+
+        for (int side = -SIDE_POINTS; side <= SIDE_POINTS; side++) {
+            int apart = level_at(s, i + side) - s->level[i];
+
+            over = (apart > over) ? apart : over;
+        }
+        if ((over > SIDE_SHADE_FROM) && (colour > SIDE_DARKEST)) {
+            colour -= (over - SIDE_SHADE_FROM) / SIDE_SHADE_DB;
+            colour = (colour < SIDE_DARKEST) ? SIDE_DARKEST : colour;
+        }
+        row_set(s->rows[s->head], i, (uint8_t)colour);
+    }
+}
+
 int spectrum_pass(spectrum_t *s)
 {
     uint8_t over[sizeof(s->over)] = {0};
@@ -263,9 +291,7 @@ int spectrum_pass(spectrum_t *s)
     memcpy(s->over, over, sizeof(over));
 
     s->head = (uint8_t)((s->head + 1) % SPECTRUM_ROWS);
-    for (int i = 0; i < s->count; i++) {
-        row_set(s->rows[s->head], i, (uint8_t)spectrum_colour(s, s->level[i]));
-    }
+    paint_row(s);
     s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
     return best;
 }
@@ -301,6 +327,17 @@ int32_t spectrum_peak(const uint16_t *sums, int count, int passes)
     return ((moment * 16) + (weight / 2)) / weight;
 }
 
+bool spectrum_peak_cut(const uint16_t *sums, int count, int passes)
+{
+    int best = 0;
+
+    for (int i = 0; i < count; i++) {
+        best = (sums[i] > best) ? sums[i] : best;
+    }
+    best -= PEAK_DB * passes;
+    return (sums[0] > best) || (sums[count - 1] > best);
+}
+
 // Catmull-Rom, held between the two it joins
 int spectrum_curve(int a, int b, int c, int d, int at, int of)
 {
@@ -329,11 +366,8 @@ void spectrum_hold(spectrum_t *s, int point)
 
 void spectrum_hold_row(spectrum_t *s, int level)
 {
-    uint8_t *row;
-
     s->head = (uint8_t)((s->head + 1) % SPECTRUM_ROWS);
     s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
-    row = s->rows[s->head];
     for (int i = -SPECTRUM_LOOK; i <= SPECTRUM_LOOK; i++) {
         int point = s->held + i;
         int there = level - s->shape[i + SPECTRUM_LOOK];
@@ -346,9 +380,7 @@ void spectrum_hold_row(spectrum_t *s, int level)
         }
         s->level[point] = (uint8_t)((there < 1) ? 1 : ((there > UINT8_MAX) ? UINT8_MAX : there));
     }
-    for (int i = 0; i < s->count; i++) {
-        row_set(row, i, (uint8_t)spectrum_colour(s, s->level[i]));
-    }
+    paint_row(s);
 }
 
 int spectrum_colour(const spectrum_t *s, int level)

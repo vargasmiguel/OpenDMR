@@ -81,7 +81,7 @@
 #define AIRBAND_TO      13700000 // AM under it
 #define FLAG4_WIDE      0x02
 #define MARGIN_MIN      4
-#define MARGIN_MAX      30
+#define MARGIN_MAX      60
 #define LABEL_SIZE      24
 #define NO_HANG         UINT32_MAX // held: it stays, heard or not
 
@@ -102,7 +102,8 @@
 #define FALL_ROW   2
 #define FALL_BOT   (FALL_TOP + (SPECTRUM_ROWS * FALL_ROW))
 #define PLOT_UNDER 4  // dB under the floor at the foot of the plot
-#define PLOT_SPAN  60 // dB over its height
+#define PLOT_SPAN  60 // dB over its height at least; more for a stronger signal or a higher threshold
+#define PLOT_HEAD  6  // dB over those
 #define PLOT_W     (SPECTRUM_POINTS * 2)
 _Static_assert(FALL_BOT <= WIDGET_HINT_BAR_TOP, "the waterfall over the hint bar");
 
@@ -152,8 +153,11 @@ static const struct {
 #define FIND_GOOD   2 // passes with it over the threshold
 #define FIND_MS     10
 #define FIND_TICK   30
-#define FINEST      250 // 10 Hz
-#define MOVED       250 // 10 Hz: the peak is somewhere else, not a reading's error
+#define FIND_WIDEST 6000 // 10 Hz to each side: a top wider than the points is looked at farther apart
+#define CLOSE_DB    50   // over the noise: a transmitter close by, looked at without the LNA
+#define WEAK_MARGIN 6    // its threshold then
+#define FINEST      250  // 10 Hz
+#define MOVED       250  // 10 Hz: the peak is somewhere else, not a reading's error
 static const uint16_t HANGS_MS[] = {500, 1000, 2000, 3000, 5000, 10000};
 #define COUNT_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -193,6 +197,10 @@ static struct {
     uint8_t count;
     uint8_t passes;
     uint8_t good;
+    uint8_t weight; // of the passes
+    int8_t side;
+    int8_t direction;
+    bool weak;            // without the LNA
     bool row;             // first a pass of the row's own points around it
 } find;                   // finding, refining
 static bool reopen;       // listening, back from a measurement: the audio on again
@@ -303,7 +311,7 @@ static const codeplug_channel_t *radio_channel(void)
     return ((state == CHECKING) || (state == LISTENING) || (state == HELD)) ? &listen_ch : &sweep_ch;
 }
 
-static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_t reading_ms)
+static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_t reading_ms, int direction, bool weak)
 {
     radio_sweep_t sweep = {
         .first = first,
@@ -311,7 +319,8 @@ static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_
         .count = (uint32_t)count,
         .bins = (uint16_t)count,
         .settle_ms = reading_ms,
-        .direction = 1,
+        .direction = (int8_t)direction,
+        .without_lna = weak,
     };
 
     radio_monitor(NULL);
@@ -323,7 +332,7 @@ static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_
 
 static void sweep_start(int from, uint8_t reading_ms)
 {
-    sweep_row(first_of(centre), step_hz10(), points(), from, reading_ms);
+    sweep_row(first_of(centre), step_hz10(), points(), from, reading_ms, 1, false);
     swept_from = from;
     swept_passes = passes;
     ui_timer_start(SWEEP_TICK_MS);
@@ -396,14 +405,27 @@ static void listen_tune(void)
 }
 
 // The short passes around a frequency
-static void find_start(uint32_t middle, int side, uint32_t step)
+static void find_sweep(int direction)
+{
+    find.direction = (int8_t)direction;
+    sweep_row(find.first, find.step, find.count, (direction > 0) ? 0 : (find.count - 1), FIND_MS, direction, find.weak);
+    ui_timer_start(FIND_TICK);
+}
+
+static void find_start(uint32_t middle, int side, uint32_t step, bool weak)
 {
     memset(&find, 0, sizeof(find));
     find.step = step;
     find.first = middle - ((uint32_t)side * step);
     find.count = (uint8_t)((2 * side) + 1);
-    sweep_row(find.first, step, find.count, 0, FIND_MS);
-    ui_timer_start(FIND_TICK);
+    find.side = (int8_t)side;
+    find.weak = weak;
+    find_sweep(1);
+}
+
+static bool is_close(int level) // a transmitter close by
+{
+    return level >= (spectrum_floor(&spectrum) + CLOSE_DB);
 }
 
 static uint32_t find_step(void)
@@ -421,11 +443,11 @@ static void find_strongest(void)
         sweep_on(0);
         return;
     }
-    here = point;
+    here = spectrum_centre(&spectrum, point);
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[point], here_frequency);
     state = FINDING;
-    find_start(here_frequency, FIND_NEAR, step_hz10());
+    find_start(here_frequency, FIND_NEAR, step_hz10(), false);
     find.row = true;
 }
 
@@ -532,13 +554,13 @@ static uint32_t find_result(void)
     int32_t peak;
     uint32_t apart;
 
-    for (int i = 0; i < find.count; i++) { // what they read of the row's points, into it
+    for (int i = 0; !find.weak && (i < find.count); i++) { // what they read of the row's points, into it
         apart = find.first + ((uint32_t)i * find.step) - first_of(centre);
         if (((apart % step_hz10()) == 0) && ((apart / step_hz10()) < (uint32_t)points()) && (find.sums[i] != 0)) {
-            spectrum.level[apart / step_hz10()] = (uint8_t)(find.sums[i] / find.passes);
+            spectrum.level[apart / step_hz10()] = (uint8_t)(find.sums[i] / find.weight);
         }
     }
-    peak = spectrum_peak(find.sums, find.count, find.passes);
+    peak = spectrum_peak(find.sums, find.count, find.weight);
     if ((find.good < FIND_GOOD) || (peak < 0)) {
         return 0;
     }
@@ -566,13 +588,16 @@ static void find_around(const uint8_t *levels)
     here = spectrum_centre(&spectrum, best);
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[best], here_frequency);
-    find_start(here_frequency, FIND_SIDE, find_step());
+    find_start(here_frequency, FIND_SIDE, find_step(), is_close(spectrum.level[best]));
 }
 
 static void find_tick(void)
 {
     uint8_t levels[(2 * FIND_SIDE) + 1];
     uint32_t done = radio_sweep_read(levels, find.count);
+    // Up, down, up: a reading has a little of the point before it, so the way down counts as both ways up
+    int weight = (find.direction < 0) ? 2 : 1;
+    int threshold = find.weak ? (spectrum_floor(&spectrum) + WEAK_MARGIN) : spectrum_threshold(&spectrum);
     bool good = false;
     uint32_t frequency;
 
@@ -589,13 +614,24 @@ static void find_tick(void)
         uint32_t at = find.first + ((uint32_t)i * find.step);
 
         if (!spectrum_is_skipped(&spectrum, point_near(at)) && codeplug_frequency_is_valid(at)) {
-            find.sums[i] = (uint16_t)(find.sums[i] + levels[i]);
-            good = good || (levels[i] >= spectrum_threshold(&spectrum));
+            find.sums[i] = (uint16_t)(find.sums[i] + (weight * levels[i]));
+            good = good || (levels[i] >= threshold);
         }
     }
+    find.weight = (uint8_t)(find.weight + weight);
     find.good = (uint8_t)(find.good + (good ? 1 : 0));
     if (++find.passes < FIND_PASSES) {
-        ui_timer_start(FIND_TICK);
+        find_sweep(-find.direction);
+        return;
+    }
+    if (find.good < FIND_GOOD) {
+        if (find.weak) { // too weak without the LNA: with it
+            find_start(find.first + ((uint32_t)find.side * find.step), find.side, find.step, false);
+            return;
+        }
+    } else if (spectrum_peak_cut(find.sums, find.count, find.weight) &&
+               (((uint32_t)find.side * find.step * 2U) <= FIND_WIDEST)) {
+        find_start(find_result(), find.side, find.step * 2U, find.weak);
         return;
     }
     frequency = find_result();
@@ -697,7 +733,7 @@ static bool listen_tick(uint32_t now)
                 sweep_start(0, PEEK_MS);
             } else {
                 state = REFINING;
-                find_start(here_frequency, REFINE_SIDE, 2U * find_step());
+                find_start(here_frequency, REFINE_SIDE, 2U * find_step(), is_close(level));
             }
             return true;
         }
@@ -1096,11 +1132,23 @@ static void colours_make(void)
     }
 }
 
+static int plot_span = PLOT_SPAN; // draw_plot()
+
+static void plot_scale(void)
+{
+    int top = spectrum_threshold(&spectrum);
+
+    for (int i = 0; i < points(); i++) {
+        top = MAX(top, (int)spectrum.level[i]);
+    }
+    plot_span = MAX(PLOT_SPAN, top + PLOT_HEAD - (spectrum_floor(&spectrum) - PLOT_UNDER));
+}
+
 static int32_t height_of(int level)
 {
     int over = level - (spectrum_floor(&spectrum) - PLOT_UNDER);
 
-    return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / PLOT_SPAN, 1, PLOT_BOT - PLOT_TOP);
+    return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / plot_span, 1, PLOT_BOT - PLOT_TOP);
 }
 
 static int32_t beside(int point, int32_t h) // the height of a point; none read: h
@@ -1119,6 +1167,7 @@ static void draw_plot(void)
     if (!fb_window_rows(PLOT_TOP - 6, SCALE_Y)) {
         return;
     }
+    plot_scale();
     paint_fill(WIDGET_SAFE, PLOT_TOP, PLOT_W, PLOT_BOT - PLOT_TOP, ground, FB_ALPHA_OPAQUE);
     for (int i = 0; (threshold != 0) && (i < points()); i++) {
         int level = spectrum.level[i];
@@ -1126,9 +1175,11 @@ static void draw_plot(void)
         if (level != 0) {
             int32_t h = height_of(level);
 
-            for (int px = 0; px < w; px++) { // a curve from point to point
-                int y = spectrum_curve((int)beside(i - 1, h), (int)h, (int)beside(i + 1, h), (int)beside(i + 2, h), px,
-                                       (int)w);
+            for (int px = 0; px < w; px++) {    // a curve through the middles of the points
+                int at = (2 * px) + 1 - (int)w; // from this one's, in halves of a pixel
+                int k = (at < 0) ? (i - 1) : i;
+                int y = spectrum_curve((int)beside(k - 1, h), (int)beside(k, h), (int)beside(k + 1, h),
+                                       (int)beside(k + 2, h), (at < 0) ? (at + (2 * (int)w)) : at, 2 * (int)w);
 
                 heights[(i * w) + px] = (uint8_t)MAX(heights[(i * w) + px], y);
             }
@@ -1141,7 +1192,7 @@ static void draw_plot(void)
         int32_t h = heights[x];
 
         if (h > 0) { // its colour: the level that high has in the waterfall
-            int level = spectrum_floor(&spectrum) - PLOT_UNDER + ((h * PLOT_SPAN) / (PLOT_BOT - PLOT_TOP));
+            int level = spectrum_floor(&spectrum) - PLOT_UNDER + ((h * plot_span) / (PLOT_BOT - PLOT_TOP));
             int shade = (spectrum_colour(&spectrum, level) + 2) * SHADES_PER_COLOUR;
             uint16_t colour = colours[CLAMP(shade, 0, SHADES - 1)];
 

@@ -17,7 +17,7 @@ With pictures, step by step: [manual](manual-complementos/README.en.md), also [a
 | TETRA | `tetra` | 30.1 KB | 59.0 KB | When a channel or VFO is set to TETRA |
 | ACARS | `acars` | 10.3 KB | 17.9 KB | Add-ons |
 | Frequency copy | `freqcopy` | 3.7 KB | 3.8 KB | Add-ons |
-| Spectrum | `spectrum` | 14.2 KB | 14.4 KB | Add-ons |
+| Spectrum | `spectrum` | 14.6 KB | 14.9 KB | Add-ons |
 | APRS QR | `aprsqr` | 6.6 KB | 7.8 KB | Page of an APRS station, and your own in GPS |
 | Hotspot | `hotspot` | 13.0 KB | 18.8 KB | When MMDVM or BlueDV connect over the cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 to 6 KB | 4 to 6 KB | Add-ons |
@@ -58,13 +58,13 @@ SSTV sends the received picture on screen, or one loaded from the **SSTV** page 
 Above, the level of each frequency around the centre; below, the waterfall, a row a pass. Receive only. **Not tested on a radio yet.**
 
 - **Knob:** moves the centre (a point at a time with a side button held). The **digits** type a frequency.
-- **◀ ▶:** span, 275 kHz to 2.75 MHz. **▲ ▼:** threshold, 4 to 30 dB over the noise.
+- **◀ ▶:** span, 275 kHz to 2.75 MHz. **▲ ▼:** threshold, 4 to 60 dB over the noise.
 - **#:** changes between **Tune and listen** (it ends the pass, takes the strongest signal, confirms it with three short passes around it, opens the audio and goes on after the hang time) and **Mark only**.
 - **\*:** skips that frequency until the radio is switched off; held, for good. It is the VFO scan's list.
 - **PTT:** never transmits. It opens **Listen only**, a page that stays on that frequency. The PTT again, or back, and the sweep goes on.
 - **0:** pause. **Menu key:** options.
 
-The radio has one receiver: it measures a frequency at a time (110 points in 1.1 s), with no audio while it sweeps. While it listens, the waterfall goes on with the level of that frequency and leaves the rest as last measured; the option **Recheck** does the three short passes again every few seconds (**Peak**, the audio cut for a third of a second; 5 s as shipped) or measures the whole span (**All**, over half a second). From the start of a transmission to its audio: 1 to 3 seconds. The glow to the sides of a signal is only drawn: the threshold doesn't see it. FM is heard, and AM on the air band. `src/services/spectrum.c` has the noise, the threshold and the waterfall, without radio or screen (`tools/spectrum/test_spectrum.c` tests it on the computer); `src/app/spectrum_screen.c`, the screen and the receiver.
+The radio has one receiver: it measures a frequency at a time (110 points in 1.1 s), with no audio while it sweeps. While it listens, the waterfall goes on with the level of that frequency and leaves the rest as last measured; the option **Recheck** does the three short passes again every few seconds (**Peak**, the audio cut for a third of a second; 5 s as shipped) or measures the whole span (**All**, over half a second). From the start of a transmission to its audio: 1 to 3 seconds. The glow to the sides of a signal is only drawn: the threshold doesn't see it. A transmitter close by is strong on several points in a row: the short passes are then done without the input amplifier, up and down, and the middle of the top is taken. FM is heard, and AM on the air band. `src/services/spectrum.c` has the noise, the threshold and the waterfall, without radio or screen (`tools/spectrum/test_spectrum.c` tests it on the computer); `src/app/spectrum_screen.c`, the screen and the receiver.
 
 ## How it works
 

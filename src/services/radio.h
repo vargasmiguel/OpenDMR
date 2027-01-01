@@ -219,6 +219,7 @@ typedef struct {
                // the sides of a stronger signal ahead (radio_sweep_is_side()) are not signals
     uint32_t near;    // with peak: a signal just looked at (0: none), its sides are not signals either
     int16_t near_dbm;
+    bool without_lna; // for a transmitter close by: as strong on the points beside it, its peak is not to be told
 } radio_sweep_t;
 
 // A reading db_under dB under a signal apart from it (10 Hz): only that signal's side (a transmitter a few metres away,

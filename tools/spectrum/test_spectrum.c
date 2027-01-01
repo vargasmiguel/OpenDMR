@@ -135,6 +135,25 @@ static void test_signals(void)
     CHECK(spectrum_find(&s, 0, s.count - 1) == 30);
     CHECK(spectrum_centre(&s, 30) == 31);
 
+    // A transmitter close by: the same reading on some points, one of them lower. Its middle, not the first
+    for (int i = 60; i <= 66; i++) {
+        s.level[i] = 150;
+    }
+    s.level[62] = 140;
+    s.level[0] = NOISE;
+    CHECK(spectrum_centre(&s, spectrum_find(&s, 60, 66)) == 63);
+    noise(NOISE);
+
+    // Its sides darker, so that the middle is seen
+    s.level[61] = s.level[65] = 90;
+    s.level[62] = s.level[64] = 117;
+    s.level[63] = 140;
+    (void)spectrum_pass(&s);
+    CHECK(spectrum_row_colour(&s, 0, 63) == (SPECTRUM_COLOURS - 1));
+    CHECK(spectrum_row_colour(&s, 0, 62) < spectrum_row_colour(&s, 0, 63));
+    CHECK(spectrum_row_colour(&s, 0, 61) < spectrum_row_colour(&s, 0, 62));
+    noise(NOISE);
+
     // On the row's ends
     s.level[0] = 100;
     CHECK(spectrum_find(&s, -5, 10) == 0);
@@ -222,7 +241,7 @@ static void test_hold(void)
     spectrum_hold(&s, 40);
     spectrum_hold_row(&s, 90); // the row moves on, the signal in gold, the rest as last swept
     CHECK(spectrum_row_colour(&s, 0, 40) == (SPECTRUM_COLOURS - 1));
-    CHECK(spectrum_row_colour(&s, 0, 41) == spectrum_colour(&s, 70));
+    CHECK((spectrum_row_colour(&s, 0, 41) < spectrum_colour(&s, 70)) && (spectrum_row_colour(&s, 0, 41) >= 3));
     CHECK(spectrum_row_colour(&s, 0, 50) == spectrum_row_colour(&s, 1, 50));
     CHECK(s.level[50] >= NOISE); // the plot keeps what was swept
     spectrum_hold_row(&s, 50);   // it stopped: the points beside it too
@@ -252,6 +271,8 @@ static void test_peak(void)
     CHECK((up > 40) && (up < 48));
     CHECK(spectrum_peak(TWO, 7, 3) > (5 * 16));
     CHECK(spectrum_peak(NONE, 5, 3) == -1);
+    CHECK(!spectrum_peak_cut(EVEN, 8, 3) && !spectrum_peak_cut(WIDE, 7, 3));
+    CHECK(spectrum_peak_cut(TWO, 7, 3)); // it may go on outside
 
     CHECK(spectrum_curve(0, 10, 30, 40, 0, 2) == 10);
     CHECK(spectrum_curve(0, 10, 20, 30, 1, 2) == 15);

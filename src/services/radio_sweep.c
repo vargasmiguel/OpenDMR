@@ -193,7 +193,7 @@ static void tune(uint32_t i)
     settle = pdMS_TO_TICKS(ask.s.settle_ms * ((jump > JUMP_POINTS) ? JUMP_SETTLE_TIMES : 1U));
     at = i;
     position = frequency;
-    lna(true, frequency);
+    lna(!ask.s.without_lna, frequency);
     trx_tune(frequency);
     tuned = xTaskGetTickCount();
 }
