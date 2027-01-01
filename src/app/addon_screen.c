@@ -396,6 +396,7 @@ static const struct {
 } NAMES[] = {
     {"satellites", TEXT_SATELLITE},
     {"freqcopy", TEXT_FREQ_COPY},
+    {"spectrum", TEXT_SPECTRUM},
     {"acars", TEXT_ACARS},
 };
 

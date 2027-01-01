@@ -17,6 +17,7 @@ With pictures, step by step: [manual](manual-complementos/README.en.md), also [a
 | TETRA | `tetra` | 30.1 KB | 59.0 KB | When a channel or VFO is set to TETRA |
 | ACARS | `acars` | 10.3 KB | 17.9 KB | Add-ons |
 | Frequency copy | `freqcopy` | 3.7 KB | 3.8 KB | Add-ons |
+| Spectrum | `spectrum` | 11.4 KB | 11.5 KB | Add-ons |
 | APRS QR | `aprsqr` | 6.6 KB | 7.8 KB | Page of an APRS station, and your own in GPS |
 | Hotspot | `hotspot` | 13.0 KB | 18.8 KB | When MMDVM or BlueDV connect over the cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 to 6 KB | 4 to 6 KB | Add-ons |
@@ -51,6 +52,19 @@ While an add-on is open:
 - If something comes on top (the CPS, the hotspot, a full-screen notice), it is unloaded; when you go back, it starts afresh.
 
 SSTV sends the received picture on screen, or one loaded from the **SSTV** page of the CPS, which also saves the received ones on the computer. From the command line: `python tools/sstv/sstv_slot.py put COM23 PD120 photo.jpg` (it needs `numpy`, `pillow` and `pyserial`). Received pictures use the data memory from 0x300000: about 14 fit in Robot 36 or 2 in PD120, and when it is full the oldest is replaced.
+
+## Spectrum
+
+Above, the level of each frequency around the centre; below, the waterfall, a row a pass. Receive only. **Not tested on a radio yet.**
+
+- **Knob:** moves the centre (a point at a time with a side button held). The **digits** type a frequency.
+- **◀ ▶:** span, 275 kHz to 2.75 MHz. **▲ ▼:** threshold, 4 to 30 dB over the noise.
+- **#:** changes between **Tune and listen** (it stops on a signal over the threshold, opens the audio and goes on after the hang time) and **Mark only**.
+- **\*:** skips that frequency until the radio is switched off; held, for good. It is the VFO scan's list.
+- **PTT:** never transmits. It opens **Listen only**, a page that stays on that frequency. The PTT again, or back, and the sweep goes on.
+- **0:** pause. **Menu key:** options.
+
+The radio has one receiver: it measures a frequency at a time (110 points in 1.1 s), with no audio while it sweeps. FM is heard, and AM on the air band. `src/services/spectrum.c` has the noise, the threshold and the waterfall, without radio or screen (`tools/spectrum/test_spectrum.c` tests it on the computer); `src/app/spectrum_screen.c`, the screen and the receiver.
 
 ## How it works
 

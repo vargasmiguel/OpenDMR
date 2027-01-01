@@ -131,6 +131,14 @@ def gps(p):
         p.line(*ends)
 
 
+def spectrum(p):
+    p.line(4, 18, 9, 18, 12, 14, 15, 18, 18, 18, 21, 4, 24, 18, 28, 18, 30, 11, 32, 18, 36, 18, width=2.2)
+    p.bar(4, 22, 36, 24)
+    for y, spans in ((27, ((6, 11), (19, 24), (29, 33))), (31, ((10, 13), (19, 24))), (35, ((6, 9), (19, 24), (29, 33)))):
+        for x0, x1 in spans:
+            p.bar(x0, y, x1, y + 2)
+
+
 def satellite(p):
     p.box(15, 13, 25, 27, 2)
     for x in (3, 27):
@@ -347,6 +355,7 @@ ADDON_ICONS = {
     'src/modules/icons/aprsqr.c': aprsqr,
     'src/modules/icons/hotspot.c': hotspot,
     'src/modules/icons/freqcopy.c': freqcopy,
+    'src/modules/icons/spectrum.c': spectrum,
     'addons/tetris/icon.c': tetris,
     'addons/snake/icon.c': snake,
     'addons/pacman/icon.c': pacman,

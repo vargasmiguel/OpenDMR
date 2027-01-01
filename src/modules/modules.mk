@@ -1,9 +1,12 @@
 # The native add-ons (docs/addons.md): <id>_SRCS besides modules/<id>.c, its name and version, and where it runs: area
 # (its own RAM, the receivers go on) or overlay (instead of the vocoder or another receiver)
-MODULES := freqcopy satellites aprsqr acars hotspot tetra sstv
+MODULES := freqcopy spectrum satellites aprsqr acars hotspot tetra sstv
 
 freqcopy_SRCS := app/freq_copy_screen.c
 freqcopy_NAME := Frequency copy
+spectrum_SRCS := app/spectrum_screen.c services/spectrum.c
+spectrum_NAME := Spectrum
+spectrum_VERSION := 0.1
 satellites_SRCS := app/satellite_screen.c services/satellite.c
 satellites_NAME := Satellites
 aprsqr_SRCS := app/aprs_station.c app/qr_screen.c services/qr.c

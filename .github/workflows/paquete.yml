@@ -4,10 +4,10 @@ name: Paquete con complementos
 
 on:
   push:
-    branches: [complementos]
+    branches: [complementos, espectro]  # espectro: versión de prueba, sin publicar
   workflow_dispatch:
 
-concurrency: paquete  # de a uno: el último en publicar es siempre el más nuevo
+concurrency: paquete-${{ github.ref_name }}  # de a uno: el último en publicar es siempre el más nuevo
 
 permissions:
   contents: write  # publicar la descarga en Releases
@@ -62,7 +62,15 @@ jobs:
       - name: Armar el paquete
         run: python3 tools/release/paquete.py --cps dist/cps-repo/opendmr-cps.html
 
+      - name: Guardar la versión de prueba
+        if: github.ref_name != 'complementos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba
+          path: dist/OpenDMR-Complementos.zip
+
       - name: Publicar la descarga
+        if: github.ref_name == 'complementos'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -82,6 +90,7 @@ jobs:
 
       # Los mismos archivos sueltos en la rama publicado, que se reemplaza entera: de ahí carga el CPS la última versión
       - name: Publicar los archivos para el CPS
+        if: github.ref_name == 'complementos'
         env:
           GH_TOKEN: ${{ github.token }}
           AUTOR: ${{ github.repository_owner }}

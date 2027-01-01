@@ -1,0 +1,1063 @@
+/*
+ * Copyright (C) 2026 Junqiang Shi, VA3BPF / BG8AM
+ *
+ * Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+ * following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+ *    disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the
+ *    following disclaimer in the documentation and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote
+ *    products derived from this software without specific prior written permission.
+ *
+ * 4. Use of this source code or binary releases for commercial purposes is strictly forbidden without the written
+ *    permission of the copyright holder. This includes, without limitation, incorporation in a commercial product or
+ *    incorporation into a product or project which allows commercial use.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/*
+ * OpenDMR, screen: the Spectrum add-on. Above, the level of each point around the centre frequency; below, the
+ * waterfall, a row a pass. The radio's own sweep measures them (radio_sweep_start(): 10 ms a point, no audio
+ * meanwhile), services/spectrum.c tells the signals from the noise, and this screen decides where the receiver is:
+ *
+ *   sweeping    the sweep runs on a receive only FM copy of the centre frequency (sweep_ch)
+ *   checking    a signal stood out ("tune and listen" only): the sweep stops, the receiver goes there (listen_ch), and
+ *               a few readings tell a transmission from a spark
+ *   listening   it is one: the squelch held open (radio_monitor()) while it is over the threshold, closed when it
+ *               stops; after the hang time without another the sweep goes on from the next point
+ *
+ *   held        the PTT: a page that only listens to that frequency (the one listened to, the last one marked, else the
+ *               centre), the audio opened by the same threshold; the PTT again or the back key: the sweep goes on
+ *
+ * "Mark only" never leaves the sweep by itself. The channel or VFO under this screen is not touched: the radio is on it
+ * again as soon as this one is left (ui_screen_t.channel). Receive only: the PTT never transmits here.
+ */
+
+#include <stdio.h>
+#include <string.h>
+#include "util.h"
+#include "codeplug.h"
+#include "draw.h"
+#include "fonts.h"
+#include "framebuffer.h"
+#include "hotspot.h"
+#include "list_screen.h"
+#include "paint.h"
+#include "radio.h"
+#include "scan.h"
+#include "settings.h"
+#include "sound.h"
+#include "spectrum.h"
+#include "systime.h"
+#include "text.h"
+#include "widgets.h"
+#include "spectrum_screen.h"
+
+#define SWEEP_TICK_MS   50
+#define LISTEN_TICK_MS  30       // the radio reads the signal every 25
+#define SETTLE_MS       60       // after the retune, before its readings count
+#define RETUNE_MAX_MS   500      // not tuned by then: the sweep goes on
+#define SHOWN_MS        250      // the level's number while listening: each transfer to the LCD is heard a little
+#define START_FREQUENCY 14550000 // the radio is on none the sweep can show
+#define KNOB_POINTS     10       // a step of the knob; with a side button held: one
+#define AIRBAND_FROM    10800000
+#define AIRBAND_TO      13700000 // AM under it
+#define FLAG4_WIDE      0x02
+#define MARGIN_MIN      4
+#define MARGIN_MAX      30
+#define LABEL_SIZE      24
+#define NO_HANG         UINT32_MAX // held: it stays, heard or not
+
+// The page held on a frequency
+#define HELD_STATE_Y 64
+#define HELD_FREQ_Y  92
+#define HELD_METER_Y 150
+#define HELD_DBM_Y   226
+
+// The page, in rows
+#define STATE_Y    58 // what it is doing; the level right
+#define FREQ_Y     72 // the line top of the large digits: their ink rows 14 - 35
+#define PLOT_TOP   116
+#define PLOT_BOT   176
+#define MARK_Y     177 // under the plot: the signals marked, the points skipped
+#define SCALE_Y    179
+#define FALL_TOP   194
+#define FALL_ROW   2
+#define FALL_BOT   (FALL_TOP + (SPECTRUM_ROWS * FALL_ROW))
+#define PLOT_UNDER 4  // dB under the floor at the foot of the plot
+#define PLOT_SPAN  60 // dB over its height
+#define PLOT_W     (SPECTRUM_POINTS * 2)
+_Static_assert(FALL_BOT <= WIDGET_HINT_BAR_TOP, "the waterfall over the hint bar");
+
+typedef enum {
+    SWEEPING,
+    CHECKING,
+    LISTENING,
+    HELD,
+    PAUSED
+} state_t;
+typedef enum {
+    MODE_TUNE,
+    MODE_MARK,
+    MODE_COUNT
+} work_mode_t;
+enum {
+    OPTION_MODE,
+    OPTION_SPAN,
+    OPTION_POINTS,
+    OPTION_READING,
+    OPTION_MARGIN,
+    OPTION_HANG,
+    OPTION_WIDTH,
+    OPTION_SKIPPED,
+    OPTION_COUNT
+};
+
+static const uint16_t STEPS[] = {250, 500, 625, 1250, 2500}; // between points, 10 Hz
+static const uint8_t POINTS[] = {SPECTRUM_POINTS, SPECTRUM_POINTS / 2};
+static const uint8_t READINGS_MS[] = {10, 5}; // 5: twice as fast, a strong signal smears into the next point
+static const uint16_t HANGS_MS[] = {500, 1000, 2000, 3000, 5000, 10000};
+#define COUNT_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
+
+// Kept while the add-on stays loaded: until another one is opened or the radio is switched off
+static struct {
+    uint8_t mode; // work_mode_t
+    uint8_t step;
+    uint8_t points;
+    uint8_t reading;
+    uint8_t hang;
+    bool wide; // the audio, FM and AM
+} set = {.step = 3, .hang = 2};
+
+static spectrum_t spectrum = {.margin = 10};
+static spectrum_listen_t listen;
+static codeplug_channel_t sweep_ch; // static: the radio reads them after channel() returned
+static codeplug_channel_t listen_ch;
+static state_t state;
+static bool running; // on top
+static bool options; // its page is shown
+static uint8_t option;
+static uint32_t centre;
+static uint32_t passes; // the sweep's, as last read
+static int checked;     // the next point to look at for a signal
+static int here;        // the point listened to, or the last signal marked; -1: none
+static uint32_t here_frequency;
+static int here_dbm;
+static uint32_t since_ms; // checking: tuned there; listening: the level last shown
+static bool tuned;
+static bool settled; // tuned, and its readings count
+static bool saved_scanning;
+static bool star_down;
+static digit_entry_t entry = {.max = 8, .dot_after = 3, .zero_fill = true, .ok_on_release = true};
+
+/* The row of points */
+
+static uint32_t step_hz10(void)
+{
+    return STEPS[set.step];
+}
+
+static int points(void)
+{
+    return POINTS[set.points];
+}
+
+static uint32_t first_of(uint32_t middle)
+{
+    return middle - ((uint32_t)(points() / 2) * step_hz10());
+}
+
+static uint32_t frequency_of(int point)
+{
+    return first_of(centre) + ((uint32_t)point * step_hz10());
+}
+
+static int dbm_of(int level, uint32_t frequency) // radio.h radio_signal()
+{
+    return level - ((radio_band_of(frequency) == 2) ? 167 : 177);
+}
+
+// The whole row on frequencies the radio receives
+static bool fits(uint32_t middle)
+{
+    uint32_t side = (uint32_t)(points() / 2) * step_hz10();
+
+    return (middle > side) && codeplug_frequency_is_valid(middle - side) &&
+           codeplug_frequency_is_valid(middle - side + ((uint32_t)(points() - 1) * step_hz10()));
+}
+
+// The frequencies skipped in the VFO scan (* there or here, until power off or for good): left out here too
+static void mask_one(uint32_t frequency)
+{
+    uint32_t near = (step_hz10() >= 1250U) ? (step_hz10() / 2U) : 900U; // not the next channel
+
+    for (int i = 0; i < points(); i++) {
+        uint32_t f = frequency_of(i);
+
+        if (((f > frequency) ? (f - frequency) : (frequency - f)) <= near) {
+            spectrum_skip(&spectrum, i, true);
+        }
+    }
+}
+
+static void mask_skipped(void)
+{
+    for (int i = 0; i < points(); i++) {
+        spectrum_skip(&spectrum, i, false);
+    }
+    for (int i = 0; i < scan_skipped_frequencies.count; i++) {
+        mask_one(scan_skipped_frequencies.item[i]);
+    }
+    for (int i = 0; i < scan_skip_count(); i++) {
+        mask_one(scan_skip_frequency(i));
+    }
+}
+
+/* The receiver */
+
+static void build_channel(codeplug_channel_t *ch, uint32_t frequency, uint8_t mode, bool wide)
+{
+    int band = radio_band_of(frequency);
+
+    memset(ch, 0, sizeof(*ch));
+    memset(ch->name, 0xFF, CODEPLUG_NAME_LENGTH);
+    ch->rx_freq = frequency;
+    ch->tx_freq = frequency;
+    ch->mode = mode;
+    ch->rx_tone = CODEPLUG_CSS_NONE;
+    ch->tx_tone = CODEPLUG_CSS_NONE;
+    ch->sql = settings.squelch_defaults[(band >= 0) ? band : 0];
+    ch->flag4 = (uint8_t)(CODEPLUG_FLAG4_RX_ONLY | (wide ? FLAG4_WIDE : 0));
+    ch->not_in_codeplug_distance_x10 = -1;
+}
+
+static uint8_t mode_at(uint32_t frequency)
+{
+    return ((frequency >= AIRBAND_FROM) && (frequency < AIRBAND_TO)) ? CODEPLUG_MODE_AM : CODEPLUG_MODE_FM;
+}
+
+static const codeplug_channel_t *radio_channel(void)
+{
+    if (!running) {
+        return UI_CHANNEL_UNDER;
+    }
+    return ((state == CHECKING) || (state == LISTENING) || (state == HELD)) ? &listen_ch : &sweep_ch;
+}
+
+static void sweep_on(int from)
+{
+    radio_sweep_t sweep = {
+        .first = first_of(centre),
+        .step = step_hz10(),
+        .count = (uint32_t)points(),
+        .bins = (uint16_t)points(),
+        .settle_ms = READINGS_MS[set.reading],
+        .direction = 1,
+    };
+
+    if ((from < 0) || (from >= points())) {
+        from = 0;
+    }
+    radio_monitor(NULL);
+    // The sweep's own wide filter would show a signal on several points: always the narrow one
+    build_channel(&sweep_ch, centre, CODEPLUG_MODE_FM, false);
+    state = SWEEPING;
+    checked = from;
+    (void)radio_sweep_start(&sweep, (uint32_t)from);
+    passes = radio_sweep_read(NULL, 0);
+    ui_timer_start(SWEEP_TICK_MS);
+}
+
+static void receiver_off(void)
+{
+    ui_timer_stop();
+    radio_sweep_stop();
+    radio_monitor(NULL);
+}
+
+static void clear_row(void)
+{
+    spectrum_reset(&spectrum, points());
+    mask_skipped();
+    here = -1;
+}
+
+static void start_over(void)
+{
+    clear_row();
+    sweep_on(0);
+}
+
+static bool move_to(uint32_t frequency)
+{
+    int32_t apart = (int32_t)(frequency - centre);
+    int32_t step = (int32_t)step_hz10();
+
+    if (!fits(frequency)) {
+        return false;
+    }
+    centre = frequency;
+    if (((apart % step) != 0) || ((apart / step) >= points()) || ((apart / step) <= -points())) {
+        start_over();
+        return true;
+    }
+    apart /= step;
+    spectrum_shift(&spectrum, (int)apart); // what was seen goes along; first the points that came in
+    mask_skipped();
+    here = -1;
+    sweep_on((apart > 0) ? (points() - (int)apart) : 0);
+    return true;
+}
+
+static void go_to(int point)
+{
+    here = spectrum_centre(&spectrum, point);
+    here_frequency = frequency_of(here);
+    here_dbm = dbm_of(spectrum.level[point], here_frequency);
+    radio_sweep_stop();
+    build_channel(&listen_ch, here_frequency, mode_at(here_frequency), set.wide);
+    spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
+    state = CHECKING;
+    tuned = false;
+    settled = false;
+    since_ms = systime_get_ms();
+    ui_timer_start(LISTEN_TICK_MS);
+}
+
+// The PTT: to a page that only listens to the signal there is
+static void hold(void)
+{
+    if (spectrum_floor(&spectrum) == 0) { // the first pass is not done: no threshold to open the audio by
+        ui_key_beep(SOUND_ERROR);
+        return;
+    }
+    if (here < 0) {
+        here = points() / 2;
+        here_frequency = centre;
+        here_dbm = dbm_of(spectrum.level[here], centre);
+    }
+    if (state != LISTENING) { // listening there already: it goes on as it is
+        radio_sweep_stop();
+        build_channel(&listen_ch, here_frequency, mode_at(here_frequency), set.wide);
+        spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
+        listen.confirmed = true; // the user says so
+        tuned = false;
+        settled = false;
+        since_ms = systime_get_ms();
+    }
+    state = HELD;
+    ui_timer_start(LISTEN_TICK_MS);
+}
+
+static void hold_end(void)
+{
+    sweep_on(here + 1);
+    here = -1;
+}
+
+/* The timer */
+
+static void sweep_tick(void)
+{
+    uint8_t levels[SPECTRUM_POINTS];
+    uint32_t done = radio_sweep_read(levels, (uint16_t)points());
+    int at = (int)((radio_sweep_position() - first_of(centre)) / step_hz10());
+    int signal = -1;
+
+    for (int i = 0; i < points(); i++) {
+        if (levels[i] != 0) { // else not read since the row moved: what it had before
+            spectrum.level[i] = levels[i];
+        }
+    }
+    if (done != passes) {
+        bool first = (spectrum_floor(&spectrum) == 0);
+        int marked;
+
+        passes = done;
+        signal = spectrum_find(&spectrum, checked, points() - 1);
+        checked = 0;
+        marked = spectrum_pass(&spectrum);
+        if (set.mode == MODE_MARK) {
+            if (marked >= 0) {
+                here = spectrum_centre(&spectrum, marked);
+                here_frequency = frequency_of(here);
+                here_dbm = dbm_of(spectrum.level[marked], here_frequency);
+            }
+        } else if (first) {
+            signal = marked; // the first pass had no threshold yet
+        }
+    }
+    if ((signal < 0) && (at >= 0) && (at < points()) && (at > (checked + SPECTRUM_LOOK))) {
+        signal = spectrum_find(&spectrum, checked, at - 1 - SPECTRUM_LOOK); // the points beside it read too
+        checked = at - SPECTRUM_LOOK;
+    }
+    if ((set.mode == MODE_TUNE) && (signal >= 0)) {
+        go_to(signal);
+        return;
+    }
+    ui_timer_start(SWEEP_TICK_MS);
+}
+
+static bool listen_tick(uint32_t now)
+{
+    bool redraw = false;
+
+    if (!tuned) { // the radio task sets the channel
+        if (radio_current_frequency() == here_frequency) {
+            tuned = true;
+            since_ms = now;
+        } else if ((state != HELD) && ((now - since_ms) > RETUNE_MAX_MS)) {
+            sweep_on(here + 1);
+            return true;
+        }
+    } else if ((state == LISTENING) || settled || ((now - since_ms) >= SETTLE_MS)) {
+        uint8_t level = radio_signal_raw();
+
+        settled = true;
+        switch (spectrum_listen_read(&listen, level, now, (state == HELD) ? NO_HANG : HANGS_MS[set.hang])) {
+            case SPECTRUM_OPEN:
+                state = (state == HELD) ? HELD : LISTENING;
+                radio_monitor(&listen_ch);
+                redraw = true;
+                break;
+            case SPECTRUM_CLOSE:
+                radio_monitor(NULL);
+                redraw = true;
+                break;
+            case SPECTRUM_RESUME:
+                sweep_on(here + 1);
+                return true;
+            default:
+                break;
+        }
+        if (((state == LISTENING) || (state == HELD)) && (redraw || ((now - since_ms) >= SHOWN_MS))) {
+            int dbm = dbm_of(level, here_frequency);
+
+            redraw = redraw || (dbm != here_dbm);
+            here_dbm = dbm;
+            since_ms = now;
+        }
+    }
+    ui_timer_start(LISTEN_TICK_MS);
+    return redraw;
+}
+
+/* The keys */
+
+static void skip_here(bool for_good)
+{
+    bool listening = (state == CHECKING) || (state == LISTENING);
+    bool added;
+
+    if (here < 0) {
+        ui_key_beep(SOUND_ERROR);
+        return;
+    }
+    added = for_good ? scan_skip_add(here_frequency) : scan_skipped_add(&scan_skipped_frequencies, here_frequency);
+    ui_key_beep(added ? SOUND_ACK : SOUND_ERROR);
+    mask_skipped();
+    if (listening) {
+        sweep_on(here + 1);
+    }
+    here = -1;
+}
+
+// The step to another, smaller while the row doesn't fit the band
+static bool set_step(int step)
+{
+    uint8_t before = set.step;
+
+    if ((step < 0) || (step >= COUNT_OF(STEPS))) {
+        return false;
+    }
+    set.step = (uint8_t)step;
+    if (!fits(centre)) {
+        set.step = before;
+        return false;
+    }
+    return true;
+}
+
+static bool set_frequency(uint32_t frequency)
+{
+    bool taken = move_to(frequency);
+
+    if (!taken) {
+        ui_key_beep(SOUND_ERROR);
+    }
+    return taken;
+}
+
+static int stepped(int value, int direction, int count)
+{
+    return CLAMP(value + direction, 0, count - 1);
+}
+
+static void change_margin(int direction)
+{
+    spectrum.margin = (uint8_t)CLAMP((int)spectrum.margin + direction, MARGIN_MIN, MARGIN_MAX);
+    listen.threshold = (uint8_t)spectrum_threshold(&spectrum); // where it listens now, too
+}
+
+static void change_mode(void)
+{
+    set.mode = (uint8_t)((set.mode + 1) % MODE_COUNT);
+    if ((state == CHECKING) || (state == LISTENING)) {
+        sweep_on(here + 1);
+    }
+    here = -1;
+}
+
+static bool change_option(int direction)
+{
+    uint8_t before;
+
+    switch (option) {
+        case OPTION_MODE:
+            set.mode = (uint8_t)((set.mode + 1) % MODE_COUNT);
+            break;
+        case OPTION_SPAN:
+            return set_step((int)set.step + direction);
+        case OPTION_POINTS:
+            before = set.points;
+            set.points = (uint8_t)stepped(set.points, direction, COUNT_OF(POINTS));
+            if (!fits(centre)) {
+                set.points = before;
+            }
+            break;
+        case OPTION_READING:
+            set.reading = (uint8_t)stepped(set.reading, direction, COUNT_OF(READINGS_MS));
+            break;
+        case OPTION_MARGIN:
+            change_margin(direction);
+            break;
+        case OPTION_HANG:
+            set.hang = (uint8_t)stepped(set.hang, direction, COUNT_OF(HANGS_MS));
+            break;
+        case OPTION_WIDTH:
+            set.wide = !set.wide;
+            break;
+        default:
+            return false;
+    }
+    return true;
+}
+
+static void options_close(void)
+{
+    options = false;
+    start_over();
+}
+
+// The options: the sweep off meanwhile, so nothing is tuned behind them
+static bool options_handle(const ui_event_t *ev)
+{
+    int direction = 0;
+
+    if (ev->type == UI_EVENT_ROTARY) {
+        direction = (ev->steps > 0) ? 1 : -1;
+    } else if ((ev->type == UI_EVENT_KEY_PRESS) || (ev->type == UI_EVENT_KEY_REPEAT)) {
+        switch (ev->key) {
+            case UI_KEY_UP:
+                option = (uint8_t)((option + OPTION_COUNT - 1) % OPTION_COUNT);
+                return true;
+            case UI_KEY_DOWN:
+                option = (uint8_t)((option + 1) % OPTION_COUNT);
+                return true;
+            case UI_KEY_LEFT:
+                direction = -1;
+                break;
+            case UI_KEY_RIGHT:
+                direction = 1;
+                break;
+            case UI_KEY_GREEN:
+                if ((option == OPTION_SKIPPED) && (ev->type == UI_EVENT_KEY_PRESS)) {
+                    while (scan_skipped_frequencies.count > 0) {
+                        scan_skipped_remove(&scan_skipped_frequencies, 0);
+                    }
+                    ui_key_beep(SOUND_ACK);
+                    return true;
+                }
+                break;
+            default:
+                break;
+        }
+    } else if ((ev->type == UI_EVENT_KEY_RELEASE) && (ev->key == UI_KEY_RED)) {
+        options_close();
+        return true;
+    }
+    if (direction == 0) {
+        return ev->type == UI_EVENT_DATA;
+    }
+    if (!change_option(direction)) {
+        ui_key_beep(SOUND_ERROR);
+    }
+    return true;
+}
+
+static bool key_press(const ui_event_t *ev)
+{
+    bool repeat = (ev->type == UI_EVENT_KEY_REPEAT);
+
+    switch (ev->key) {
+        case UI_KEY_UP:
+        case UI_KEY_DOWN:
+            change_margin((ev->key == UI_KEY_UP) ? 1 : -1);
+            return true;
+        case UI_KEY_LEFT:
+        case UI_KEY_RIGHT:
+            if (!set_step((int)set.step + ((ev->key == UI_KEY_RIGHT) ? 1 : -1))) {
+                ui_key_beep(SOUND_ERROR);
+                return false;
+            }
+            start_over();
+            return true;
+        default:
+            break;
+    }
+    if (repeat) {
+        return false;
+    }
+    switch (ev->key) {
+        case UI_KEY_GREEN:
+            receiver_off();
+            state = PAUSED;
+            options = true;
+            return true;
+        case UI_KEY_HASH:
+            change_mode();
+            return true;
+        case UI_KEY_0: // the sweep held: the centre frequency is heard, with the squelch
+            if (state == PAUSED) {
+                sweep_on(0);
+            } else {
+                receiver_off();
+                build_channel(&sweep_ch, centre, mode_at(centre), set.wide);
+                state = PAUSED;
+                here = -1;
+            }
+            return true;
+        case UI_KEY_STAR:
+            star_down = true;
+            return false;
+        default:
+            return false;
+    }
+}
+
+// The page held on a frequency: the threshold, and the ways out
+static bool held_handle(const ui_event_t *ev)
+{
+    if ((ev->type == UI_EVENT_KEY_RELEASE) && (ev->key == UI_KEY_RED)) {
+        hold_end();
+        return true;
+    }
+    if (((ev->type == UI_EVENT_KEY_PRESS) || (ev->type == UI_EVENT_KEY_REPEAT)) &&
+        ((ev->key == UI_KEY_UP) || (ev->key == UI_KEY_DOWN))) {
+        change_margin((ev->key == UI_KEY_UP) ? 1 : -1);
+        return true;
+    }
+    return ev->type == UI_EVENT_DATA;
+}
+
+static bool handle_entry(const ui_event_t *ev)
+{
+    if (!digit_entry_active(&entry)) {
+        int digit = ui_key_digit(ev->key);
+
+        if ((ev->type != UI_EVENT_KEY_PRESS) || (digit < 1) || ev->modifiers) {
+            return false;
+        }
+    }
+    return digit_entry_handle(&entry, ev, set_frequency) || digit_entry_active(&entry);
+}
+
+static void enter(void *arg)
+{
+    (void)arg;
+    uint32_t origin = radio_current_frequency();
+
+    if (centre == 0) { // the first time: where the radio is
+        centre = origin;
+    }
+    while (!fits(centre) && (set.step > 0)) {
+        set.step--;
+    }
+    if (!fits(centre)) {
+        centre = START_FREQUENCY;
+    }
+    saved_scanning = radio_is_scanning();
+    radio_set_scanning(true); // no receive beeps and no beacons
+    running = true;
+    options = false;
+    star_down = false;
+    digit_entry_stop(&entry);
+    start_over();
+}
+
+static void leave(void)
+{
+    receiver_off();
+    radio_set_scanning(saved_scanning);
+    digit_entry_stop(&entry);
+    running = false; // from here on the radio is on the channel of the screen under this one
+    state = PAUSED;
+    if (ui_removing()) {
+        centre = 0;
+    }
+}
+
+static bool handle(const ui_event_t *ev)
+{
+    if (ev->type == UI_EVENT_TIMER) {
+        if (options || (state == PAUSED)) {
+            return false;
+        }
+        if (radio_is_transmitting() || hotspot_active()) {
+            ui_pop();
+            return true;
+        }
+        if (state == SWEEPING) {
+            sweep_tick();
+            return true;
+        }
+        return listen_tick(systime_get_ms());
+    }
+    if ((ev->type == UI_EVENT_KEY_PRESS) && (ev->key == UI_KEY_PTT)) {
+        if (ev->what & UI_KEY_FROM_VOX) {
+            return false; // the VOX: nobody pressed it
+        }
+        if (!options) { // in the options it does nothing
+            digit_entry_stop(&entry);
+            if (state == HELD) {
+                hold_end();
+            } else {
+                hold();
+            }
+        }
+        return true;
+    }
+    if (options) {
+        return options_handle(ev);
+    }
+    if (state == HELD) {
+        return held_handle(ev);
+    }
+    if (ev->type == UI_EVENT_DATA) {
+        return true; // battery, time, signal
+    }
+    if (ev->type == UI_EVENT_ROTARY) {
+        int32_t by = ev->steps * (ev->modifiers ? 1 : KNOB_POINTS) * (int32_t)step_hz10();
+
+        if (!digit_entry_active(&entry) && !move_to((uint32_t)((int32_t)centre + by))) {
+            ui_key_beep(SOUND_ERROR);
+        }
+        return true;
+    }
+    if (handle_entry(ev)) {
+        return true;
+    }
+    if (star_down && (ev->key == UI_KEY_STAR) &&
+        ((ev->type == UI_EVENT_KEY_LONG) || (ev->type == UI_EVENT_KEY_RELEASE))) {
+        star_down = false;
+        skip_here(ev->type == UI_EVENT_KEY_LONG); // as in the scan: held, for good
+        return true;
+    }
+    if (((ev->type == UI_EVENT_KEY_PRESS) || (ev->type == UI_EVENT_KEY_REPEAT)) && key_press(ev)) {
+        return true;
+    }
+    list_handle_back(ev);
+    return false;
+}
+
+/* Drawing */
+
+// The colours of the bench receivers' waterfalls: deep blue the noise, cyan and green a signal, yellow to gold a
+// strong one. The same on every theme, on a dark ground
+#define GROUND         0x020A1E
+#define THRESHOLD_LINE 0xFFB43C
+#define SIGNAL_LINE    0x5AF08C
+static uint16_t colours[SPECTRUM_COLOURS];
+
+static void colours_make(void)
+{
+    static const uint32_t STOPS[] = {0x04103A, 0x0A3CA0, 0x00B4DC, 0x28D264, 0xFFE646, 0xFFAA00};
+    const int parts = COUNT_OF(STOPS) - 1;
+
+    for (int i = 0; i < SPECTRUM_COLOURS; i++) {
+        int at = (i * parts * 256) / (SPECTRUM_COLOURS - 1);
+        int part = (at / 256 >= parts) ? (parts - 1) : (at / 256);
+
+        colours[i] = paint_mix(paint_rgb(STOPS[part]), paint_rgb(STOPS[part + 1]), at - (part * 256));
+    }
+}
+
+static int32_t height_of(int level)
+{
+    int over = level - (spectrum_floor(&spectrum) - PLOT_UNDER);
+
+    return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / PLOT_SPAN, 1, PLOT_BOT - PLOT_TOP);
+}
+
+static void draw_plot(void)
+{
+    int32_t w = PLOT_W / points();
+    uint16_t ground = paint_rgb(GROUND);
+    int32_t middle = WIDGET_SAFE + ((points() / 2) * w) + (w / 2);
+    int threshold = spectrum_threshold(&spectrum);
+
+    if (!fb_window_rows(PLOT_TOP - 6, SCALE_Y)) {
+        return;
+    }
+    paint_fill(WIDGET_SAFE, PLOT_TOP, PLOT_W, PLOT_BOT - PLOT_TOP, ground, FB_ALPHA_OPAQUE);
+    for (int i = 0; i < points(); i++) {
+        int32_t x = WIDGET_SAFE + (i * w);
+        int level = spectrum.level[i];
+
+        if ((level != 0) && (threshold != 0)) {
+            int32_t h = height_of(level);
+            uint16_t colour = colours[CLAMP(spectrum_colour(&spectrum, level) + 2, 0, SPECTRUM_COLOURS - 1)];
+
+            paint_vgradient(x, PLOT_BOT - h, w, h, colour, paint_mix(colour, ground, 150));
+        }
+        if (spectrum_is_skipped(&spectrum, i)) {
+            draw_fill_rect(x, MARK_Y, w, 2, THEME_COLOUR_TX);
+        } else if (spectrum_is_marked(&spectrum, i)) {
+            draw_fill_rect(x, MARK_Y, w, 2, THEME_COLOUR_RX);
+        }
+    }
+    if (threshold != 0) {
+        int32_t y = PLOT_BOT - height_of(threshold);
+
+        for (int32_t x = WIDGET_SAFE; x < (WIDGET_SAFE + PLOT_W); x += 6) {
+            paint_fill(x, y, 3, 1, paint_rgb(THRESHOLD_LINE), FB_ALPHA_OPAQUE);
+        }
+    }
+    // The centre frequency: a line and a mark over it; the signal listened to or marked: a green line
+    paint_fill(middle, PLOT_TOP, 1, PLOT_BOT - PLOT_TOP, paint_rgb(0xFFFFFF), 8);
+    for (int r = 0; r < 5; r++) {
+        draw_fill_rect(middle - (4 - r), PLOT_TOP - 6 + r, (2 * (4 - r)) + 1, 1, THEME_COLOUR_TEXT);
+    }
+    if (here >= 0) {
+        paint_fill(WIDGET_SAFE + (here * w) + (w / 2), PLOT_TOP, 1, PLOT_BOT - PLOT_TOP, paint_rgb(SIGNAL_LINE),
+                   FB_ALPHA_OPAQUE);
+    }
+}
+
+static void draw_waterfall(void)
+{
+    uint16_t row[PLOT_W];
+    int32_t w = PLOT_W / points();
+
+    for (int age = 0; age < SPECTRUM_ROWS; age++) {
+        int32_t y = FALL_TOP + (age * FALL_ROW);
+
+        if (!fb_window_rows(y, y + FALL_ROW)) {
+            continue;
+        }
+        for (int x = 0; x < PLOT_W; x++) {
+            int colour = spectrum_row_colour(&spectrum, age, x / w);
+
+            row[x] = colours[(colour < 0) ? 0 : colour];
+        }
+        for (int i = 0; i < FALL_ROW; i++) {
+            fb_draw_row(WIDGET_SAFE, y + i, row, PLOT_W);
+        }
+    }
+}
+
+// A width or a frequency in 10 Hz: "687.5 kHz", "1.375 MHz"
+static void format_width(uint32_t width, char *out, size_t size)
+{
+    if (width >= 100000U) {
+        snprintf(out, size, "%lu.%03lu MHz", (unsigned long)(width / 100000U),
+                 (unsigned long)((width % 100000U) / 100U));
+    } else {
+        snprintf(out, size, "%lu.%lu kHz", (unsigned long)(width / 100U), (unsigned long)((width % 100U) / 10U));
+    }
+}
+
+static void format_mhz(uint32_t frequency, char *out, size_t size)
+{
+    snprintf(out, size, "%lu.%03lu", (unsigned long)(frequency / 100000U),
+             (unsigned long)((frequency % 100000U) / 100U));
+}
+
+static text_id_t mode_name(void)
+{
+    return (set.mode == MODE_TUNE) ? TEXT_SPECTRUM_TUNE : TEXT_SPECTRUM_MARK;
+}
+
+static void draw_head(void)
+{
+    bool signal = (state == CHECKING) || (state == LISTENING) || ((state == SWEEPING) && (here >= 0));
+    text_id_t doing = (state == SWEEPING)   ? TEXT_SPECTRUM_SWEEPING
+                      : (state == CHECKING) ? TEXT_SPECTRUM_CHECKING
+                      : (state == PAUSED)   ? TEXT_SPECTRUM_PAUSED
+                      : listen.open         ? TEXT_SPECTRUM_LISTENING
+                                            : TEXT_SPECTRUM_WAITING;
+    char buffer[LABEL_SIZE];
+    int32_t x;
+
+    format_width((uint32_t)points() * step_hz10(), buffer, sizeof(buffer));
+    header_line_draw(HEADER_LINE_Y, text(mode_name()), buffer);
+
+    x = WIDGET_SAFE;
+    draw_text(x, STATE_Y, text(doing), &font_roboto17, FONT_ALIGN_LEFT,
+              ((state == LISTENING) && listen.open) ? THEME_COLOUR_RX : THEME_COLOUR_TEXT_LABEL);
+    if (signal) {
+        snprintf(buffer, sizeof(buffer), "%d dBm", here_dbm);
+    } else {
+        snprintf(buffer, sizeof(buffer), "%s +%u dB", text(TEXT_SPECTRUM_THRESHOLD), (unsigned)spectrum.margin);
+    }
+    draw_text(FB_WIDTH - WIDGET_SAFE, STATE_Y, buffer, &font_roboto17, FONT_ALIGN_RIGHT,
+              signal ? THEME_COLOUR_TEXT : THEME_COLOUR_WARNING);
+
+    if (digit_entry_active(&entry)) {
+        (void)digit_entry_draw_freq(&entry, WIDGET_SAFE, FREQ_Y, &FREQ_STYLE_CHANNEL);
+        return;
+    }
+    digit_entry_format_frequency(signal ? here_frequency : centre, buffer, sizeof(buffer));
+    (void)freq_text_draw(WIDGET_SAFE, FREQ_Y, buffer, &FREQ_STYLE_CHANNEL,
+                         signal ? THEME_COLOUR_RX : THEME_COLOUR_TEXT);
+    if (signal) { // the key that leaves it out
+        snprintf(buffer, sizeof(buffer), "* %s", text(TEXT_SPECTRUM_SKIP));
+        draw_text(FB_WIDTH - WIDGET_SAFE, FREQ_Y + 16, buffer, &font_roboto17, FONT_ALIGN_RIGHT,
+                  THEME_COLOUR_TEXT_LABEL);
+    }
+}
+
+static void draw_scale(void)
+{
+    char buffer[LABEL_SIZE];
+
+    format_mhz(frequency_of(0), buffer, sizeof(buffer));
+    draw_text(WIDGET_SAFE, SCALE_Y, buffer, &font_roboto12, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT_LABEL);
+    format_mhz(centre, buffer, sizeof(buffer));
+    draw_text(FB_WIDTH / 2, SCALE_Y, buffer, &font_roboto12, FONT_ALIGN_CENTER, THEME_COLOUR_TEXT_LABEL);
+    format_mhz(frequency_of(points() - 1), buffer, sizeof(buffer));
+    draw_text(FB_WIDTH - WIDGET_SAFE, SCALE_Y, buffer, &font_roboto12, FONT_ALIGN_RIGHT, THEME_COLOUR_TEXT_LABEL);
+}
+
+static void option_value(int i, char *out, size_t size)
+{
+    switch (i) {
+        case OPTION_MODE:
+            snprintf(out, size, "%s", text(mode_name()));
+            break;
+        case OPTION_SPAN:
+            format_width((uint32_t)points() * step_hz10(), out, size);
+            break;
+        case OPTION_POINTS:
+            snprintf(out, size, "%d", points());
+            break;
+        case OPTION_READING:
+            snprintf(out, size, "%u ms", (unsigned)READINGS_MS[set.reading]);
+            break;
+        case OPTION_MARGIN:
+            snprintf(out, size, "+%u dB", (unsigned)spectrum.margin);
+            break;
+        case OPTION_HANG:
+            snprintf(out, size, "%u.%u s", (unsigned)(HANGS_MS[set.hang] / 1000U),
+                     (unsigned)((HANGS_MS[set.hang] % 1000U) / 100U));
+            break;
+        case OPTION_WIDTH:
+            snprintf(out, size, "%s", set.wide ? "25 kHz" : "12.5 kHz");
+            break;
+        default:
+            snprintf(out, size, "%u", (unsigned)scan_skipped_frequencies.count);
+            break;
+    }
+}
+
+static void draw_options(void)
+{
+    static const text_id_t NAMES[OPTION_COUNT] = {
+        [OPTION_MODE] = TEXT_SPECTRUM_MODE,        [OPTION_SPAN] = TEXT_SPECTRUM_SPAN,
+        [OPTION_POINTS] = TEXT_SPECTRUM_POINTS,    [OPTION_READING] = TEXT_SPECTRUM_READING,
+        [OPTION_MARGIN] = TEXT_SPECTRUM_THRESHOLD, [OPTION_HANG] = TEXT_SPECTRUM_HANG,
+        [OPTION_WIDTH] = TEXT_SPECTRUM_WIDTH,      [OPTION_SKIPPED] = TEXT_SPECTRUM_SKIPPED,
+    };
+    char value[LABEL_SIZE];
+
+    bars_draw_title(text(TEXT_SPECTRUM), NULL);
+    for (int i = 0; i < OPTION_COUNT; i++) {
+        list_view_row_t row = {
+            .icon = ICONS_COUNT,
+            .name = text(NAMES[i]),
+            .value = value,
+            .selected = (i == option),
+            .adjustable = (i != OPTION_SKIPPED),
+        };
+
+        option_value(i, value, sizeof(value));
+        list_view_draw_row(i, &row);
+    }
+    bars_draw_keys((option == OPTION_SKIPPED) ? text(TEXT_SPECTRUM_CLEAR) : NULL, text(TEXT_UI_BACK));
+}
+
+// Held: the frequency, its signal and the threshold alone
+static void draw_held(void)
+{
+    s_meter_data_t meter = {.active = true, .open = listen.open};
+    char buffer[LABEL_SIZE];
+
+    header_line_draw(HEADER_LINE_Y, text(TEXT_SPECTRUM_ONLY), codeplug_mode_name(listen_ch.mode));
+    draw_text(WIDGET_SAFE, HELD_STATE_Y, text(listen.open ? TEXT_SPECTRUM_LISTENING : TEXT_SPECTRUM_WAITING),
+              &font_roboto17, FONT_ALIGN_LEFT, listen.open ? THEME_COLOUR_RX : THEME_COLOUR_TEXT_LABEL);
+    digit_entry_format_frequency(here_frequency, buffer, sizeof(buffer));
+    (void)freq_text_draw(WIDGET_SAFE, HELD_FREQ_Y, buffer, &FREQ_STYLE_VFO,
+                         listen.open ? THEME_COLOUR_RX : THEME_COLOUR_TEXT);
+    s_meter_set_signal(&meter, here_dbm);
+    s_meter_draw(HELD_METER_Y, &meter);
+    snprintf(buffer, sizeof(buffer), "%d dBm", here_dbm);
+    draw_text(WIDGET_SAFE, HELD_DBM_Y, buffer, &font_roboto20, FONT_ALIGN_LEFT, THEME_COLOUR_TEXT);
+    snprintf(buffer, sizeof(buffer), "%s %d dBm", text(TEXT_SPECTRUM_THRESHOLD),
+             dbm_of(listen.threshold, here_frequency));
+    draw_text(FB_WIDTH - WIDGET_SAFE, HELD_DBM_Y + 2, buffer, &font_roboto17, FONT_ALIGN_RIGHT, THEME_COLOUR_WARNING);
+    bars_draw_keys(NULL, text(TEXT_UI_BACK));
+}
+
+static void draw(void)
+{
+    bars_status_t bar = {0};
+
+    if (options) {
+        draw_options();
+        return;
+    }
+    if (colours[SPECTRUM_COLOURS - 1] == 0) {
+        colours_make();
+    }
+    bar.state = (((state == LISTENING) || (state == HELD)) && listen.open) ? BARS_RECEIVING : BARS_IDLE;
+    bar.scanning = (state == SWEEPING);
+    bars_draw_status(&bar);
+    if (state == HELD) {
+        draw_held();
+        return;
+    }
+    draw_head();
+    draw_plot();
+    draw_scale();
+    draw_waterfall();
+    bars_draw_keys(text(TEXT_SPECTRUM_OPTIONS), text(TEXT_UI_BACK));
+}
+
+const ui_screen_t spectrum_screen = {
+    .enter = enter,
+    .leave = leave,
+    .handle = handle,
+    .draw = draw,
+    .channel = radio_channel,
+};

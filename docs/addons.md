@@ -17,6 +17,7 @@ Con imágenes, paso a paso: [manual](manual-complementos/README.md), también [e
 | TETRA | `tetra` | 30,1 KB | 59,0 KB | Al poner un canal o VFO en TETRA |
 | ACARS | `acars` | 10,3 KB | 17,9 KB | Complementos |
 | Copiar frecuencia | `freqcopy` | 3,7 KB | 3,8 KB | Complementos |
+| Espectro | `spectrum` | 11,4 KB | 11,5 KB | Complementos |
 | APRS con QR | `aprsqr` | 6,6 KB | 7,8 KB | Página de una estación APRS, y la propia en GPS |
 | Hotspot | `hotspot` | 13,0 KB | 18,8 KB | Al conectar MMDVM o BlueDV por el cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 a 6 KB | 4 a 6 KB | Complementos |
@@ -51,6 +52,19 @@ Mientras un complemento está abierto:
 - Si algo se le pone encima (la CPS, el hotspot, un aviso a pantalla completa), se descarga; al volver, empieza de nuevo.
 
 SSTV envía la imagen recibida que se está viendo, o una cargada desde la página **SSTV** del CPS, que también guarda en el computador las recibidas. Por línea de comandos: `python tools/sstv/sstv_slot.py put COM23 PD120 foto.jpg` (necesita `numpy`, `pillow` y `pyserial`). Las imágenes recibidas usan la memoria de datos desde 0x300000: caben unas 14 en Robot 36 o 2 en PD120, y al llenarse se reemplaza la más vieja.
+
+## Espectro
+
+Arriba, el nivel de cada frecuencia alrededor del centro; debajo, la cascada, una fila por pasada. Solo recibe. **Todavía no se ha probado en una radio.**
+
+- **Perilla:** mueve el centro (con una tecla lateral sostenida, de a un punto). Los **números** escriben una frecuencia.
+- **◀ ▶:** ancho, de 275 kHz a 2,75 MHz. **▲ ▼:** umbral, de 4 a 30 dB sobre el ruido.
+- **#:** cambia entre **Escucha auto** (se detiene en la señal que pasa el umbral, abre el audio y sigue al terminar la espera) y **Solo marcar**.
+- **\*:** salta esa frecuencia hasta apagar la radio; sostenida, para siempre. Es la misma lista del scan de VFO.
+- **PTT:** no transmite. Abre **Solo escucha**, una ventana que se queda en esa frecuencia. Otra vez PTT, o volver, y sigue el barrido.
+- **0:** pausa. **Tecla de menú:** opciones.
+
+La radio tiene un solo receptor: mide una frecuencia a la vez (110 puntos en 1,1 s) y mientras barre no hay audio. Se oyen FM y, en banda aérea, AM. `src/services/spectrum.c` tiene el ruido, el umbral y la cascada, sin radio ni pantalla (`tools/spectrum/test_spectrum.c` lo prueba en el computador); `src/app/spectrum_screen.c`, la pantalla y el receptor.
 
 ## Cómo funciona
 

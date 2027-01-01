@@ -57,6 +57,7 @@ FILES = {
     'addons/pacman.mod': 'addons/build/dm32/pacman.mod',
     'addons/satellites.mod': 'src/build/addons/satellites.mod',
     'addons/freqcopy.mod': 'src/build/addons/freqcopy.mod',
+    'addons/spectrum.mod': 'src/build/addons/spectrum.mod',
     'addons/tetra.mod': 'src/build/addons/tetra.mod',
     'addons/acars.mod': 'src/build/addons/acars.mod',
     'addons/aprsqr.mod': 'src/build/addons/aprsqr.mod',
