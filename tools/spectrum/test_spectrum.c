@@ -156,6 +156,13 @@ static void test_skip(void)
     CHECK(spectrum_find(&s, 0, s.count - 1) == 80);
     spectrum_skip(&s, 40, false);
     CHECK(spectrum_find(&s, 0, s.count - 1) == 40);
+    s.level[43] = 70; // beside it, much weaker: the sides of its modulation, skipped with it
+    s.level[80] = 52;
+    spectrum_skip(&s, 40, true);
+    CHECK(spectrum_find(&s, 0, s.count - 1) == -1);
+    s.level[43] = 90; // nearly as strong: another signal
+    CHECK(spectrum_find(&s, 0, s.count - 1) == 43);
+    spectrum_skip(&s, 40, false);
     spectrum_skip(&s, -1, true); // outside: nothing
     spectrum_skip(&s, SPECTRUM_POINTS, true);
     CHECK(!spectrum_is_skipped(&s, -1) && !spectrum_is_skipped(&s, SPECTRUM_POINTS));
@@ -231,6 +238,32 @@ static void test_hold(void)
     CHECK((s.level[0] == 255) && (s.level[SPECTRUM_POINTS - 1] == 1));
 }
 
+static void test_peak(void)
+{
+    static const uint16_t EVEN[] = {150, 150, 150, 240, 270, 240, 150, 150}; // its top on point 4
+    static const uint16_t WIDE[] = {150, 270, 270, 270, 270, 150, 150};      // flat: the middle, between 2 and 3
+    static const uint16_t UP[] = {150, 150, 260, 270, 150};                  // nearer to 3 than to 2
+    static const uint16_t TWO[] = {265, 150, 150, 150, 150, 270, 262};       // the stronger of two
+    static const uint16_t NONE[5] = {0};
+    int32_t up = spectrum_peak(UP, 5, 3);
+
+    CHECK(spectrum_peak(EVEN, 8, 3) == (4 * 16));
+    CHECK(spectrum_peak(WIDE, 7, 3) == 40);
+    CHECK((up > 40) && (up < 48));
+    CHECK(spectrum_peak(TWO, 7, 3) > (5 * 16));
+    CHECK(spectrum_peak(NONE, 5, 3) == -1);
+
+    CHECK(spectrum_curve(0, 10, 30, 40, 0, 2) == 10);
+    CHECK(spectrum_curve(0, 10, 20, 30, 1, 2) == 15);
+    for (int a = 0; a <= 60; a += 20) { // never past the two it joins
+        for (int at = 0; at < 4; at++) {
+            int y = spectrum_curve(a, 1, 60, 60 - a, at, 4);
+
+            CHECK((y >= 1) && (y <= 60));
+        }
+    }
+}
+
 static void test_listen(void)
 {
     spectrum_listen_t l;
@@ -280,6 +313,7 @@ int main(void)
     test_waterfall();
     test_shift();
     test_hold();
+    test_peak();
     test_listen();
     printf("%s\n", failed ? "FAILED" : "spectrum: ok");
     return failed ? 1 : 0;

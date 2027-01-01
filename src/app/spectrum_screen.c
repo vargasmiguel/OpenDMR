@@ -31,12 +31,16 @@
  * waterfall, a row a pass. The radio's own sweep measures them (radio_sweep_start(): 10 ms a point, no audio
  * meanwhile), services/spectrum.c tells the signals from the noise, and this screen decides where the receiver is:
  *
- *   sweeping    the sweep runs on a receive only FM copy of the centre frequency (sweep_ch)
- *   checking    a signal stood out ("tune and listen" only): the sweep stops, the receiver goes there (listen_ch), and
- *               a few readings tell a transmission from a spark
+ *   sweeping    the sweep runs on a receive only FM copy of the centre frequency (sweep_ch), always the whole row
+ *   finding     "tune and listen": of a whole pass the strongest signal, not the first one (that may be a side of it, or
+ *               a neighbour's modulation). Three short passes around it, closer together, confirm it and give its middle
+ *   checking    the receiver goes there (listen_ch), and a few readings tell a transmission from a spark. Not one: the
+ *               next strongest of the row, then another pass
  *   listening   it is one: the squelch held open (radio_monitor()) while it is over the threshold, closed when it
- *               stops; after the hang time without another the sweep goes on from the next point. The waterfall goes
- *               on with the level of that frequency, the only one measured, the rest as last swept
+ *               stops; after the hang time without another the sweep goes on. The waterfall goes on with the level of
+ *               that frequency, the only one measured, the rest as last swept
+ *   refining    every few seconds (an option) the three short passes again, in case the peak is beside it. No audio
+ *               meanwhile, about a third of a second
  *   peeking     an option: every few seconds a whole pass, fast, so the waterfall has the rest too. No audio meanwhile
  *
  *   held        the PTT: a page that only listens to that frequency (the one listened to, the last one marked, else the
@@ -104,8 +108,10 @@ _Static_assert(FALL_BOT <= WIDGET_HINT_BAR_TOP, "the waterfall over the hint bar
 
 typedef enum {
     SWEEPING,
+    FINDING,
     CHECKING,
     LISTENING,
+    REFINING,
     PEEKING,
     HELD,
     PAUSED
@@ -130,10 +136,24 @@ enum {
 
 static const uint16_t STEPS[] = {250, 500, 625, 1250, 2500}; // between points, 10 Hz
 static const uint8_t POINTS[] = {SPECTRUM_POINTS, SPECTRUM_POINTS / 2};
-static const uint8_t READINGS_MS[] = {10, 5};       // 5: twice as fast, a strong signal smears into the next point
-#define ROW_MS  500                                 // listening: a row of the waterfall, the strongest reading in it
-#define PEEK_MS 5                                   // a point, in a peek
-static const uint8_t PEEKS_S[] = {0, 3, 5, 10, 20}; // 0: none
+static const uint8_t READINGS_MS[] = {10, 5}; // 5: twice as fast, a strong signal smears into the next point
+#define ROW_MS  500                           // listening: a row of the waterfall, the strongest reading in it
+#define PEEK_MS 5                             // a point, in a peek
+// What is measured again while listening, and how often
+static const struct {
+    bool whole; // the row (PEEKING), else around the peak (REFINING)
+    uint8_t s;  // 0: nothing
+} AGAIN[] = {{false, 0}, {false, 3}, {false, 5}, {false, 10}, {true, 5}, {true, 10}, {true, 20}};
+// Around the peak: points to each side, as far as the neighbour channel
+#define FIND_SIDE   6
+#define REFINE_SIDE 3 // twice as far apart
+#define FIND_NEAR   5 // of the row's points, before that: one that began during the pass was seen from its side on
+#define FIND_PASSES 3
+#define FIND_GOOD   2 // passes with it over the threshold
+#define FIND_MS     10
+#define FIND_TICK   30
+#define FINEST      250 // 10 Hz
+#define MOVED       250 // 10 Hz: the peak is somewhere else, not a reading's error
 static const uint16_t HANGS_MS[] = {500, 1000, 2000, 3000, 5000, 10000};
 #define COUNT_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -146,7 +166,7 @@ static struct {
     uint8_t hang;
     uint8_t peek;
     bool wide; // the audio, FM and AM
-} set = {.step = 3, .hang = 2};
+} set = {.step = 3, .hang = 2, .peek = 2};
 
 static spectrum_t spectrum = {.margin = 10};
 static spectrum_listen_t listen;
@@ -160,13 +180,22 @@ static uint32_t centre;
 static int swept_from;        // where the sweep started (sweep_start()) ...
 static uint32_t swept_passes; // ... and the passes done then
 static uint32_t passes;       // the sweep's, as last read
-static int checked;           // the next point to look at for a signal
 static int here;              // the point listened to, or the last signal marked; -1: none
 static uint32_t here_frequency;
 static int here_dbm;
 static uint32_t row_ms;   // listening: the waterfall's last row
 static uint8_t row_level; // the strongest reading since
 static uint32_t peek_ms;  // the last whole pass
+static struct {
+    uint32_t first;
+    uint32_t step;
+    uint16_t sums[(2 * FIND_SIDE) + 1];
+    uint8_t count;
+    uint8_t passes;
+    uint8_t good;
+    bool row;             // first a pass of the row's own points around it
+} find;                   // finding, refining
+static bool reopen;       // listening, back from a measurement: the audio on again
 static uint32_t since_ms; // checking: tuned there; listening: the level last shown
 static bool tuned;
 static bool settled; // tuned, and its readings count
@@ -260,6 +289,12 @@ static uint8_t mode_at(uint32_t frequency)
     return ((frequency >= AIRBAND_FROM) && (frequency < AIRBAND_TO)) ? CODEPLUG_MODE_AM : CODEPLUG_MODE_FM;
 }
 
+static bool on_signal(void) // found one, or at it
+{
+    return (state == FINDING) || (state == CHECKING) || (state == LISTENING) || (state == REFINING) ||
+           (state == PEEKING);
+}
+
 static const codeplug_channel_t *radio_channel(void)
 {
     if (!running) {
@@ -268,13 +303,13 @@ static const codeplug_channel_t *radio_channel(void)
     return ((state == CHECKING) || (state == LISTENING) || (state == HELD)) ? &listen_ch : &sweep_ch;
 }
 
-static void sweep_start(int from, uint8_t reading_ms)
+static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_t reading_ms)
 {
     radio_sweep_t sweep = {
-        .first = first_of(centre),
-        .step = step_hz10(),
-        .count = (uint32_t)points(),
-        .bins = (uint16_t)points(),
+        .first = first,
+        .step = step,
+        .count = (uint32_t)count,
+        .bins = (uint16_t)count,
         .settle_ms = reading_ms,
         .direction = 1,
     };
@@ -284,6 +319,11 @@ static void sweep_start(int from, uint8_t reading_ms)
     build_channel(&sweep_ch, centre, CODEPLUG_MODE_FM, false);
     (void)radio_sweep_start(&sweep, (uint32_t)from);
     passes = radio_sweep_read(NULL, 0);
+}
+
+static void sweep_start(int from, uint8_t reading_ms)
+{
+    sweep_row(first_of(centre), step_hz10(), points(), from, reading_ms);
     swept_from = from;
     swept_passes = passes;
     ui_timer_start(SWEEP_TICK_MS);
@@ -295,7 +335,6 @@ static void sweep_on(int from)
         from = 0;
     }
     state = SWEEPING;
-    checked = from;
     sweep_start(from, READINGS_MS[set.reading]);
 }
 
@@ -351,18 +390,54 @@ static void listen_tune(void)
     since_ms = systime_get_ms();
     row_ms = since_ms;
     row_level = 0;
+    reopen = (state == LISTENING) && listen.open;
     peek_ms = since_ms;
     ui_timer_start(LISTEN_TICK_MS);
 }
 
-static void go_to(int point)
+// The short passes around a frequency
+static void find_start(uint32_t middle, int side, uint32_t step)
 {
-    here = spectrum_centre(&spectrum, point);
+    memset(&find, 0, sizeof(find));
+    find.step = step;
+    find.first = middle - ((uint32_t)side * step);
+    find.count = (uint8_t)((2 * side) + 1);
+    sweep_row(find.first, step, find.count, 0, FIND_MS);
+    ui_timer_start(FIND_TICK);
+}
+
+static uint32_t find_step(void)
+{
+    return MAX(step_hz10() / 5U, FINEST);
+}
+
+// The strongest signal of the row; none: another pass
+static void find_strongest(void)
+{
+    int point = spectrum_find(&spectrum, 0, points() - 1);
+
+    if (point < 0) {
+        here = -1;
+        sweep_on(0);
+        return;
+    }
+    here = point;
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[point], here_frequency);
-    spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
-    state = CHECKING;
-    listen_tune();
+    state = FINDING;
+    find_start(here_frequency, FIND_NEAR, step_hz10());
+    find.row = true;
+}
+
+// Nothing there after all: the next strongest
+static void find_next(void)
+{
+    for (int i = here - SPECTRUM_LOOK; i <= (here + SPECTRUM_LOOK); i++) {
+        if ((i >= 0) && (i < points())) {
+            spectrum.level[i] = (uint8_t)MIN((int)spectrum.level[i], spectrum_floor(&spectrum));
+        }
+    }
+    find_strongest();
 }
 
 // The PTT: to a page that only listens to the signal there is
@@ -388,7 +463,7 @@ static void hold(void)
 
 static void hold_end(void)
 {
-    sweep_on(here + 1);
+    sweep_on(0);
     here = -1;
 }
 
@@ -415,7 +490,14 @@ static uint32_t take_levels(void) // returns the passes done
     return done;
 }
 
-// A whole pass in the middle of a transmission: then back to it
+// Back to the signal from a measurement in the middle of it
+static void listen_again(void)
+{
+    state = LISTENING;
+    listen_tune();
+}
+
+// A whole pass in the middle of a transmission
 static void peek_tick(void)
 {
     if (take_levels() == passes) {
@@ -423,43 +505,139 @@ static void peek_tick(void)
         return;
     }
     (void)spectrum_pass(&spectrum);
-    listen.open = false; // the audio again with the first reading over the threshold
-    listen.quiet = false;
-    state = LISTENING;
-    listen_tune();
+    listen_again();
+}
+
+// Channels are on multiples of 5 or 12.5 kHz: the nearest of them
+static uint32_t channel_near(uint32_t frequency)
+{
+    uint32_t a = ((frequency + 250U) / 500U) * 500U;
+    uint32_t b = ((frequency + 625U) / 1250U) * 1250U;
+    uint32_t to_a = (a > frequency) ? (a - frequency) : (frequency - a);
+    uint32_t to_b = (b > frequency) ? (b - frequency) : (frequency - b);
+
+    return (to_b <= to_a) ? b : a;
+}
+
+static int point_near(uint32_t frequency)
+{
+    int32_t apart = (int32_t)(frequency - first_of(centre)) + (int32_t)(step_hz10() / 2U);
+
+    return CLAMP((int)(apart / (int32_t)step_hz10()), 0, points() - 1);
+}
+
+// The short passes done: the peak's frequency; 0: not over the threshold
+static uint32_t find_result(void)
+{
+    int32_t peak;
+    uint32_t apart;
+
+    for (int i = 0; i < find.count; i++) { // what they read of the row's points, into it
+        apart = find.first + ((uint32_t)i * find.step) - first_of(centre);
+        if (((apart % step_hz10()) == 0) && ((apart / step_hz10()) < (uint32_t)points()) && (find.sums[i] != 0)) {
+            spectrum.level[apart / step_hz10()] = (uint8_t)(find.sums[i] / find.passes);
+        }
+    }
+    peak = spectrum_peak(find.sums, find.count, find.passes);
+    if ((find.good < FIND_GOOD) || (peak < 0)) {
+        return 0;
+    }
+    return find.first + (((uint32_t)peak * find.step) / 16U);
+}
+
+// The row's points around the signal read again, together: its strongest, then the short passes around that
+static void find_around(const uint8_t *levels)
+{
+    int best = here;
+    int first = here - FIND_NEAR;
+
+    for (int i = 0; i < find.count; i++) {
+        int point = first + i;
+
+        if ((point >= 0) && (point < points())) {
+            spectrum.level[point] = levels[i];
+        }
+    }
+    for (int point = MAX(first, 0); point < MIN(first + (int)find.count, points()); point++) {
+        if (!spectrum_is_skipped(&spectrum, point) && (spectrum.level[point] > spectrum.level[best])) {
+            best = point;
+        }
+    }
+    here = spectrum_centre(&spectrum, best);
+    here_frequency = frequency_of(here);
+    here_dbm = dbm_of(spectrum.level[best], here_frequency);
+    find_start(here_frequency, FIND_SIDE, find_step());
+}
+
+static void find_tick(void)
+{
+    uint8_t levels[(2 * FIND_SIDE) + 1];
+    uint32_t done = radio_sweep_read(levels, find.count);
+    bool good = false;
+    uint32_t frequency;
+
+    if (done == passes) {
+        ui_timer_start(FIND_TICK);
+        return;
+    }
+    passes = done;
+    if (find.row) {
+        find_around(levels);
+        return;
+    }
+    for (int i = 0; i < find.count; i++) {
+        uint32_t at = find.first + ((uint32_t)i * find.step);
+
+        if (!spectrum_is_skipped(&spectrum, point_near(at)) && codeplug_frequency_is_valid(at)) {
+            find.sums[i] = (uint16_t)(find.sums[i] + levels[i]);
+            good = good || (levels[i] >= spectrum_threshold(&spectrum));
+        }
+    }
+    find.good = (uint8_t)(find.good + (good ? 1 : 0));
+    if (++find.passes < FIND_PASSES) {
+        ui_timer_start(FIND_TICK);
+        return;
+    }
+    frequency = find_result();
+    if (state == FINDING) {
+        if (frequency == 0) {
+            find_next();
+            return;
+        }
+        here_frequency = channel_near(frequency);
+        here = point_near(here_frequency);
+        spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
+        state = CHECKING;
+        listen_tune();
+        return;
+    }
+    if ((frequency != 0) &&
+        (((frequency > here_frequency) ? (frequency - here_frequency) : (here_frequency - frequency)) > MOVED)) {
+        here_frequency = channel_near(frequency);
+        here = point_near(here_frequency);
+    }
+    listen_again();
 }
 
 static void sweep_tick(void)
 {
     uint32_t done = take_levels();
-    int at = (int)((radio_sweep_position() - first_of(centre)) / step_hz10());
-    int signal = -1;
 
     if (done != passes) {
-        bool first = (spectrum_floor(&spectrum) == 0);
         int marked;
 
         passes = done;
-        signal = spectrum_find(&spectrum, checked, points() - 1);
-        checked = 0;
         marked = spectrum_pass(&spectrum);
-        if (set.mode == MODE_MARK) {
-            if (marked >= 0) {
-                here = spectrum_centre(&spectrum, marked);
-                here_frequency = frequency_of(here);
-                here_dbm = dbm_of(spectrum.level[marked], here_frequency);
+        if (set.mode == MODE_TUNE) {
+            if (spectrum_find(&spectrum, 0, points() - 1) >= 0) {
+                find_strongest();
+                return;
             }
-        } else if (first) {
-            signal = marked; // the first pass had no threshold yet
+        } else if (marked >= 0) {
+            here = spectrum_centre(&spectrum, marked);
+            here_frequency = frequency_of(here);
+            here_dbm = dbm_of(spectrum.level[marked], here_frequency);
         }
-    }
-    if ((signal < 0) && (at >= 0) && (at < points()) && (at > (checked + SPECTRUM_LOOK))) {
-        signal = spectrum_find(&spectrum, checked, at - 1 - SPECTRUM_LOOK); // the points beside it read too
-        checked = at - SPECTRUM_LOOK;
-    }
-    if ((set.mode == MODE_TUNE) && (signal >= 0)) {
-        go_to(signal);
-        return;
     }
     ui_timer_start(SWEEP_TICK_MS);
 }
@@ -473,7 +651,7 @@ static bool listen_tick(uint32_t now)
             tuned = true;
             since_ms = now;
         } else if ((state != HELD) && ((now - since_ms) > RETUNE_MAX_MS)) {
-            sweep_on(here + 1);
+            sweep_on(0);
             return true;
         }
     } else if (settled || ((now - since_ms) >= SETTLE_MS)) {
@@ -492,10 +670,19 @@ static bool listen_tick(uint32_t now)
                 redraw = true;
                 break;
             case SPECTRUM_RESUME:
-                sweep_on(here + 1);
+                if (state == CHECKING) {
+                    find_next();
+                } else {
+                    here = -1;
+                    sweep_on(0);
+                }
                 return true;
             default:
                 break;
+        }
+        if (reopen && !listen.quiet) {
+            radio_monitor(listen.open ? &listen_ch : NULL);
+            reopen = false;
         }
         if ((state != CHECKING) && (redraw || ((now - row_ms) >= ROW_MS))) { // opened: seen at once
             spectrum_hold_row(&spectrum, row_level);
@@ -503,10 +690,15 @@ static bool listen_tick(uint32_t now)
             row_level = 0;
             redraw = true;
         }
-        if ((state == LISTENING) && listen.open && (set.peek != 0) &&
-            ((now - peek_ms) >= (PEEKS_S[set.peek] * 1000U))) {
-            state = PEEKING;
-            sweep_start(0, PEEK_MS);
+        if ((state == LISTENING) && listen.open && !listen.quiet && (AGAIN[set.peek].s != 0) &&
+            ((now - peek_ms) >= (AGAIN[set.peek].s * 1000U))) {
+            if (AGAIN[set.peek].whole) {
+                state = PEEKING;
+                sweep_start(0, PEEK_MS);
+            } else {
+                state = REFINING;
+                find_start(here_frequency, REFINE_SIDE, 2U * find_step());
+            }
             return true;
         }
         if (((state == LISTENING) || (state == HELD)) && (redraw || ((now - since_ms) >= SHOWN_MS))) {
@@ -525,7 +717,7 @@ static bool listen_tick(uint32_t now)
 
 static void skip_here(bool for_good)
 {
-    bool listening = (state == CHECKING) || (state == LISTENING) || (state == PEEKING);
+    bool listening = on_signal();
     bool added;
 
     if (here < 0) {
@@ -536,7 +728,7 @@ static void skip_here(bool for_good)
     ui_key_beep(added ? SOUND_ACK : SOUND_ERROR);
     mask_skipped();
     if (listening) {
-        sweep_on(here + 1);
+        sweep_on(0);
     }
     here = -1;
 }
@@ -581,8 +773,8 @@ static void change_margin(int direction)
 static void change_mode(void)
 {
     set.mode = (uint8_t)((set.mode + 1) % MODE_COUNT);
-    if ((state == CHECKING) || (state == LISTENING) || (state == PEEKING)) {
-        sweep_on(here + 1);
+    if (on_signal()) {
+        sweep_on(0);
     }
     here = -1;
 }
@@ -614,7 +806,7 @@ static bool change_option(int direction)
             set.hang = (uint8_t)stepped(set.hang, direction, COUNT_OF(HANGS_MS));
             break;
         case OPTION_PEEK:
-            set.peek = (uint8_t)stepped(set.peek, direction, COUNT_OF(PEEKS_S));
+            set.peek = (uint8_t)stepped(set.peek, direction, COUNT_OF(AGAIN));
             break;
         case OPTION_WIDTH:
             set.wide = !set.wide;
@@ -807,6 +999,10 @@ static bool handle(const ui_event_t *ev)
             peek_tick();
             return true;
         }
+        if ((state == FINDING) || (state == REFINING)) {
+            find_tick();
+            return true;
+        }
         return listen_tick(systime_get_ms());
     }
     if ((ev->type == UI_EVENT_KEY_PRESS) && (ev->key == UI_KEY_PTT)) {
@@ -907,6 +1103,11 @@ static int32_t height_of(int level)
     return CLAMP((over * (PLOT_BOT - PLOT_TOP)) / PLOT_SPAN, 1, PLOT_BOT - PLOT_TOP);
 }
 
+static int32_t beside(int point, int32_t h) // the height of a point; none read: h
+{
+    return ((point >= 0) && (point < points()) && (spectrum.level[point] != 0)) ? height_of(spectrum.level[point]) : h;
+}
+
 static void draw_plot(void)
 {
     int32_t w = PLOT_W / points();
@@ -925,8 +1126,11 @@ static void draw_plot(void)
         if (level != 0) {
             int32_t h = height_of(level);
 
-            for (int px = 0; px < w; px++) {
-                heights[(i * w) + px] = (uint8_t)MAX(heights[(i * w) + px], h);
+            for (int px = 0; px < w; px++) { // a curve from point to point
+                int y = spectrum_curve((int)beside(i - 1, h), (int)h, (int)beside(i + 1, h), (int)beside(i + 2, h), px,
+                                       (int)w);
+
+                heights[(i * w) + px] = (uint8_t)MAX(heights[(i * w) + px], y);
             }
             if (level >= threshold) {
                 glow(heights, i * (int)w, (int)w, (int)h);
@@ -1027,13 +1231,12 @@ static text_id_t mode_name(void)
 
 static void draw_head(void)
 {
-    bool signal =
-        (state == CHECKING) || (state == LISTENING) || (state == PEEKING) || ((state == SWEEPING) && (here >= 0));
-    text_id_t doing = ((state == SWEEPING) || (state == PEEKING)) ? TEXT_SPECTRUM_SWEEPING
-                      : (state == CHECKING)                       ? TEXT_SPECTRUM_CHECKING
-                      : (state == PAUSED)                         ? TEXT_SPECTRUM_PAUSED
-                      : listen.open                               ? TEXT_SPECTRUM_LISTENING
-                                                                  : TEXT_SPECTRUM_WAITING;
+    bool signal = on_signal() || ((state == SWEEPING) && (here >= 0));
+    text_id_t doing = ((state == SWEEPING) || (state == PEEKING))   ? TEXT_SPECTRUM_SWEEPING
+                      : ((state == CHECKING) || (state == FINDING)) ? TEXT_SPECTRUM_CHECKING
+                      : (state == PAUSED)                           ? TEXT_SPECTRUM_PAUSED
+                      : listen.open                                 ? TEXT_SPECTRUM_LISTENING
+                                                                    : TEXT_SPECTRUM_WAITING;
     char buffer[LABEL_SIZE];
     int32_t x;
 
@@ -1042,7 +1245,8 @@ static void draw_head(void)
 
     x = WIDGET_SAFE;
     draw_text(x, STATE_Y, text(doing), &font_roboto17, FONT_ALIGN_LEFT,
-              ((state == LISTENING) && listen.open) ? THEME_COLOUR_RX : THEME_COLOUR_TEXT_LABEL);
+              (((state == LISTENING) || (state == REFINING)) && listen.open) ? THEME_COLOUR_RX
+                                                                             : THEME_COLOUR_TEXT_LABEL);
     if (signal) {
         snprintf(buffer, sizeof(buffer), "%d dBm", here_dbm);
     } else {
@@ -1100,10 +1304,11 @@ static void option_value(int i, char *out, size_t size)
                      (unsigned)((HANGS_MS[set.hang] % 1000U) / 100U));
             break;
         case OPTION_PEEK:
-            if (PEEKS_S[set.peek] == 0) {
+            if (AGAIN[set.peek].s == 0) {
                 snprintf(out, size, "%s", text(TEXT_OFF));
             } else {
-                snprintf(out, size, "%u s", (unsigned)PEEKS_S[set.peek]);
+                snprintf(out, size, "%s %u s", text(AGAIN[set.peek].whole ? TEXT_SPECTRUM_ALL : TEXT_SPECTRUM_PEAK),
+                         (unsigned)AGAIN[set.peek].s);
             }
             break;
         case OPTION_WIDTH:
@@ -1175,7 +1380,8 @@ static void draw(void)
     if (colours[SHADES - 1] == 0) {
         colours_make();
     }
-    bar.state = (((state == LISTENING) || (state == HELD)) && listen.open) ? BARS_RECEIVING : BARS_IDLE;
+    bar.state =
+        (((state == LISTENING) || (state == REFINING) || (state == HELD)) && listen.open) ? BARS_RECEIVING : BARS_IDLE;
     bar.scanning = (state == SWEEPING) || (state == PEEKING);
     bars_draw_status(&bar);
     if (state == HELD) {

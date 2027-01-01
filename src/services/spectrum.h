@@ -87,6 +87,12 @@ int spectrum_row_colour(const spectrum_t *s, int age, int point); // age 0: the 
 void spectrum_hold(spectrum_t *s, int point);
 void spectrum_hold_row(spectrum_t *s, int level);
 
+// The peak of a few points read closer together, each the sum of its readings (passes of them; 0: a point left out):
+// the middle of what is near its strongest, weighted, in 1/16 of a point from the first. -1: nothing read
+int32_t spectrum_peak(const uint16_t *sums, int count, int passes);
+// A curve through four points in a row: between b (at 0) and c (at of), never past the two
+int spectrum_curve(int a, int b, int c, int d, int at, int of);
+
 /* Standing on a signal the sweep found: is it one, and how long to stay */
 
 typedef enum {

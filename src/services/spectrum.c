@@ -40,7 +40,10 @@
 #define FLOOR_WEIGHT 4
 #define FLOOR_JUMP   10 // dB
 #define TOP_DB       3  // points this close to the strongest are its top
-#define COLOUR_UNDER 2  // dB under the floor: the darkest colour
+#define SIDE_POINTS  4  // is_side_of_skipped()
+#define SIDE_DB      15
+#define PEAK_DB      6 // spectrum_peak(): the points this far under the strongest and up
+#define COLOUR_UNDER 2 // dB under the floor: the darkest colour
 #define COLOUR_SPAN                                                                                                    \
     28 // dB from there to the brightest: a signal at the usual threshold is cyan, 26 dB over the noise gold
 #define VERIFY_READS 4   // readings on the signal before it is believed ...
@@ -147,6 +150,17 @@ bool spectrum_is_marked(const spectrum_t *s, int point)
     return bit_get(s->marks, point);
 }
 
+// Beside a strong signal the user skipped: its modulation's sides, not another one
+static bool is_side_of_skipped(const spectrum_t *s, int point)
+{
+    for (int i = -SIDE_POINTS; i <= SIDE_POINTS; i++) {
+        if (spectrum_is_skipped(s, point + i) && (level_at(s, point + i) >= (level_at(s, point) + SIDE_DB))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // A signal's top: over the threshold, and the highest of the points around it (of equal ones, the first)
 static bool is_top(const spectrum_t *s, int point, int threshold)
 {
@@ -160,7 +174,7 @@ static bool is_top(const spectrum_t *s, int point, int threshold)
             return false;
         }
     }
-    return true;
+    return !is_side_of_skipped(s, point);
 }
 
 int spectrum_find(const spectrum_t *s, int first, int last)
@@ -254,6 +268,52 @@ int spectrum_pass(spectrum_t *s)
     }
     s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
     return best;
+}
+
+int32_t spectrum_peak(const uint16_t *sums, int count, int passes)
+{
+    int best = 0;
+    int first;
+    int last;
+    int foot;
+    int32_t weight = 0;
+    int32_t moment = 0;
+
+    for (int i = 1; i < count; i++) {
+        best = (sums[i] > sums[best]) ? i : best;
+    }
+    if (sums[best] == 0) {
+        return -1;
+    }
+    foot = sums[best] - (PEAK_DB * passes);
+    first = best;
+    last = best;
+    while ((first > 0) && (sums[first - 1] > foot)) {
+        first--;
+    }
+    while ((last < (count - 1)) && (sums[last + 1] > foot)) {
+        last++;
+    }
+    for (int i = first; i <= last; i++) {
+        weight += sums[i] - foot;
+        moment += (sums[i] - foot) * i;
+    }
+    return ((moment * 16) + (weight / 2)) / weight;
+}
+
+// Catmull-Rom, held between the two it joins
+int spectrum_curve(int a, int b, int c, int d, int at, int of)
+{
+    int32_t t = (at * 64) / of;
+    int32_t t2 = (t * t) / 64;
+    int32_t t3 = (t2 * t) / 64;
+    int32_t sum =
+        (2 * b * 64) + ((c - a) * t) + (((2 * a) - (5 * b) + (4 * c) - d) * t2) + (((3 * b) - a - (3 * c) + d) * t3);
+    int y = (int)((sum + 64) / 128);
+    int low = (b < c) ? b : c;
+    int high = (b < c) ? c : b;
+
+    return (y < low) ? low : ((y > high) ? high : y);
 }
 
 void spectrum_hold(spectrum_t *s, int point)
