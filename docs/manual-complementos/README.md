@@ -24,7 +24,7 @@ Así cada quien arma su radio: quien trabaja satélites instala Satélites y SST
 
 | Siempre en el firmware | Complementos |
 |---|---|
-| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día | Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man |
+| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día | Satélites, SSTV, ACARS y TETRA<br>Espectro con cascada<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man |
 
 Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa **Pant. inicio** en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.
 
@@ -36,13 +36,14 @@ Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por
 4. [Abrirlos en el radio](#4-abrirlos-en-el-radio)
 5. [Satélites](#5-satélites)
 6. [SSTV](#6-sstv)
-7. [ACARS y Copiar frecuencia](#7-acars-y-copiar-frecuencia)
-8. [APRS QR y Hotspot](#8-aprs-qr-y-hotspot)
-9. [TETRA y los juegos](#9-tetra-y-los-juegos)
-10. [Mensajes y temas](#10-mensajes-y-temas)
-11. [Límites y qué está probado](#11-límites-y-qué-está-probado)
-12. [Para desarrolladores: cómo funciona](#12-para-desarrolladores-cómo-funciona)
-13. [Para desarrolladores: haz el tuyo](#13-para-desarrolladores-haz-el-tuyo)
+7. [Espectro](#7-espectro)
+8. [ACARS y Copiar frecuencia](#8-acars-y-copiar-frecuencia)
+9. [APRS QR y Hotspot](#9-aprs-qr-y-hotspot)
+10. [TETRA y los juegos](#10-tetra-y-los-juegos)
+11. [Mensajes y temas](#11-mensajes-y-temas)
+12. [Límites y qué está probado](#12-límites-y-qué-está-probado)
+13. [Para desarrolladores: cómo funciona](#13-para-desarrolladores-cómo-funciona)
+14. [Para desarrolladores: haz el tuyo](#14-para-desarrolladores-haz-el-tuyo)
 
 ## 1. Copia de seguridad
 
@@ -76,7 +77,7 @@ El CPS compara cada copia con el radio y avisa si no coincide. Para volver al fi
 
 1. Con el radio conectado, entra a **Complementos**.
 2. El CPS descarga la última versión publicada. Espera a que lo diga.
-3. Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los diez caben juntos.
+3. Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los once caben juntos.
 4. Pulsa **Instalar firmware y complementos**. Si el radio ya tiene ese firmware, el botón dice **Aplicar a la radio**.
 5. Confirma con **Instalar ahora**. El radio se reinicia solo a mitad del proceso.
 6. Espera el mensaje **Listo. Instalados: …**
@@ -252,7 +253,38 @@ La página **SSTV** del CPS pasa las imágenes por el cable de programación:
 - Si la imagen para enviar va a ocupar el lugar de alguna recibida, el CPS avisa antes de escribir.
 - PD290 se puede recibir, pero no cargar desde el CPS: es tan grande que borraría los complementos.
 
-## 7. ACARS y Copiar frecuencia
+## 7. Espectro
+
+Muestra las señales que hay alrededor de una frecuencia. Arriba va la gráfica del nivel y abajo la cascada, una fila por pasada. **No transmite.**
+
+- La **perilla** mueve el centro. Con los **números** escribes una frecuencia.
+- **◀ ▶** cambian el ancho, de 275 kHz a 2,75 MHz.
+- **▲ ▼** mueven el umbral, de 4 a 100 dB sobre el ruido. Sostenidas, de a 5.
+- **#** cambia entre **Escucha auto** y **Solo marcar**.
+- **\*** salta esa frecuencia hasta apagar el radio. Sostenida, para siempre.
+- **PTT** abre **Solo escucha** en la señal encontrada. Otra vez PTT vuelve al barrido.
+- **0** hace una pausa y la **tecla de menú** abre las opciones.
+
+<table><tr>
+<td><img src="img/spectrum.png" width="240" alt="Escuchando una señal."></td>
+<td><img src="img/spectrum-only.png" width="240" alt="Solo escucha."></td>
+</tr><tr>
+<td>Escuchando una señal.</td>
+<td>Solo escucha.</td>
+</tr></table>
+
+### Cómo escucha
+
+- En **Escucha auto** termina la pasada, elige la señal más fuerte que pase el umbral, comprueba su frecuencia y abre el audio.
+- Para ver todo el espectro sin que abra, sube el umbral al máximo. Al bajarlo hasta la punta de una señal, abre esa.
+- El radio tiene un solo receptor: mientras barre no hay audio. El audio tarda de 1 a 4 segundos en abrir.
+
+> [!NOTE]
+> **Con otro radio muy cerca**
+>
+> Un transmisor a pocos metros satura el receptor. Puede verse por un momento una franja naranja a un lado, o salir una frecuencia vecina. Con un poco más de distancia mejora.
+
+## 8. ACARS y Copiar frecuencia
 
 ### ACARS
 
@@ -292,7 +324,7 @@ Encuentra la frecuencia y el tono de un radio que transmite cerca y los guarda e
 <td>Frecuencia y tono encontrados.</td>
 </tr></table>
 
-## 8. APRS QR y Hotspot
+## 9. APRS QR y Hotspot
 
 ### APRS QR
 
@@ -333,7 +365,7 @@ El radio hace de módem para MMDVMHost (Pi-Star) o BlueDV, con el cable de progr
 <td>Una llamada de la red, transmitida.</td>
 </tr></table>
 
-## 9. TETRA y los juegos
+## 10. TETRA y los juegos
 
 ### TETRA
 
@@ -369,7 +401,7 @@ Recibe la señal de una estación base TETRA o el modo directo entre radios. **N
 
 También se juega con 2, 4, 6 y 8 como flechas. Mientras juegas, el **PTT no transmite**. La tecla de retorno sale. El mejor puntaje se conserva hasta apagar el radio o abrir otro juego.
 
-## 10. Mensajes y temas
+## 11. Mensajes y temas
 
 ### Mensajes, siempre en el firmware
 
@@ -412,11 +444,11 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 
 *La página Temas del CPS también crea temas propios, hasta ocho.*
 
-## 11. Límites y qué está probado
+## 12. Límites y qué está probado
 
 ### Límites
 
-- Hay **256 KB** para complementos en la memoria de datos. Los diez actuales caben juntos.
+- Hay **256 KB** para complementos en la memoria de datos. Los once actuales caben juntos.
 - Se abre **uno a la vez**. Si el CPS, el hotspot o un aviso a pantalla completa se ponen encima, el complemento se cierra y al volver empieza de nuevo.
 - Un complemento tiene acceso a todo el radio. La comprobación detecta archivos dañados o de otro radio, no malintencionados: **instala solo los de confianza**.
 - Por ahora solo hay complementos para el DM-32.
@@ -427,6 +459,7 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 | SSTV | 20,4 KB | 55,4 KB | No |
 | TETRA | 30,1 KB | 59,0 KB | No |
 | ACARS | 10,3 KB | 17,9 KB | El radio queda en banda aérea |
+| Espectro | 15,4 KB | 15,7 KB | El radio queda barriendo |
 | Copiar frecuencia | 3,7 KB | 3,8 KB | El radio queda buscando |
 | APRS QR | 6,6 KB | 7,8 KB | Sí |
 | Hotspot | 13,0 KB | 18,8 KB | El radio queda como hotspot |
@@ -437,14 +470,14 @@ Reemplazan a Peperina: si lo tenías elegido, el radio pasa a Pascal Noche. Tus 
 | Prueba | Resultado |
 |---|---|
 | En un radio real | Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función. |
-| Esta versión | El CPS descarga solo la última versión publicada. El radio, el CPS y los manuales quedan solo en español e inglés. **Todavía no se ha probado en un radio real**, como tampoco el nombre, el inicio y los temas de Pascal. |
+| Esta versión | **Espectro** se usó en un DM-32 real, con otro radio muy cerca, hasta la versión 0.8; la 1.0 solo quita una línea de diagnóstico. Lo demás no se ha revisado función por función en un radio. |
 | En computador | El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas. |
 | CPS con un radio simulado | Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware. |
 | Pendiente de comprobar | Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA. |
 
-Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.
+Dos pruebas automáticas quedan abiertas: la del código QR, que falla desde antes de este trabajo, y la de recepción TETRA, sin una biblioteca que necesita.
 
-## 12. Para desarrolladores: cómo funciona
+## 13. Para desarrolladores: cómo funciona
 
 El firmware conserva el menú, la instalación y una tabla de funciones. El complemento pone lo demás.
 
@@ -483,7 +516,7 @@ El firmware conserva el menú, la instalación y una tabla de funciones. El comp
 
 Firmware: [github.com/vargasmiguel/OpenDMR](https://github.com/vargasmiguel/OpenDMR/tree/complementos), rama `complementos`.<br>CPS: [github.com/vargasmiguel/opendmr-cps](https://github.com/vargasmiguel/opendmr-cps/tree/complementos), rama `complementos`.
 
-## 13. Para desarrolladores: haz el tuyo
+## 14. Para desarrolladores: haz el tuyo
 
 Este complemento cuenta las teclas que pulsas. Es una carpeta con dos archivos; el nombre de la carpeta es su identificador.
 

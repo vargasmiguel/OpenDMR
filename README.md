@@ -23,7 +23,7 @@ Pascal es la versión de HJ6MVV de [OpenDMR](https://github.com/va3bpf/OpenDMR),
 
 | Siempre en el firmware | Complementos |
 |---|---|
-| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR; canales, VFO, scan, dual watch, contactos, radio FM, GPS, APRS, mensajes (SMS), VOX, temas | Satélites, SSTV, ACARS, TETRA, hotspot por cable, Copiar frecuencia, APRS QR, Tetris, Snake y Pac-Man |
+| FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR; canales, VFO, scan, dual watch, contactos, radio FM, GPS, APRS, mensajes (SMS), VOX, temas | Satélites, SSTV, Espectro con cascada, ACARS, TETRA, hotspot por cable, Copiar frecuencia, APRS QR, Tetris, Snake y Pac-Man |
 
 El radio, el CPS y los documentos están en **español e inglés**. Los documentos para desarrolladores están solo en inglés.
 

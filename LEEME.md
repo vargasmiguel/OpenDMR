@@ -55,6 +55,7 @@ En el radio están en **Herramientas → Complementos**, cada uno con su icono, 
 | Satélites | Ver los próximos pases y trabajar satélites | `satellites.mod` |
 | SSTV | Recibir y enviar imágenes por FM | `sstv.mod` |
 | TETRA | Escuchar TETRA. Se usa al poner un canal o VFO en ese modo | `tetra.mod` |
+| Espectro | Ver las señales de una banda en gráfica y cascada, y escucharlas. Solo recibe | `spectrum.mod` |
 | ACARS | Recibir mensajes de datos de aviones | `acars.mod` |
 | Copiar frecuencia | Captar la frecuencia de un radio cercano | `freqcopy.mod` |
 | APRS con QR | Mostrar una estación recibida, o la tuya, como código QR | `aprsqr.mod` |

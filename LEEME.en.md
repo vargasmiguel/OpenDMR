@@ -55,6 +55,7 @@ On the radio they are in **Tools → Add-ons**, each with its icon, just like th
 | Satellites | See the next passes and work satellites | `satellites.mod` |
 | SSTV | Receive and send pictures over FM | `sstv.mod` |
 | TETRA | Listen to TETRA. It starts when a channel or VFO is set to that mode | `tetra.mod` |
+| Spectrum | See a band's signals in a plot and a waterfall, and listen to them. Receive only | `spectrum.mod` |
 | ACARS | Receive aircraft data messages | `acars.mod` |
 | Frequency copy | Pick up the frequency of a nearby radio | `freqcopy.mod` |
 | APRS QR | Show a received station, or yours, as a QR code | `aprsqr.mod` |

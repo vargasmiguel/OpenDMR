@@ -216,8 +216,6 @@ static struct {
 static uint8_t find_tries;    // finding: times done again around what it gave
 static int marked_point = -1; // marking: the point whose frequency was measured
 static bool hold_wanted;      // the PTT while finding: held on it once found
-static uint32_t found_point;  // the last one found: the row's point ...
-static uint32_t found_middle; // ... and its middle as measured, before the channel
 static uint32_t moved_to;     // refining: the other channel the last one found, 0: none
 static uint8_t held_margin;   // of the page held on a frequency
 static bool reopen;           // listening, back from a measurement: the audio on again
@@ -727,8 +725,6 @@ static void find_tick(void)
             find_next();
             return;
         }
-        found_point = frequency_of(here);
-        found_middle = frequency;
         here_frequency = channel_near(frequency);
         here = point_near(here_frequency);
         moved_to = 0;
@@ -1346,20 +1342,6 @@ static void draw_numbers(void)
     }
 }
 
-// Of the signal found, for a photo to tell what went wrong: the row's point, the middle measured, how it was
-static void draw_found(int32_t x, int32_t y, uint16_t colour)
-{
-    char buffer[2 * LABEL_SIZE];
-
-    if (found_middle == 0) {
-        return;
-    }
-    snprintf(buffer, sizeof(buffer), "%lu.%05lu > %lu.%05lu %u%s%s", (unsigned long)(found_point / 100000U),
-             (unsigned long)(found_point % 100000U), (unsigned long)(found_middle / 100000U),
-             (unsigned long)(found_middle % 100000U), (unsigned)find_tries, find.weak ? "A" : "", find.sure ? "" : "?");
-    font_draw_text(x, y, buffer, &font_roboto12, FONT_ALIGN_LEFT, colour);
-}
-
 static void draw_plot(void)
 {
     int32_t w = PLOT_W / points();
@@ -1426,9 +1408,6 @@ static void draw_plot(void)
         snprintf(buffer, sizeof(buffer), "+%u", (unsigned)spectrum.margin);
         font_draw_text(WIDGET_SAFE + PLOT_W - 2, (y > (PLOT_TOP + NUMBER_H)) ? (y - NUMBER_H) : (y + 1), buffer,
                        &font_roboto12, FONT_ALIGN_RIGHT, paint_rgb(THRESHOLD_LINE));
-    }
-    if (here >= 0) {
-        draw_found(WIDGET_SAFE + 20, PLOT_TOP + 1, paint_rgb(NUMBERS));
     }
     // The centre frequency: a line and a mark over it; the signal listened to or marked: a green line
     paint_fill(middle, PLOT_TOP, 1, PLOT_BOT - PLOT_TOP, paint_rgb(0xFFFFFF), 8);
@@ -1632,7 +1611,6 @@ static void draw_held(void)
     snprintf(buffer, sizeof(buffer), "%s %d dBm", text(TEXT_SPECTRUM_THRESHOLD),
              dbm_of(listen.threshold, here_frequency));
     draw_text(FB_WIDTH - WIDGET_SAFE, HELD_DBM_Y + 2, buffer, &font_roboto17, FONT_ALIGN_RIGHT, THEME_COLOUR_WARNING);
-    draw_found(WIDGET_SAFE, HELD_DBM_Y + 30, theme_colour(THEME_COLOUR_TEXT_LABEL));
     bars_draw_keys(NULL, text(TEXT_UI_BACK));
 }
 

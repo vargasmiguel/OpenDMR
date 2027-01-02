@@ -48,7 +48,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p>Un complemento es una función que no va dentro del firmware. Se guarda en la memoria de datos del radio, aparece en el menú con su propio icono y ocupa RAM solo mientras está abierta. Al salir, deja la RAM libre para la siguiente.</p>
 <p>Así cada quien arma su radio: quien trabaja satélites instala Satélites y SSTV; quien no juega, no carga juegos. No hay que compilar nada ni elegir entre varias versiones del firmware.</p>
 <table><tr><th style="width:50%">Siempre en el firmware</th><th>Complementos</th></tr>
-<tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día</td><td>Satélites, SSTV, ACARS y TETRA<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
+<tr><td>FM, DMR, P25, NXDN, M17, YSF con WIRES-X y D-STAR<br>Mensajes (SMS)<br>APRS: recibir, enviar y mensajes<br>Scan, dual watch, GPS y radio FM<br>Los temas, incluidos Pascal Noche y Pascal Día</td><td>Satélites, SSTV, ACARS y TETRA<br>Espectro con cascada<br>Hotspot por cable<br>Copiar frecuencia<br>Página y código QR de estaciones APRS<br>Tetris, Snake y Pac-Man</td></tr></table>
 <p>Pascal es la versión de OpenDMR con complementos de HJ6MVV, y se llama así por su perro. Para verlo al encender el radio, activa <b>Pant. inicio</b> en Opciones → Opc. radio; si cargaste una imagen propia desde el CPS, aparece la tuya. La versión exacta está en Acerca de → Info firmware.</p>
 <h2>Contenido</h2>
 <ol class="toc" id="toc"></ol>
@@ -71,7 +71,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <div class="two"><div>
 <ol class="steps"><li>Con el radio conectado, entra a <b>Complementos</b>.</li>
 <li>El CPS descarga la última versión publicada. Espera a que lo diga.</li>
-<li>Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los diez caben juntos.</li>
+<li>Marca los que quieres. La barra muestra cuánto ocupan de los 256 KB; los once caben juntos.</li>
 <li>Pulsa <b>Instalar firmware y complementos</b>. Si el radio ya tiene ese firmware, el botón dice <b>Aplicar a la radio</b>.</li>
 <li>Confirma con <b>Instalar ahora</b>. El radio se reinicia solo a mitad del proceso.</li>
 <li>Espera el mensaje <b>Listo. Instalados: …</b></li></ol>
@@ -135,6 +135,13 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p><b>Ver imagen</b>, <b>Enviar la recibida</b>, <b>Enviar la del CPS</b>, <b>Recepción</b> (la enciende o apaga), <b>Aviso al recibir</b> y <b>Borrar imagen</b>.</p>
 <h2>Tus imágenes, desde el CPS</h2><p>La página <b>SSTV</b> del CPS pasa las imágenes por el cable de programación:</p><ul><li><b>Para enviar:</b> «Abrir imagen», elige el modo y pulsa «Escribir en la radio», el botón de esa misma página. En el radio aparece como «la del CPS».</li><li><b>Para guardar las recibidas:</b> «Leer las recibidas», luego «Leer» o «Leer todas», y «Guardar PNG».</li><li>Si la imagen para enviar va a ocupar el lugar de alguna recibida, el CPS avisa antes de escribir.</li><li>PD290 se puede recibir, pero no cargar desde el CPS: es tan grande que borraría los complementos.</li></ul></section>
 
+<section class="p" data-t="Espectro"><h1></h1>
+<div class="two"><div><p class="lead" style="margin-top:0">Muestra las señales que hay alrededor de una frecuencia. Arriba va la gráfica del nivel y abajo la cascada, una fila por pasada. <b>No transmite.</b></p>
+<ul><li>La <b>perilla</b> mueve el centro. Con los <b>números</b> escribes una frecuencia.</li><li><b>◀ ▶</b> cambian el ancho, de 275 kHz a 2,75 MHz.</li><li><b>▲ ▼</b> mueven el umbral, de 4 a 100 dB sobre el ruido. Sostenidas, de a 5.</li><li><b>#</b> cambia entre <b>Escucha auto</b> y <b>Solo marcar</b>.</li><li><b>*</b> salta esa frecuencia hasta apagar el radio. Sostenida, para siempre.</li><li><b>PTT</b> abre <b>Solo escucha</b> en la señal encontrada. Otra vez PTT vuelve al barrido.</li><li><b>0</b> hace una pausa y la <b>tecla de menú</b> abre las opciones.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img/spectrum.png"><figcaption>Escuchando una señal.</figcaption></figure><figure><img src="img/spectrum-only.png"><figcaption>Solo escucha.</figcaption></figure></div></div></div>
+<h2>Cómo escucha</h2><ul><li>En <b>Escucha auto</b> termina la pasada, elige la señal más fuerte que pase el umbral, comprueba su frecuencia y abre el audio.</li><li>Para ver todo el espectro sin que abra, sube el umbral al máximo. Al bajarlo hasta la punta de una señal, abre esa.</li><li>El radio tiene un solo receptor: mientras barre no hay audio. El audio tarda de 1 a 4 segundos en abrir.</li></ul>
+<div class="note"><b>Con otro radio muy cerca</b><p>Un transmisor a pocos metros satura el receptor. Puede verse por un momento una franja naranja a un lado, o salir una frecuencia vecina. Con un poco más de distancia mejora.</p></div></section>
+
 <section class="p" data-t="ACARS y Copiar frecuencia"><h1></h1>
 <div class="two"><div><h2 style="margin-top:0">ACARS</h2>
 <p>Muestra los mensajes de texto que intercambian los aviones con tierra, en banda aérea. Solo recibe, y solo mientras la página está abierta.</p>
@@ -182,17 +189,17 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 
 <section class="p" data-t="Límites y qué está probado"><h1></h1>
 <h2 style="margin-top:0">Límites</h2>
-<ul><li>Hay <b>256 KB</b> para complementos en la memoria de datos. Los diez actuales caben juntos.</li><li>Se abre <b>uno a la vez</b>. Si el CPS, el hotspot o un aviso a pantalla completa se ponen encima, el complemento se cierra y al volver empieza de nuevo.</li><li>Un complemento tiene acceso a todo el radio. La comprobación detecta archivos dañados o de otro radio, no malintencionados: <b>instala solo los de confianza</b>.</li><li>Por ahora solo hay complementos para el DM-32.</li></ul>
+<ul><li>Hay <b>256 KB</b> para complementos en la memoria de datos. Los once actuales caben juntos.</li><li>Se abre <b>uno a la vez</b>. Si el CPS, el hotspot o un aviso a pantalla completa se ponen encima, el complemento se cierra y al volver empieza de nuevo.</li><li>Un complemento tiene acceso a todo el radio. La comprobación detecta archivos dañados o de otro radio, no malintencionados: <b>instala solo los de confianza</b>.</li><li>Por ahora solo hay complementos para el DM-32.</li></ul>
 <table><tr><th>Complemento</th><th>Memoria de datos</th><th>RAM abierto</th><th>¿Sigue recibiendo modos digitales?</th></tr>
-<tr><td>Satélites</td><td>12,8 KB</td><td>17,6 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>20,4 KB</td><td>55,4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30,1 KB</td><td>59,0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10,3 KB</td><td>17,9 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Copiar frecuencia</td><td>3,7 KB</td><td>3,8 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>6,6 KB</td><td>7,8 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>13,0 KB</td><td>18,8 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 a 6 KB cada uno</td><td>4 a 6 KB</td><td>Sí</td></tr></table>
+<tr><td>Satélites</td><td>12,8 KB</td><td>17,6 KB</td><td>Sí; en un pase, el radio queda en el satélite</td></tr><tr><td>SSTV</td><td>20,4 KB</td><td>55,4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30,1 KB</td><td>59,0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10,3 KB</td><td>17,9 KB</td><td>El radio queda en banda aérea</td></tr><tr><td>Espectro</td><td>15,4 KB</td><td>15,7 KB</td><td>El radio queda barriendo</td></tr><tr><td>Copiar frecuencia</td><td>3,7 KB</td><td>3,8 KB</td><td>El radio queda buscando</td></tr><tr><td>APRS QR</td><td>6,6 KB</td><td>7,8 KB</td><td>Sí</td></tr><tr><td>Hotspot</td><td>13,0 KB</td><td>18,8 KB</td><td>El radio queda como hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 a 6 KB cada uno</td><td>4 a 6 KB</td><td>Sí</td></tr></table>
 <h2>Qué está probado</h2>
 <table><tr><th style="width:36%">Prueba</th><th>Resultado</th></tr>
 <tr><td>En un radio real</td><td>Las dos primeras versiones se instalaron y funcionaron en un DM-32 prestado. No hubo una prueba función por función.</td></tr>
-<tr><td>Esta versión</td><td>El CPS descarga solo la última versión publicada. El radio, el CPS y los manuales quedan solo en español e inglés. <b>Todavía no se ha probado en un radio real</b>, como tampoco el nombre, el inicio y los temas de Pascal.</td></tr>
+<tr><td>Esta versión</td><td><b>Espectro</b> se usó en un DM-32 real, con otro radio muy cerca, hasta la versión 0.8; la 1.0 solo quita una línea de diagnóstico. Lo demás no se ha revisado función por función en un radio.</td></tr>
 <tr><td>En computador</td><td>El cargador, la instalación con cortes y falta de espacio, los archivos equivocados y Tetris con teclas al azar pasan las pruebas automáticas.</td></tr>
 <tr><td>CPS con un radio simulado</td><td>Instalar en un radio con el firmware original, actualizar desde los paquetes 2 y 9, quitar un complemento, copiar y restaurar las dos memorias, rechazar la copia de otro radio, y leer y escribir canales. El radio simulado imita el cable y las memorias, pero no ejecuta el firmware.</td></tr>
 <tr><td>Pendiente de comprobar</td><td>Que cada complemento funcione completo al aire: un pase de satélite, enviar y recibir SSTV, el hotspot con un servidor, ACARS y TETRA.</td></tr></table>
-<p>Dos pruebas automáticas quedan abiertas: la del código QR falla porque ella y el código no coinciden desde antes de este trabajo, y la de recepción TETRA no se pudo ejecutar por faltar una biblioteca en el computador de pruebas.</p></section>
+<p>Dos pruebas automáticas quedan abiertas: la del código QR, que falla desde antes de este trabajo, y la de recepción TETRA, sin una biblioteca que necesita.</p></section>
 
 <section class="p" data-t="Para desarrolladores: cómo funciona"><h1></h1>
 <p class="lead">El firmware conserva el menú, la instalación y una tabla de funciones. El complemento pone lo demás.</p>

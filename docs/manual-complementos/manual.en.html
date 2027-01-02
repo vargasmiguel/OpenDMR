@@ -48,7 +48,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p>An add-on is a function that is not inside the firmware. It is stored in the radio's data memory, appears in the menu with its own icon and takes RAM only while it is open. When you leave it, the RAM is free for the next one.</p>
 <p>So everyone puts together their own radio: if you work satellites, install Satellites and SSTV; if you don't play, leave the games out. There is nothing to compile and no choosing between several versions of the firmware.</p>
 <table><tr><th style="width:50%">Always in the firmware</th><th>Add-ons</th></tr>
-<tr><td>FM, DMR, P25, NXDN, M17, YSF with WIRES-X and D-STAR<br>Messages (SMS)<br>APRS: receive, send and messages<br>Scan, dual watch, GPS and FM radio<br>The themes, Pascal Noche and Pascal Día among them</td><td>Satellites, SSTV, ACARS and TETRA<br>Hotspot over the cable<br>Frequency copy<br>Page and QR code of APRS stations<br>Tetris, Snake and Pac-Man</td></tr></table>
+<tr><td>FM, DMR, P25, NXDN, M17, YSF with WIRES-X and D-STAR<br>Messages (SMS)<br>APRS: receive, send and messages<br>Scan, dual watch, GPS and FM radio<br>The themes, Pascal Noche and Pascal Día among them</td><td>Satellites, SSTV, ACARS and TETRA<br>Spectrum with waterfall<br>Hotspot over the cable<br>Frequency copy<br>Page and QR code of APRS stations<br>Tetris, Snake and Pac-Man</td></tr></table>
 <p>Pascal is HJ6MVV's version of OpenDMR with add-ons, named after their dog. To see him when the radio starts, turn on <b>Boot screen</b> in Options → Radio options; if you loaded a picture of your own from the CPS, yours is shown. The exact version is in About → Firmware info.</p>
 <h2>Contents</h2>
 <ol class="toc" id="toc"></ol>
@@ -71,7 +71,7 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <div class="two"><div>
 <ol class="steps"><li>With the radio connected, go to <b>Add-ons</b>.</li>
 <li>The CPS downloads the last published version. Wait until it says so.</li>
-<li>Tick the ones you want. The bar shows how much of the 256 KB they take; all ten fit together.</li>
+<li>Tick the ones you want. The bar shows how much of the 256 KB they take; all eleven fit together.</li>
 <li>Press <b>Install firmware and add-ons</b>. If the radio already has that firmware, the button says <b>Apply to the radio</b>.</li>
 <li>Confirm with <b>Install now</b>. The radio restarts by itself halfway through.</li>
 <li>Wait for the message <b>Done. Installed: …</b></li></ol>
@@ -135,6 +135,13 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 <p><b>View image</b>, <b>Send received image</b>, <b>Send CPS image</b>, <b>Receive</b> (turns it on or off), <b>Beep when received</b> and <b>Delete image</b>.</p>
 <h2>Your pictures, from the CPS</h2><p>The CPS's <b>SSTV</b> page moves pictures over the programming cable:</p><ul><li><b>To send one:</b> "Open picture", choose the mode and press "Write to radio", the button on that same page. The radio shows it as the "CPS image".</li><li><b>To save the received ones:</b> "Read received images", then "Read" or "Read all", and "Save PNG".</li><li>If the image to send would take the place of a received one, the CPS says so before writing.</li><li>PD290 can be received but not loaded from the CPS: it is so large that it would erase the add-ons.</li></ul></section>
 
+<section class="p" data-t="Spectrum"><h1></h1>
+<div class="two"><div><p class="lead" style="margin-top:0">Shows the signals around a frequency. Above is the plot of the level and below the waterfall, a row a pass. <b>It doesn't transmit.</b></p>
+<ul><li>The <b>knob</b> moves the centre. Type a frequency with the <b>digits</b>.</li><li><b>◀ ▶</b> change the span, from 275 kHz to 2.75 MHz.</li><li><b>▲ ▼</b> move the threshold, from 4 to 100 dB over the noise. Held, by 5.</li><li><b>#</b> changes between <b>Tune and listen</b> and <b>Mark only</b>.</li><li><b>*</b> skips that frequency until the radio is turned off. Held, for good.</li><li><b>PTT</b> opens <b>Listen only</b> on the signal found. PTT again goes back to the sweep.</li><li><b>0</b> pauses, and the <b>menu key</b> opens the options.</li></ul></div>
+<div style="flex:0 0 86mm"><div class="s r" style="--w:40mm;margin-top:0"><figure><img src="img-en/spectrum.png"><figcaption>Listening to a signal.</figcaption></figure><figure><img src="img-en/spectrum-only.png"><figcaption>Listen only.</figcaption></figure></div></div></div>
+<h2>How it listens</h2><ul><li>In <b>Tune and listen</b> it finishes the pass, picks the strongest signal over the threshold, checks its frequency and opens the audio.</li><li>To see the whole spectrum without it opening, put the threshold at the top. Brought down to a signal's peak, it opens that one.</li><li>The radio has one receiver: there is no audio while it sweeps. The audio takes 1 to 4 seconds to open.</li></ul>
+<div class="note"><b>With another radio very close</b><p>A transmitter a few metres away overloads the receiver. An orange band may show on one side for a moment, or a neighbouring frequency come out. A little more distance helps.</p></div></section>
+
 <section class="p" data-t="ACARS and Frequency copy"><h1></h1>
 <div class="two"><div><h2 style="margin-top:0">ACARS</h2>
 <p>Shows the text messages aircraft exchange with the ground, on the air band. It only receives, and only while the page is open.</p>
@@ -182,17 +189,17 @@ figcaption{font-size:8.2pt;line-height:1.35;color:#59624c;margin-top:1.6mm}
 
 <section class="p" data-t="Limits and what is tested"><h1></h1>
 <h2 style="margin-top:0">Limits</h2>
-<ul><li>There are <b>256 KB</b> for add-ons in the data memory. The ten there are now fit together.</li><li><b>One at a time</b> is open. If the CPS, the hotspot or a full-screen notice comes on top, the add-on closes, and starts afresh when you go back.</li><li>An add-on has access to the whole radio. The check finds files that are damaged or for another radio, not malicious ones: <b>install only those you trust</b>.</li><li>For now there are add-ons for the DM-32 only.</li></ul>
+<ul><li>There are <b>256 KB</b> for add-ons in the data memory. The eleven there are now fit together.</li><li><b>One at a time</b> is open. If the CPS, the hotspot or a full-screen notice comes on top, the add-on closes, and starts afresh when you go back.</li><li>An add-on has access to the whole radio. The check finds files that are damaged or for another radio, not malicious ones: <b>install only those you trust</b>.</li><li>For now there are add-ons for the DM-32 only.</li></ul>
 <table><tr><th>Add-on</th><th>Data memory</th><th>RAM when open</th><th>Are digital modes still received?</th></tr>
-<tr><td>Satellites</td><td>12.8 KB</td><td>17.6 KB</td><td>Yes; during a pass, the radio stays on the satellite</td></tr><tr><td>SSTV</td><td>20.4 KB</td><td>55.4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30.1 KB</td><td>59.0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10.3 KB</td><td>17.9 KB</td><td>The radio stays on the air band</td></tr><tr><td>Frequency copy</td><td>3.7 KB</td><td>3.8 KB</td><td>The radio is busy searching</td></tr><tr><td>APRS QR</td><td>6.6 KB</td><td>7.8 KB</td><td>Yes</td></tr><tr><td>Hotspot</td><td>13.0 KB</td><td>18.8 KB</td><td>The radio works as a hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 to 6 KB each</td><td>4 to 6 KB</td><td>Yes</td></tr></table>
+<tr><td>Satellites</td><td>12.8 KB</td><td>17.6 KB</td><td>Yes; during a pass, the radio stays on the satellite</td></tr><tr><td>SSTV</td><td>20.4 KB</td><td>55.4 KB</td><td>No</td></tr><tr><td>TETRA</td><td>30.1 KB</td><td>59.0 KB</td><td>No</td></tr><tr><td>ACARS</td><td>10.3 KB</td><td>17.9 KB</td><td>The radio stays on the air band</td></tr><tr><td>Spectrum</td><td>15.4 KB</td><td>15.7 KB</td><td>The radio is busy sweeping</td></tr><tr><td>Frequency copy</td><td>3.7 KB</td><td>3.8 KB</td><td>The radio is busy searching</td></tr><tr><td>APRS QR</td><td>6.6 KB</td><td>7.8 KB</td><td>Yes</td></tr><tr><td>Hotspot</td><td>13.0 KB</td><td>18.8 KB</td><td>The radio works as a hotspot</td></tr><tr><td>Tetris, Snake, Pac-Man</td><td>4 to 6 KB each</td><td>4 to 6 KB</td><td>Yes</td></tr></table>
 <h2>What is tested</h2>
 <table><tr><th style="width:36%">Test</th><th>Result</th></tr>
 <tr><td>On a real radio</td><td>The first two versions were installed and worked on a borrowed DM-32. They were not tested function by function.</td></tr>
-<tr><td>This version</td><td>The CPS downloads the last published version by itself. The radio, the CPS and the manuals are in Spanish and English only. <b>It has not been tested on a real radio yet</b>, nor have the Pascal name, start screen and themes.</td></tr>
+<tr><td>This version</td><td><b>Spectrum</b> was used on a real DM-32, with another radio very close, up to version 0.8; 1.0 only removes a diagnostic line. The rest has not been checked function by function on a radio.</td></tr>
 <tr><td>On a computer</td><td>The loader, installing with interruptions and lack of space, wrong files, and Tetris with random keys pass the automatic tests.</td></tr>
 <tr><td>CPS with a simulated radio</td><td>Installing on a radio with the stock firmware, updating from packages 2 and 9, removing an add-on, copying and restoring both memories, refusing the copy of another radio, and reading and writing channels. The simulated radio imitates the cable and the memories, but does not run the firmware.</td></tr>
 <tr><td>Still to be checked</td><td>That each add-on works fully on the air: a satellite pass, sending and receiving SSTV, the hotspot with a server, ACARS and TETRA.</td></tr></table>
-<p>Two automatic tests remain open: the QR code one fails because it and the code disagreed before this work, and the TETRA reception one could not run because a library is missing on the test computer.</p></section>
+<p>Two automatic tests remain open: the QR code one, failing since before this work, and the TETRA reception one, for lack of a library.</p></section>
 
 <section class="p" data-t="For developers: how it works"><h1></h1>
 <p class="lead">The firmware keeps the menu, the installing and a table of functions. The add-on brings the rest.</p>

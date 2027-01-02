@@ -17,7 +17,7 @@ With pictures, step by step: [manual](manual-complementos/README.en.md), also [a
 | TETRA | `tetra` | 30.1 KB | 59.0 KB | When a channel or VFO is set to TETRA |
 | ACARS | `acars` | 10.3 KB | 17.9 KB | Add-ons |
 | Frequency copy | `freqcopy` | 3.7 KB | 3.8 KB | Add-ons |
-| Spectrum | `spectrum` | 15.7 KB | 15.9 KB | Add-ons |
+| Spectrum | `spectrum` | 15.4 KB | 15.7 KB | Add-ons |
 | APRS QR | `aprsqr` | 6.6 KB | 7.8 KB | Page of an APRS station, and your own in GPS |
 | Hotspot | `hotspot` | 13.0 KB | 18.8 KB | When MMDVM or BlueDV connect over the cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 to 6 KB | 4 to 6 KB | Add-ons |
@@ -55,7 +55,7 @@ SSTV sends the received picture on screen, or one loaded from the **SSTV** page 
 
 ## Spectrum
 
-Above, the level of each frequency around the centre; below, the waterfall, a row a pass. Receive only. **Not tested on a radio yet.**
+Above, the level of each frequency around the centre; below, the waterfall, a row a pass. Receive only. Tested on a real radio with another one very close: even so, a transmitter a few metres away can overload the receiver and leave, for a moment, high points that are not signals.
 
 - **Knob:** moves the centre (a point at a time with a side button held). The **digits** type a frequency.
 - **◀ ▶:** span, 275 kHz to 2.75 MHz. **▲ ▼:** threshold, 4 to 100 dB over the noise; held, by 5. At the highest nothing opens and the whole spectrum is seen: with the line lowered to a signal's crest, that one opens. The plot has the same scale, in dB over the noise, and neither it nor the colours change with the threshold.
@@ -64,7 +64,7 @@ Above, the level of each frequency around the centre; below, the waterfall, a ro
 - **PTT:** never transmits. It opens **Listen only**, a page that stays on that frequency. The PTT again, or back, and the sweep goes on.
 - **0:** pause. **Menu key:** options.
 
-The radio has one receiver: it measures a frequency at a time (110 points in 1.1 s), with no audio while it sweeps. While it listens, the waterfall goes on with the level of that frequency and leaves the rest as last measured; the option **Recheck** does the three short passes again every few seconds (**Peak**, the audio cut for a third of a second; 5 s as shipped) or measures the whole span (**All**, over half a second). From the start of a transmission to its audio: 1 to 4 seconds. The glow to the sides of a signal is only drawn: the threshold doesn't see it. A transmitter close by is strong on several points in a row: the short passes are then done without the input amplifier, up and down. The middle is worked out from the signal's two sides, which fall alike in FM, not from its top, which is flat. These passes are always 5 kHz apart, whatever the span, and give the frequency in **Mark only** too. The plot has, in small letters, the sweep's point and the middle measured (test version). When a strong signal appears, the points before it are read again before they count, and when it stops, what it had raised is cleared. FM is heard, and AM on the air band. `src/services/spectrum.c` has the noise, the threshold and the waterfall, without radio or screen (`tools/spectrum/test_spectrum.c` tests it on the computer); `src/app/spectrum_screen.c`, the screen and the receiver.
+The radio has one receiver: it measures a frequency at a time (110 points in 1.1 s), with no audio while it sweeps. While it listens, the waterfall goes on with the level of that frequency and leaves the rest as last measured; the option **Recheck** does the three short passes again every few seconds (**Peak**, the audio cut for a third of a second; 5 s as shipped) or measures the whole span (**All**, over half a second). From the start of a transmission to its audio: 1 to 4 seconds. The glow to the sides of a signal is only drawn: the threshold doesn't see it. A transmitter close by is strong on several points in a row: the short passes are then done without the input amplifier, up and down. The middle is worked out from the signal's two sides, which fall alike in FM, not from its top, which is flat. These passes are always 5 kHz apart, whatever the span, and give the frequency in **Mark only** too. When a strong signal appears, the points before it are read again before they count, and when it stops, what it had raised is cleared. FM is heard, and AM on the air band. `src/services/spectrum.c` has the noise, the threshold and the waterfall, without radio or screen (`tools/spectrum/test_spectrum.c` tests it on the computer); `src/app/spectrum_screen.c`, the screen and the receiver.
 
 ## How it works
 
