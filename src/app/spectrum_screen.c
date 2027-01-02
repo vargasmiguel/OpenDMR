@@ -160,6 +160,7 @@ static const struct {
 #define REFINE_MS   10
 #define FIND_TICK   30
 #define FIND_WIDEST 6000 // 10 Hz to each side: a top wider than the points is looked at farther apart
+#define AGAIN_DB    30   // over the noise: read_again()
 #define CLOSE_DB    50   // over the noise: a transmitter close by, looked at without the LNA
 #define WEAK_MARGIN 6    // its threshold then
 #define FIND_STEP   500  // 10 Hz: always the same points, whatever the row's step is
@@ -187,6 +188,8 @@ static bool running; // on top
 static bool options; // its page is shown
 static uint8_t option;
 static uint32_t centre;
+static int again_from = -1;   // the row's points from this one down are read again (read_again()); -1: not now
+static bool was_close;        // the pass before had a transmitter close by
 static int swept_from;        // where the sweep started (sweep_start()) ...
 static uint32_t swept_passes; // ... and the passes done then
 static uint32_t passes;       // the sweep's, as last read
@@ -346,6 +349,7 @@ static void sweep_row(uint32_t first, uint32_t step, int count, int from, uint8_
 
 static void sweep_start(int from, uint8_t reading_ms)
 {
+    again_from = -1;
     sweep_row(first_of(centre), step_hz10(), points(), from, reading_ms, 1, false);
     swept_from = from;
     swept_passes = passes;
@@ -371,6 +375,7 @@ static void receiver_off(void)
 
 static void clear_row(void)
 {
+    was_close = false;
     spectrum_reset(&spectrum, points());
     mask_skipped();
     here = -1;
@@ -396,6 +401,7 @@ static bool move_to(uint32_t frequency)
         return true;
     }
     apart /= step;
+    was_close = false;
     spectrum_shift(&spectrum, (int)apart); // what was seen goes along; first the points that came in
     mask_skipped();
     here = -1;
@@ -408,7 +414,9 @@ static void listen_tune(void)
 {
     radio_sweep_stop();
     build_channel(&listen_ch, here_frequency, mode_at(here_frequency), set.wide);
-    spectrum_hold(&spectrum, here);
+    if ((state != LISTENING) || listen.open) { // back from the pass after it stopped: as wide as it was, if it is back
+        spectrum_hold(&spectrum, here);
+    }
     tuned = false;
     settled = false;
     since_ms = systime_get_ms();
@@ -527,6 +535,7 @@ static void hold(void)
 
 static void hold_end(void)
 {
+    was_close = false;
     sweep_on(0);
     here = -1;
 }
@@ -744,14 +753,78 @@ static void find_tick(void)
     listen_again();
 }
 
+static int strongest(void)
+{
+    int best = 0;
+
+    for (int i = 1; i < points(); i++) {
+        best = (spectrum.level[i] > spectrum.level[best]) ? i : best;
+    }
+    return best;
+}
+
+// A transmitter close by that wasn't there in the pass before: until the receiver comes to it, its gain is still that for
+// weak signals, and all the points on the way read high; the ones after it don't. So the points before it again, the
+// other way, from it on
+static bool read_again(void)
+{
+    int best = strongest();
+    bool before = was_close;
+
+    was_close = (spectrum_floor(&spectrum) != 0) && (spectrum.level[best] >= (spectrum_floor(&spectrum) + AGAIN_DB));
+    if (!was_close || before) {
+        return false;
+    }
+    if (best == 0) { // none before it, or the transmission began at the very end of the pass: the next one tells
+        was_close = false;
+        return false;
+    }
+    again_from = MIN(best + 1, points() - 1);
+    sweep_row(first_of(centre), step_hz10(), points(), again_from, READINGS_MS[set.reading], -1, false);
+    ui_timer_start(SWEEP_TICK_MS);
+    return true;
+}
+
+// Done: its transmission began when the pass was past it already, and it is only found now: the points after it again
+static bool read_rest(void)
+{
+    int from = again_from;
+    int best = strongest();
+
+    again_from = -1;
+    if (best >= (from - SPECTRUM_LOOK - 1)) {
+        return false;
+    }
+    sweep_start(MAX(best - 1, 0), READINGS_MS[set.reading]);
+    return true;
+}
+
+static uint32_t take_again(void) // returns the passes done
+{
+    uint8_t levels[SPECTRUM_POINTS];
+    int at = (int)((radio_sweep_position() - first_of(centre)) / step_hz10());
+    uint32_t done = radio_sweep_read(levels, (uint16_t)points());
+
+    for (int i = (done == passes) ? (at + 1) : 0; i <= again_from; i++) {
+        if (levels[i] != 0) {
+            spectrum.level[i] = levels[i];
+        }
+    }
+    return done;
+}
+
 static void sweep_tick(void)
 {
-    uint32_t done = take_levels();
+    bool again = (again_from >= 0);
+    uint32_t done = again ? take_again() : take_levels();
 
     if (done != passes) {
         int marked;
 
         passes = done;
+        if (again ? read_rest() : read_again()) {
+            return;
+        }
         marked = spectrum_pass(&spectrum);
         if (set.mode == MODE_TUNE) {
             if (spectrum_find(&spectrum, 0, points() - 1) >= 0) {
@@ -766,6 +839,10 @@ static void sweep_tick(void)
                 find_at(marked); // another one: its frequency, finer than the row's points
                 return;
             }
+        }
+        if (again) { // the row from its start, as ever
+            sweep_on(0);
+            return;
         }
     }
     ui_timer_start(SWEEP_TICK_MS);
@@ -802,6 +879,7 @@ static bool listen_tick(uint32_t now)
                 redraw = true;
                 break;
             case SPECTRUM_RESUME:
+                was_close = false;
                 if (state == CHECKING) {
                     find_next();
                 } else {
@@ -825,6 +903,10 @@ static bool listen_tick(uint32_t now)
         // It stopped: nothing to be heard in the hang time, so the whole row once, or what its transmitter did to the
         // rest (close by, all of it) would stay until the sweep goes on
         if (stopped && (state == LISTENING)) {
+            for (int i = 0; i < points(); i++) { // until then none of what was read with it on the air
+                spectrum.level[i] = (uint8_t)MIN((int)spectrum.level[i], spectrum_floor(&spectrum));
+            }
+            was_close = false;
             state = PEEKING;
             sweep_start(0, PEEK_MS);
             return true;
