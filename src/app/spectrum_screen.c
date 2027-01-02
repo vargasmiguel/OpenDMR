@@ -149,19 +149,20 @@ static const struct {
     uint8_t s;  // 0: nothing
 } AGAIN[] = {{false, 0}, {false, 3}, {false, 5}, {false, 10}, {true, 5}, {true, 10}, {true, 20}};
 // Around the peak: points to each side, as far as the neighbour channel
-#define FIND_SIDE   8
-#define REFINE_SIDE 4 // twice as far apart
-#define FIND_NEAR   5 // of the row's points, before that: one that began during the pass was seen from its side on
-#define FIND_TRIES  2
-#define FIND_OFF    3 // halves of a point from the middle of those read
+#define FIND_SIDE   4
+#define REFINE_SIDE 4
+#define FIND_NEAR   4 // of the row's points, before that: one that began during the pass was seen from its side on
+#define FIND_TRIES  3
+#define FIND_OFF    2 // halves of a point from the middle of those read
 #define FIND_PASSES 3
-#define FIND_GOOD   2 // passes with it over the threshold
-#define FIND_MS     10
+#define FIND_GOOD   2  // passes with it over the threshold
+#define FIND_MS     25 // the signal reading has an inertia: 10 ms (the row) leaves some of the point before
+#define REFINE_MS   10
 #define FIND_TICK   30
 #define FIND_WIDEST 6000 // 10 Hz to each side: a top wider than the points is looked at farther apart
 #define CLOSE_DB    50   // over the noise: a transmitter close by, looked at without the LNA
 #define WEAK_MARGIN 6    // its threshold then
-#define FINEST      250  // 10 Hz
+#define FIND_STEP   500  // 10 Hz: always the same points, whatever the row's step is
 #define MOVED       250  // 10 Hz: the peak is somewhere else, not a reading's error
 static const uint16_t HANGS_MS[] = {500, 1000, 2000, 3000, 5000, 10000};
 #define COUNT_OF(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -205,15 +206,19 @@ static struct {
     uint8_t weight; // of the passes
     int8_t side;
     int8_t direction;
-    bool sure;              // both its sides seen
-    bool weak;              // without the LNA
-    bool row;               // first a pass of the row's own points around it
-} find;                     // finding, refining
-static uint8_t find_tries;  // finding: times done again around what it gave
-static uint32_t moved_to;   // refining: the other channel the last one found, 0: none
-static uint8_t held_margin; // of the page held on a frequency
-static bool reopen;         // listening, back from a measurement: the audio on again
-static uint32_t since_ms;   // checking: tuned there; listening: the level last shown
+    bool sure;                // both its sides seen
+    bool weak;                // without the LNA
+    bool row;                 // first a pass of the row's own points around it
+} find;                       // finding, refining
+static uint8_t find_tries;    // finding: times done again around what it gave
+static int marked_point = -1; // marking: the point whose frequency was measured
+static bool hold_wanted;      // the PTT while finding: held on it once found
+static uint32_t found_point;  // the last one found: the row's point ...
+static uint32_t found_middle; // ... and its middle as measured, before the channel
+static uint32_t moved_to;     // refining: the other channel the last one found, 0: none
+static uint8_t held_margin;   // of the page held on a frequency
+static bool reopen;           // listening, back from a measurement: the audio on again
+static uint32_t since_ms;     // checking: tuned there; listening: the level last shown
 static bool tuned;
 static bool settled; // tuned, and its readings count
 static bool saved_scanning;
@@ -353,6 +358,7 @@ static void sweep_on(int from)
         from = 0;
     }
     state = SWEEPING;
+    hold_wanted = false;
     sweep_start(from, READINGS_MS[set.reading]);
 }
 
@@ -417,15 +423,17 @@ static void listen_tune(void)
 static void find_sweep(int direction)
 {
     find.direction = (int8_t)direction;
-    sweep_row(find.first, find.step, find.count, (direction > 0) ? 0 : (find.count - 1), FIND_MS, direction, find.weak);
+    sweep_row(find.first, find.step, find.count, (direction > 0) ? 0 : (find.count - 1),
+              (state == REFINING) ? REFINE_MS : FIND_MS, direction, find.weak);
     ui_timer_start(FIND_TICK);
 }
 
+// On multiples of FIND_STEP
 static void find_start(uint32_t middle, int side, uint32_t step, bool weak)
 {
     memset(&find, 0, sizeof(find));
     find.step = step;
-    find.first = middle - ((uint32_t)side * step);
+    find.first = (((middle + (FIND_STEP / 2U)) / FIND_STEP) * FIND_STEP) - ((uint32_t)side * step);
     find.count = (uint8_t)((2 * side) + 1);
     find.side = (int8_t)side;
     find.weak = weak;
@@ -437,9 +445,20 @@ static bool is_close(int level) // a transmitter close by
     return level >= (spectrum_floor(&spectrum) + CLOSE_DB);
 }
 
-static uint32_t find_step(void)
+static void find_at(int point)
 {
-    return MAX(step_hz10() / 5U, FINEST);
+    here = spectrum_centre(&spectrum, point);
+    here_frequency = frequency_of(here);
+    here_dbm = dbm_of(spectrum.level[point], here_frequency);
+    state = FINDING;
+    find_tries = 0;
+    memset(&find, 0, sizeof(find)); // first the row's own points around it again
+    find.row = true;
+    find.step = step_hz10();
+    find.first = here_frequency - (FIND_NEAR * find.step);
+    find.side = FIND_NEAR;
+    find.count = (2 * FIND_NEAR) + 1;
+    find_sweep(1);
 }
 
 // The strongest signal of the row; none: another pass
@@ -452,24 +471,39 @@ static void find_strongest(void)
         sweep_on(0);
         return;
     }
-    here = spectrum_centre(&spectrum, point);
-    here_frequency = frequency_of(here);
-    here_dbm = dbm_of(spectrum.level[point], here_frequency);
-    state = FINDING;
-    find_tries = 0;
-    find_start(here_frequency, FIND_NEAR, step_hz10(), false);
-    find.row = true;
+    find_at(point);
 }
 
 // Nothing there after all: the next strongest
 static void find_next(void)
 {
+    hold_wanted = false;
+    if (set.mode == MODE_MARK) {
+        here = -1;
+        sweep_on(0);
+        return;
+    }
     for (int i = here - SPECTRUM_LOOK; i <= (here + SPECTRUM_LOOK); i++) {
         if ((i >= 0) && (i < points())) {
             spectrum.level[i] = (uint8_t)MIN((int)spectrum.level[i], spectrum_floor(&spectrum));
         }
     }
     find_strongest();
+}
+
+static void hold_here(void)
+{
+    hold_wanted = false;
+    held_margin = spectrum.margin;
+    if (state != LISTENING) { // listening there already: it goes on as it is
+        held_margin =
+            MIN(held_margin, MARGIN_START); // put high to see it all: what is asked for here is to hear this one
+        spectrum_listen_start(&listen, spectrum_floor(&spectrum) + held_margin);
+        listen.confirmed = true; // the user says so
+        listen_tune();
+    }
+    state = HELD;
+    ui_timer_start(LISTEN_TICK_MS);
 }
 
 // The PTT: to a page that only listens to the signal there is
@@ -484,16 +518,11 @@ static void hold(void)
         here_frequency = centre;
         here_dbm = dbm_of(spectrum.level[here], centre);
     }
-    held_margin = spectrum.margin;
-    if (state != LISTENING) { // listening there already: it goes on as it is
-        held_margin =
-            MIN(held_margin, MARGIN_START); // put high to see it all: what is asked for here is to hear this one
-        spectrum_listen_start(&listen, spectrum_floor(&spectrum) + held_margin);
-        listen.confirmed = true; // the user says so
-        listen_tune();
+    if (state == FINDING) { // its frequency is being measured
+        hold_wanted = true;
+        return;
     }
-    state = HELD;
-    ui_timer_start(LISTEN_TICK_MS);
+    hold_here();
 }
 
 static void hold_end(void)
@@ -605,7 +634,7 @@ static void find_around(const uint8_t *levels)
     here = spectrum_centre(&spectrum, best);
     here_frequency = frequency_of(here);
     here_dbm = dbm_of(spectrum.level[best], here_frequency);
-    find_start(here_frequency, FIND_SIDE, find_step(), is_close(spectrum.level[best]));
+    find_start(here_frequency, FIND_SIDE, FIND_STEP, is_close(spectrum.level[best]));
 }
 
 static bool is_off_middle(uint32_t frequency)
@@ -689,12 +718,21 @@ static void find_tick(void)
             find_next();
             return;
         }
+        found_point = frequency_of(here);
+        found_middle = frequency;
         here_frequency = channel_near(frequency);
         here = point_near(here_frequency);
         moved_to = 0;
-        spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
-        state = CHECKING;
-        listen_tune();
+        if (hold_wanted) {
+            hold_here();
+        } else if (set.mode == MODE_MARK) { // only its frequency was wanted: the sweep goes on
+            marked_point = here;
+            sweep_on(0);
+        } else {
+            spectrum_listen_start(&listen, spectrum_threshold(&spectrum));
+            state = CHECKING;
+            listen_tune();
+        }
         return;
     }
     // Somewhere else twice, the same place: not a reading's error
@@ -721,9 +759,13 @@ static void sweep_tick(void)
                 return;
             }
         } else if (marked >= 0) {
-            here = spectrum_centre(&spectrum, marked);
-            here_frequency = frequency_of(here);
+            int point = spectrum_centre(&spectrum, marked);
+
             here_dbm = dbm_of(spectrum.level[marked], here_frequency);
+            if ((here < 0) || (marked_point < 0) || (point > (marked_point + 1)) || (point < (marked_point - 1))) {
+                find_at(marked); // another one: its frequency, finer than the row's points
+                return;
+            }
         }
     }
     ui_timer_start(SWEEP_TICK_MS);
@@ -784,7 +826,7 @@ static bool listen_tick(uint32_t now)
                 sweep_start(0, PEEK_MS);
             } else {
                 state = REFINING;
-                find_start(here_frequency, REFINE_SIDE, 2U * find_step(), is_close(level));
+                find_start(here_frequency, REFINE_SIDE, FIND_STEP, is_close(level));
             }
             return true;
         }
@@ -1212,6 +1254,20 @@ static void draw_numbers(void)
     }
 }
 
+// Of the signal found, for a photo to tell what went wrong: the row's point, the middle measured, how it was
+static void draw_found(int32_t x, int32_t y, uint16_t colour)
+{
+    char buffer[2 * LABEL_SIZE];
+
+    if (found_middle == 0) {
+        return;
+    }
+    snprintf(buffer, sizeof(buffer), "%lu.%05lu > %lu.%05lu %u%s%s", (unsigned long)(found_point / 100000U),
+             (unsigned long)(found_point % 100000U), (unsigned long)(found_middle / 100000U),
+             (unsigned long)(found_middle % 100000U), (unsigned)find_tries, find.weak ? "A" : "", find.sure ? "" : "?");
+    font_draw_text(x, y, buffer, &font_roboto12, FONT_ALIGN_LEFT, colour);
+}
+
 static void draw_plot(void)
 {
     int32_t w = PLOT_W / points();
@@ -1278,6 +1334,9 @@ static void draw_plot(void)
         snprintf(buffer, sizeof(buffer), "+%u", (unsigned)spectrum.margin);
         font_draw_text(WIDGET_SAFE + PLOT_W - 2, (y > (PLOT_TOP + NUMBER_H)) ? (y - NUMBER_H) : (y + 1), buffer,
                        &font_roboto12, FONT_ALIGN_RIGHT, paint_rgb(THRESHOLD_LINE));
+    }
+    if (here >= 0) {
+        draw_found(WIDGET_SAFE + 20, PLOT_TOP + 1, paint_rgb(NUMBERS));
     }
     // The centre frequency: a line and a mark over it; the signal listened to or marked: a green line
     paint_fill(middle, PLOT_TOP, 1, PLOT_BOT - PLOT_TOP, paint_rgb(0xFFFFFF), 8);
@@ -1481,6 +1540,7 @@ static void draw_held(void)
     snprintf(buffer, sizeof(buffer), "%s %d dBm", text(TEXT_SPECTRUM_THRESHOLD),
              dbm_of(listen.threshold, here_frequency));
     draw_text(FB_WIDTH - WIDGET_SAFE, HELD_DBM_Y + 2, buffer, &font_roboto17, FONT_ALIGN_RIGHT, THEME_COLOUR_WARNING);
+    draw_found(WIDGET_SAFE, HELD_DBM_Y + 30, theme_colour(THEME_COLOUR_TEXT_LABEL));
     bars_draw_keys(NULL, text(TEXT_UI_BACK));
 }
 
