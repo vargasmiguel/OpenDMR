@@ -54,8 +54,10 @@ typedef struct {
     uint8_t rows[SPECTRUM_ROWS][SPECTRUM_POINTS / 2]; // a ring, head the newest
     uint8_t head;
     uint8_t row_count;
-    uint8_t held;                          // the point listened to (spectrum_hold())
-    int8_t shape[(2 * SPECTRUM_LOOK) + 1]; // the points around it, dB under it as last swept
+    uint8_t held;       // the point listened to (spectrum_hold())
+    uint8_t held_first; // the points its signal reaches, with their levels as last swept
+    uint8_t held_last;
+    uint8_t held_level[SPECTRUM_POINTS];
 } spectrum_t;
 
 void spectrum_reset(spectrum_t *s, int count); // another row of points: nothing read, the margin kept
@@ -83,7 +85,7 @@ int spectrum_colour(const spectrum_t *s, int level);              // 0 .. SPECTR
 int spectrum_row_colour(const spectrum_t *s, int age, int point); // age 0: the last pass done; -1: none that old
 
 // The sweep stops and the receiver stays on a point: only its level is measured from here on. Each reading is a row of
-// the waterfall: the points beside it stay as far under it as the sweep found them, the rest as last swept
+// the waterfall: all the points its signal reaches go up and down with it, the rest stay as last swept
 void spectrum_hold(spectrum_t *s, int point);
 void spectrum_hold_row(spectrum_t *s, int level);
 

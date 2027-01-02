@@ -46,9 +46,10 @@
 #define SIDE_SHADE_FROM 8 // paint_row(): dB under a neighbour ...
 #define SIDE_SHADE_DB   4 // ... a colour less each
 #define SIDE_DARKEST    3
-#define NOISE_TOP       5 // spectrum_middle(): the noise's readings reach this far over its floor
-#define PEAK_DB         6 // spectrum_peak(): the points this far under the strongest and up
-#define COLOUR_UNDER    2 // dB under the floor: the darkest colour
+#define OTHER_RISE      10 // dB up again from a signal's side: another signal
+#define NOISE_TOP       5  // spectrum_middle(): the noise's readings reach this far over its floor
+#define PEAK_DB         6  // spectrum_peak(): the points this far under the strongest and up
+#define COLOUR_UNDER    2  // dB under the floor: the darkest colour
 #define COLOUR_SPAN                                                                                                    \
     28 // dB from there to the brightest: a signal at the usual threshold is cyan, 26 dB over the noise gold
 #define VERIFY_READS 4   // readings on the signal before it is believed ...
@@ -388,14 +389,33 @@ int spectrum_curve(int a, int b, int c, int d, int at, int of)
     return (y < low) ? low : ((y > high) ? high : y);
 }
 
+// The last point that way the signal at the point held reaches: down to the noise, or to where another one begins
+static int reach(const spectrum_t *s, int way)
+{
+    int lowest = s->level[s->held];
+    int last = s->held;
+
+    for (int i = s->held + way; (i >= 0) && (i < s->count); i += way) {
+        int level = s->level[i];
+
+        if ((level < (spectrum_floor(s) + NOISE_TOP)) || (level > (lowest + OTHER_RISE))) {
+            break;
+        }
+        lowest = (level < lowest) ? level : lowest;
+        last = i;
+    }
+    return last;
+}
+
 void spectrum_hold(spectrum_t *s, int point)
 {
     s->held = (uint8_t)point;
-    for (int i = -SPECTRUM_LOOK; i <= SPECTRUM_LOOK; i++) {
-        int beside = level_at(s, point + i);
-        int under = level_at(s, point) - ((beside != 0) ? beside : spectrum_floor(s));
-
-        s->shape[i + SPECTRUM_LOOK] = (int8_t)((under > INT8_MAX) ? INT8_MAX : ((under < 0) ? 0 : under));
+    memcpy(s->held_level, s->level, sizeof(s->held_level));
+    s->held_first = (uint8_t)point;
+    s->held_last = (uint8_t)point;
+    if (s->level[point] >= (spectrum_floor(s) + NOISE_TOP)) { // else nothing there now: the point alone
+        s->held_first = (uint8_t)reach(s, -1);
+        s->held_last = (uint8_t)reach(s, 1);
     }
 }
 
@@ -403,17 +423,13 @@ void spectrum_hold_row(spectrum_t *s, int level)
 {
     s->head = (uint8_t)((s->head + 1) % SPECTRUM_ROWS);
     s->row_count = (uint8_t)((s->row_count < SPECTRUM_ROWS) ? (s->row_count + 1) : SPECTRUM_ROWS);
-    for (int i = -SPECTRUM_LOOK; i <= SPECTRUM_LOOK; i++) {
-        int point = s->held + i;
-        int there = level - s->shape[i + SPECTRUM_LOOK];
+    for (int i = s->held_first; i <= s->held_last; i++) {
+        int there = level - (s->held_level[s->held] - s->held_level[i]);
 
-        if ((point < 0) || (point >= s->count)) {
-            continue;
-        }
-        if ((i != 0) && (there < spectrum_floor(s))) {
+        if ((i != s->held) && (there < spectrum_floor(s))) {
             there = spectrum_floor(s);
         }
-        s->level[point] = (uint8_t)((there < 1) ? 1 : ((there > UINT8_MAX) ? UINT8_MAX : there));
+        s->level[i] = (uint8_t)((there < 1) ? 1 : ((there > UINT8_MAX) ? UINT8_MAX : there));
     }
     paint_row(s);
 }

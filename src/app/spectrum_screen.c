@@ -773,6 +773,7 @@ static void sweep_tick(void)
 
 static bool listen_tick(uint32_t now)
 {
+    bool stopped = false;
     bool redraw = false;
 
     if (!tuned) { // the radio task sets the channel
@@ -796,6 +797,8 @@ static bool listen_tick(uint32_t now)
                 break;
             case SPECTRUM_CLOSE:
                 radio_monitor(NULL);
+                row_level = level; // not what it was before it stopped
+                stopped = true;
                 redraw = true;
                 break;
             case SPECTRUM_RESUME:
@@ -818,6 +821,13 @@ static bool listen_tick(uint32_t now)
             row_ms = now;
             row_level = 0;
             redraw = true;
+        }
+        // It stopped: nothing to be heard in the hang time, so the whole row once, or what its transmitter did to the
+        // rest (close by, all of it) would stay until the sweep goes on
+        if (stopped && (state == LISTENING)) {
+            state = PEEKING;
+            sweep_start(0, PEEK_MS);
+            return true;
         }
         if ((state == LISTENING) && listen.open && !listen.quiet && (AGAIN[set.peek].s != 0) &&
             ((now - peek_ms) >= (AGAIN[set.peek].s * 1000U))) {

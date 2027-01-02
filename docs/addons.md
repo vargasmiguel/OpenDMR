@@ -17,7 +17,7 @@ Con imágenes, paso a paso: [manual](manual-complementos/README.md), también [e
 | TETRA | `tetra` | 30,1 KB | 59,0 KB | Al poner un canal o VFO en TETRA |
 | ACARS | `acars` | 10,3 KB | 17,9 KB | Complementos |
 | Copiar frecuencia | `freqcopy` | 3,7 KB | 3,8 KB | Complementos |
-| Espectro | `spectrum` | 15,0 KB | 15,3 KB | Complementos |
+| Espectro | `spectrum` | 15,2 KB | 15,4 KB | Complementos |
 | APRS con QR | `aprsqr` | 6,6 KB | 7,8 KB | Página de una estación APRS, y la propia en GPS |
 | Hotspot | `hotspot` | 13,0 KB | 18,8 KB | Al conectar MMDVM o BlueDV por el cable |
 | Tetris, Snake, Pac-Man | `tetris`, `snake`, `pacman` | 4 a 6 KB | 4 a 6 KB | Complementos |

@@ -250,6 +250,23 @@ static void test_hold(void)
     CHECK((s.level[40] == 85) && (s.level[41] == 65));
     CHECK(spectrum_row_colour(&s, 2, 40) == (SPECTRUM_COLOURS - 1));
 
+    // A transmitter close by, on many points, and another signal beside: it stops, they all go down, the other stays
+    begin(SPECTRUM_POINTS);
+    (void)spectrum_pass(&s);
+    for (int i = 0; i <= 8; i++) {
+        s.level[60 - i] = (uint8_t)(140 - (9 * i));
+        s.level[60 + i] = (uint8_t)(140 - (9 * i));
+    }
+    s.level[70] = 90;
+    spectrum_hold(&s, 60);
+    spectrum_hold_row(&s, 52);
+    for (int i = 50; i < 70; i++) {
+        CHECK(s.level[i] <= (spectrum_floor(&s) + 5));
+    }
+    CHECK(s.level[70] == 90);
+
+    begin(SPECTRUM_POINTS);
+    (void)spectrum_pass(&s);
     spectrum_hold(&s, 0); // on the row's ends
     spectrum_hold_row(&s, 255);
     spectrum_hold(&s, SPECTRUM_POINTS - 1);
