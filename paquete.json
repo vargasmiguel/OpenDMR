@@ -1,0 +1,134 @@
+{
+ "formato": 1,
+ "version": "paquete-23",
+ "carpeta": "paquete-23",
+ "commit": "e0ba1e2dbac62aa23024ef25b2cdc47bce412baa",
+ "compilado": "2027-01-02 01:09 UTC",
+ "archivos": [
+  {
+   "ruta": "VERSION.txt",
+   "bytes": 107,
+   "sha256": "a33995fe535dd4da1ff6af747d57dcef45f58c14f5de53b40f94f7d8a49a88fc"
+  },
+  {
+   "ruta": "addons/acars.mod",
+   "bytes": 10336,
+   "sha256": "0189f161e9f04361afd1afe821b455287881d6b43d7837e17ea213fa150cac4d"
+  },
+  {
+   "ruta": "addons/aprsqr.mod",
+   "bytes": 6584,
+   "sha256": "26102be57bbe668d362fd029c9eb530f8fb0964021c3e114cef927b5c08a4268"
+  },
+  {
+   "ruta": "addons/freqcopy.mod",
+   "bytes": 3748,
+   "sha256": "3fc901f486b5ff972ce20710832761da543ca726abab29fae4474194ed98406d"
+  },
+  {
+   "ruta": "addons/hotspot.mod",
+   "bytes": 12956,
+   "sha256": "7b2b43cb6a44e0c256b167299dcc046ed1d67e2181c5765888b83cb68cc447a6"
+  },
+  {
+   "ruta": "addons/pacman.mod",
+   "bytes": 5816,
+   "sha256": "142ccf7a93cb5e4e8570a723f27ed72d618c7c7d74c2bd9b968f38062ee2459c"
+  },
+  {
+   "ruta": "addons/satellites.mod",
+   "bytes": 12848,
+   "sha256": "5bdecdea7ce22ff503aa720e57f16aed043ec4e6d1aa3055003867e2f7d379ec"
+  },
+  {
+   "ruta": "addons/snake.mod",
+   "bytes": 4124,
+   "sha256": "a4ccc72fd8f0ca99ed9e578263708cff63157eda7b99db58afdc8dae95696092"
+  },
+  {
+   "ruta": "addons/spectrum.mod",
+   "bytes": 15784,
+   "sha256": "235e06c236bcc4f7b15cfacac9cc40e358bb8fb993735904858aaf51193b11f7"
+  },
+  {
+   "ruta": "addons/sstv.mod",
+   "bytes": 20384,
+   "sha256": "7a06b7242bf36d10d19948504ddbe003e2fadf045adac94b290b9c1a289b2daf"
+  },
+  {
+   "ruta": "addons/tetra.mod",
+   "bytes": 30120,
+   "sha256": "dfe39059807927e4cb7407e791f1899c766f276be1eeb58c6a9ae2cd7bb93cd2"
+  },
+  {
+   "ruta": "addons/tetris.mod",
+   "bytes": 5364,
+   "sha256": "fbe7d7f270195ce23d3965a1e166b8fafa2dd699e745858a6ee6dfb4fb45c3d1"
+  },
+  {
+   "ruta": "idiomas/en.json",
+   "bytes": 30636,
+   "sha256": "aa5eb33a8d964513fa122198d5f8fe2b47a216f18f3df4c56a53e0cf562c1cdb"
+  },
+  {
+   "ruta": "idiomas/es.json",
+   "bytes": 31610,
+   "sha256": "2bfdf9698ecb44519c97839e2917d30e6915cc0b6abd79ef391c3faf6a2d0be0"
+  },
+  {
+   "ruta": "licencias/FreeRTOS.md",
+   "bytes": 1036,
+   "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+  },
+  {
+   "ruta": "licencias/OpenDMR-terceros.txt",
+   "bytes": 4703,
+   "sha256": "21d531a0d6041923057c1b6fff1114fad06d7f55657b78e2876dd92652685425"
+  },
+  {
+   "ruta": "licencias/OpenDMR.txt",
+   "bytes": 2405,
+   "sha256": "9ca5d6566f60958bb9eaf5e0dc6368117d27a897758d56a83b7af94daeec9150"
+  },
+  {
+   "ruta": "licencias/RobotoCondensed.txt",
+   "bytes": 4393,
+   "sha256": "0e4cc6ece88573545be2ed25835363662a6182ba4a4c1b5c8feda52add30e8a6"
+  },
+  {
+   "ruta": "licencias/p25.txt",
+   "bytes": 4330,
+   "sha256": "e47f6a2d92958805ca023d9bf9776dc5371c32bbf1121799ed75a4a40a529ce0"
+  },
+  {
+   "ruta": "licencias/vocoder.txt",
+   "bytes": 3634,
+   "sha256": "46a8a6a22b06fddb9db842ac400ffdfe7e928a0c9338f4996ec922ad2c634597"
+  },
+  {
+   "ruta": "licencias/zonas-horarias.md",
+   "bytes": 3115,
+   "sha256": "a98ce662a1c1fd4ec2d0c301a0173ba61eee38cd7e55569de97e7b35343b71e7"
+  },
+  {
+   "ruta": "opendmr.bin",
+   "bytes": 780172,
+   "sha256": "ddb836e4262ab263da3640f339bc828b999c372943a4aa9fcc23fde0a47ffeb8"
+  },
+  {
+   "ruta": "opendmr_data.bin",
+   "bytes": 343008,
+   "sha256": "8a20c2c54fac36e886021a4ef2503b60a9ed405df1d812671305cc2220b293ea"
+  },
+  {
+   "ruta": "tools/backup/dumper/dumper.bin",
+   "bytes": 4676,
+   "sha256": "f81076c083c537d7165c5d76b98f48c00708b48cc026f4b46475372ea86acdaa"
+  },
+  {
+   "ruta": "tools/debug/updater/updater.bin",
+   "bytes": 3132,
+   "sha256": "010c178ef33aa76ffd10749c06647e6d8e9f7d071ecfe54a69ddc747bfaa9f73"
+  }
+ ]
+}

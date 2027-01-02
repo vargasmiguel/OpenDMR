@@ -1,0 +1,3 @@
+Pascal complementos-bc02296
+commit bc02296798453b2a891660c13cc30fa5ba07ca0d
+compilado 2027-01-01 16:49 UTC

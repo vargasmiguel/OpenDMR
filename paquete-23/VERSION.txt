@@ -1,0 +1,3 @@
+Pascal complementos-e0ba1e2
+commit e0ba1e2dbac62aa23024ef25b2cdc47bce412baa
+compilado 2027-01-02 01:09 UTC
